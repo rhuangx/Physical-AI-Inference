@@ -6,11 +6,9 @@ title: "01 Thor Architecture"
 
 > **TL;DR**: what's on the Thor SoC → GPU hierarchy (GPC → TPC → SM → Tensor Core) and peak FLOPs by precision → unified LPDDR5X memory and the cache hierarchy → CPU and the fixed-function engines → power modes → what the spec sheet already tells us about batch-1 inference (ridge points, decode lower bounds)
 
-## Intro
+## Foreword
 
-Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling.
-
-This note reads the spec sheet the way a profiler would: for each block, what limits throughput, and what that limit means for VLA and WAM inference. It assumes familiarity with GPUs at the level of "SMs run warps, Tensor Cores do matmuls."
+Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling. This note reads the spec sheet the way a profiler would: for each block, what limits throughput, and what that limit means for VLA and WAM inference.
 
 <!-- Figure 1 (to draw): Thor SoC overview: CPU complex, GPU (3 GPCs), accelerators (PVA, ISP, OFA, VIC, codecs), 16 MB system cache, 256-bit LPDDR5X. Redraw from brief Fig. 6; don't copy NVIDIA's figure. -->
 
