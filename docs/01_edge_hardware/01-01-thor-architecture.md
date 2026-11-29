@@ -59,12 +59,7 @@ Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.575 GHz
 norm rarely hit this ceiling: they do only a few FLOPs per byte loaded,
 so memory bandwidth limits them first.
 
-For scale: an H100 has 132 SMs, Thor has **20**. A batch-1 kernel that
-launches 40 thread blocks fills only 40 of the H100's 132 SMs (30%), but
-covers all 20 of Thor's twice over. My hypothesis is that the
-"too few blocks to fill the GPU" problem that hurts small-batch inference
-on data-center GPUs mostly disappears on Thor. The profiling posts will
-test this.
+For scale: an H100 has 132 SMs, Thor has **20**. A batch-1 kernel with 40 thread blocks fills 30% of an H100 but all of Thor, so the low GPU utilization seen at small batch sizes on data-center GPUs will probably disappear here.
 
 ### 2.2 Tensor Cores and peak FLOPs by precision
 
