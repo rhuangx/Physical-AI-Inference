@@ -14,7 +14,7 @@ Every later note profiles a model on Thor. Before measuring anything, I want to 
 
 ## 1. Thor at a glance
 
-The [Jetson Thor](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf) family has two modules built on the same Thor SoC:
+The [Jetson Thor](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf){ target="_blank" rel="noopener" } family has two modules built on the same Thor SoC:
 
 | | Jetson T5000 | Jetson T4000 |
 |---|---|---|
