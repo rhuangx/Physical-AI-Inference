@@ -65,23 +65,34 @@ For scale: an H100 has 132 SMs, Thor has **20**. A batch-1 kernel with 40 thread
 
 The 5th-gen Tensor Cores support TF32, BF16, FP16, FP8, FP4 and INT8, plus 2:4 structured sparsity. Peak numbers:
 
-| Precision | Dense | Sparse |
+| Precision | Dense | Sparse (2:4) |
 |---|---|---|
-| FP16 | 258 TFLOPS | — |
+| FP16 / BF16 | 258 TFLOPS* | 517 TFLOPS |
 | FP8 | 517 TFLOPS | 1035 TFLOPS |
-| INT8 | 517 TOPS | — |
+| INT8 | 517 TOPS | 1035 TOPS |
 | FP4 | 1035 TFLOPS | 2070 TFLOPS |
+
+*Derived: 80 Tensor Cores × 1.575 GHz × 2048 FLOPs/clock. Sparse = 2× dense.
 
 Two things to take away:
 
-- **The headline "2070 TFLOPS" is FP4 with structured sparsity.** A model running dense BF16/FP16, which is how most VLAs ship today, has a ceiling of 258 TFLOPS, **8× lower**.
-- **Each halving of precision doubles the peak.** FP16 → FP8 → FP4 goes 258 → 517 → 1035 dense. Whether a model *gets* that speedup depends on whether it's compute-bound.
+- **The headline "2070 TFLOPS" is FP4 with structured sparsity.** A model running
+  dense BF16/FP16, which is how most VLAs ship today, has a ceiling of 258 TFLOPS,
+  **8× lower**.
+- **Each halving of precision doubles the peak and halves the bytes.**
+  Compute-bound layers gain from the extra FLOPs; memory-bound layers gain because
+  there's half as much data to move.
 
-The Transformer Engine adds micro-tensor scaling, so FP4 keeps usable accuracy, and it can switch between FP4 and FP8 per layer.
+Blackwell's Tensor Cores support block-scaled FP8/FP4 formats, which keep FP4 usable,
+and NVIDIA says the Transformer Engine can switch between FP4 and FP8 based on
+model requirements.
 
 ??? note "Sanity check: peak FP16 per SM per clock"
-    258 TFLOPS ÷ (20 SMs × 1.57 GHz) ≈ 8,200 FLOP per SM per clock, or about 2,050 per Tensor Core per clock (4 per SM).
-    That's the number to compare against when a single matmul kernel's measured throughput comes in low.
+    258 TFLOPS ÷ (20 SMs × 1.575 GHz) ≈ 8,200 FLOPs per SM per clock, or about
+    2,050 per Tensor Core. One problem: a public `torch.mm` sweep on Thor reports
+    a max of 363 TFLOPS FP16, above this "peak" (median: 156). Either the derived
+    peak is wrong or that max is a measurement artifact. I'll find out in the
+    profiling post.
 
 ### 2.3 Multi-Instance GPU (MIG)
 
