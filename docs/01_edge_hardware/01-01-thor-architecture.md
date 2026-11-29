@@ -6,20 +6,6 @@ title: "01 Thor Architecture"
 
 > **TL;DR**: what's on the Thor SoC → GPU hierarchy (GPC → TPC → SM → Tensor Core) and peak FLOPs by precision → unified LPDDR5X memory and the cache hierarchy → CPU and the fixed-function engines → power modes → what the spec sheet already tells us about batch-1 inference (ridge points, decode lower bounds)
 
-- **[Source]**: NVIDIA Jetson Thor Series Technical Brief (TB-12572-001, Aug 2025). All numbers below are vendor specs for **Jetson T5000** unless marked otherwise; nothing here is measured yet.
-- **[Key numbers]**
-  - GPU: 2560 CUDA cores, 20 SMs, 3 GPCs / 10 TPCs, 1.57 GHz max
-  - Peak compute (dense): FP16 258 TFLOPS · FP8 517 · FP4 1035 (headline 2070 is FP4 *sparse*)
-  - Memory: 128 GB LPDDR5X, 256-bit, 273 GB/s, shared by CPU and GPU
-  - Caches: GPU L2 32 MB · system cache 16 MB · CPU L2 1 MB/core
-  - Power: 40–130 W; preset modes 75 W / 90 W / 120 W / MAXN
-- **[Questions this note should answer]**
-  - Where does the headline "2 PFLOPS" come from, and what's the number that applies to my model?
-  - Why does unified memory matter for a robot pipeline?
-  - At batch size 1, is Thor compute-bound or memory-bound?
-
-
-
 ## Intro
 
 Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling.
