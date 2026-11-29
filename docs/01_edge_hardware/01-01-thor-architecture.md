@@ -54,11 +54,6 @@ Thor's GPU uses the Blackwell architecture and is organized as follows:
 | CUDA core | 2560 (128 per SM) | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
 | Tensor Core (5th gen) | 80 (4 per SM) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
-<figure markdown="span">
-  ![SMs each containing control, registers, cores, constant cache, shared memory and L1, connected to a shared L2 cache and global memory](../assets/01-01-thor-architecture/fig-01-sm-memory-hierarchy.png){ width="720" }
-  <figcaption>Inside an SM and the memory below it. Sizes shown are for an H100 (50 MB L2, 80 GB at ~3 TB/s); Thor has 32 MB L2 and 128 GB at 273 GB/s. Source: <a href="https://www.youtube.com/watch?v=ZQKMZIP3Fzg" target="_blank" rel="noopener">youtube.com/watch?v=ZQKMZIP3Fzg</a></figcaption>
-</figure>
-
 Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.575 GHz
 ≈ **8 TFLOPS FP32**. In practice, elementwise ops like softmax and layer
 norm rarely hit this ceiling: they do only a few FLOPs per byte loaded,
