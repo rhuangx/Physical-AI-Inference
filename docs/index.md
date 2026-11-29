@@ -12,7 +12,7 @@ This series documents my learning journey into Physical AI inference. After read
 
 | Section | Notes | Summary |
 |---|---|---|
-| Edge Hardware Fundamentals | 01 Thor Architecture | GPU, unified CPU/GPU memory, bandwidth, power modes |
+| Edge Hardware Fundamentals | [01 Thor Architecture](01_edge_hardware/01-01-thor-architecture.md) | GPU, unified CPU/GPU memory, bandwidth, power modes |
 |  | 02 Roofline at Batch Size 1 | Ridge point on Thor, why edge inference is usually memory-bound |
 |  | 03 Profiling Toolkit & Methodology | Clocks, power rails, warmup, p50/p95, what to trust |
 | VLA Basics | 01 Anatomy of a VLA | Vision encoder, backbone, action head, cost of each |
