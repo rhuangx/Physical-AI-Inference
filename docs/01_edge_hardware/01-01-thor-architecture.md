@@ -85,13 +85,6 @@ Blackwell's Tensor Cores support block-scaled FP8/FP4 formats, which keep FP4 us
 and NVIDIA says the Transformer Engine can switch between FP4 and FP8 based on
 model requirements.
 
-??? note "Sanity check: peak FP16 per SM per clock"
-    258 TFLOPS ÷ (20 SMs × 1.575 GHz) ≈ 8,200 FLOPs per SM per clock, or about
-    2,050 per Tensor Core. One problem: a public `torch.mm` sweep on Thor reports
-    a max of 363 TFLOPS FP16, above this "peak" (median: 156). Either the derived
-    peak is wrong or that max is a measurement artifact. I'll find out in the
-    profiling post.
-
 ### 2.3 Multi-Instance GPU (MIG)
 
 MIG splits the GPU into isolated instances at the **GPC** level. Each instance gets its own SMs, cache slice and memory path. For example, MIG_0 gets 1 GPC (4 TPCs) and MIG_1 gets 2 GPCs (6 TPCs).
