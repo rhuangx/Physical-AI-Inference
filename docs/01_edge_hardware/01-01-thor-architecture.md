@@ -39,13 +39,13 @@ Three things set Thor apart from a desktop GPU:
 
 ### 2.1 Hierarchy: GPC → TPC → SM
 
-The GPU is a Blackwell-architecture part, organized as:
+Thor's GPU uses the Blackwell architecture and is organized as follows:
 
 | Level | Count (T5000) | What it is |
 |---|---|---|
 | GPC (Graphics Processing Cluster) | 3 | Top-level cluster of TPCs with its own work scheduler |
 | TPC (Texture Processing Cluster) | 10 | Pair of SMs sharing texture hardware |
-| SM (Streaming Multiprocessor) | 20 (2 per TPC) | Basic compute unit; runs thread blocks with its own registers and shared memory |
+| SM (Streaming Multiprocessor) | 20 (2 per TPC) | Runs thread blocks using its own registers and shared memory |
 | CUDA core | 2560 (128 per SM) | Scalar lane: one FP32/INT32 op per thread per clock |
 | Tensor Core (5th gen) | 4 per SM | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
