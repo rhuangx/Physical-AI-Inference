@@ -43,11 +43,11 @@ Thor's GPU uses the Blackwell architecture and is organized as follows:
 
 | Level | Count (T5000) | What it is |
 |---|---|---|
-| GPC (Graphics Processing Cluster) | 3 (4 + 3 + 3 TPCs) | Top-level group of TPCs; a thread block cluster stays within one GPC |
+| GPC (Graphics Processing Cluster) | 3 | Top-level group of TPCs; a thread block cluster stays within one GPC |
 | TPC (Texture Processing Cluster) | 10 | Pair of SMs; power modes take whole TPCs offline |
 | SM (Streaming Multiprocessor) | 20 (2 per TPC) | Runs thread blocks using its own registers and shared memory |
 | CUDA core | 2560 (128 per SM) | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
-| Tensor Core (5th gen) | 4 per SM (80; NVIDIA lists 96) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
+| Tensor Core (5th gen) | 80 (4 per SM) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
 Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.57 GHz ≈ **8 TFLOPS FP32**. Anything that doesn't map onto Tensor Cores (elementwise ops, softmax, layer norm) runs against this much lower ceiling.
 
