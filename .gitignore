@@ -238,3 +238,6 @@ traces/
 # Model weights and TensorRT engines (large, engines are tied to one machine)
 *.safetensors
 *.engine
+
+# Local agent instructions
+CLAUDE.md

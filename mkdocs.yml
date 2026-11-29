@@ -11,6 +11,9 @@ use_directory_urls: false   # .html URLs so ../assets/ relative image paths reso
 theme:
   name: material
   language: en
+  favicon: assets/favicon.svg
+  icon:
+    logo: material/robot-industrial
   features:
     - navigation.instant
     - navigation.tracking
@@ -55,3 +58,9 @@ markdown_extensions:
 plugins:
   - search
   - awesome-pages
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  generator: false   # hide "Made with Material for MkDocs" in the footer

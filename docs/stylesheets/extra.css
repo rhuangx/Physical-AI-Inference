@@ -1,0 +1,76 @@
+/* Heading serif font, same as MLSys-Learning-Notes: Noto Serif SC (Google Fonts). Must stay the first rule. */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap");
+
+/* Hide the light/dark toggle; the site still follows the visitor's system setting. */
+.md-header__option[data-md-component="palette"] {
+  display: none;
+}
+
+/* Roomier header on desktop: taller bar and wider gaps between logo, title, search and repo link. */
+@media screen and (min-width: 76.25em) {
+  .md-header__inner {
+    height: 3rem;
+    padding: 0 1.2rem;
+  }
+  .md-header__title {
+    margin-left: 1.2rem;
+    margin-right: 2.4rem;
+  }
+  .md-header__source {
+    margin-left: 2.4rem;
+  }
+  /* Keep the sticky sidebars below the taller header. */
+  .md-sidebar {
+    top: 3rem;
+  }
+}
+
+/* Use more of wide screens (Material's default cap is 61rem). Header and page share this grid. */
+.md-grid {
+  max-width: 85rem;
+}
+
+/* Home page title: bold and centered. */
+.md-typeset h1.home-title {
+  font-weight: 700;
+  text-align: center;
+  color: var(--md-primary-fg-color);  /* theme teal-green, same as the header */
+}
+
+/* Section heading in a filled green box with white serif text (e.g. "Posts" on the home page). */
+.md-typeset h2.box-heading {
+  display: inline-block;
+  padding: 0.15em 0.55em;
+  border-radius: 0.2rem;
+  background-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-weight: 700;
+}
+
+/* Tables: compact like MLSys-Learning-Notes. Width fits the content, tight 6px/12px cells,
+   one line per cell (wide tables scroll sideways on small screens), green column headers. */
+.md-typeset__table {
+  display: inline-block;
+}
+.md-typeset table:not([class]) {
+  display: table;
+  width: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.68rem;
+}
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  padding: 6px 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.md-typeset table:not([class]) th {
+  color: var(--md-primary-fg-color);
+  font-weight: 700;
+}
+.md-typeset table:not([class]) tr:hover td {
+  background-color: var(--md-accent-fg-color--transparent);
+}
