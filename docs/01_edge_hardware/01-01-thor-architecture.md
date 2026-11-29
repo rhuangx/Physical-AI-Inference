@@ -8,11 +8,6 @@ title: "01 Thor Architecture"
 
 Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling. This note reads the spec sheet the way a profiler would: for each block, what limits throughput, and what that limit means for VLA and WAM inference.
 
-<figure markdown="span">
-  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/01-01-thor-architecture/fig-00-thor-overview.png){ width="760" }
-  <figcaption>Jetson T5000: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
-</figure>
-
 
 
 ## 1. Thor at a glance
@@ -35,6 +30,13 @@ Three things set Thor apart from a desktop GPU:
 1. **The GPU is small and the memory is shared.** There's no separate VRAM; CPU and GPU sit on the same LPDDR5X.
 2. **Peak FLOPs depend heavily on precision.** FP4 sparse is 8× FP16 dense.
 3. **Power is configurable.** The same chip runs anywhere from 40 W to 130 W, and the mode decides clocks.
+
+
+
+<figure markdown="span">
+  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/01-01-thor-architecture/fig-00-thor-overview.png){ width="760" }
+  <figcaption>Jetson T5000: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
+</figure>
 
 
 
