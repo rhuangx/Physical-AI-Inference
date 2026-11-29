@@ -8,7 +8,10 @@ title: "01 Thor Architecture"
 
 Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling. This note reads the spec sheet the way a profiler would: for each block, what limits throughput, and what that limit means for VLA and WAM inference.
 
-<!-- Figure 1 (to draw): Thor SoC overview: CPU complex, GPU (3 GPCs), accelerators (PVA, ISP, OFA, VIC, codecs), 16 MB system cache, 256-bit LPDDR5X. Redraw from brief Fig. 6; don't copy NVIDIA's figure. -->
+<figure markdown="span">
+  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/01-01-thor-architecture/fig-00-thor-overview.png){ width="760" }
+  <figcaption>Jetson T5000: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
+</figure>
 
 
 
