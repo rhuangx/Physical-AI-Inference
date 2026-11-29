@@ -43,11 +43,11 @@ The GPU is a Blackwell-architecture part, organized as:
 
 | Level | Count (T5000) | What it is |
 |---|---|---|
-| GPC (Graphics Processing Cluster) | 3 | The largest hardware block inside the GPU: a group of TPCs with its own front end for scheduling work. |
-| TPC (Texture Processing Cluster) | 10 | A pair of SMs that share texture-processing hardware. |
-| SM (Streaming Multiprocessor) | 20 (2 per TPC) | The GPU's basic compute unit. Each thread block is scheduled onto one SM and uses that SM's registers, shared memory, warp schedulers and cores. |
-| CUDA core | 2560 (128 per SM) | A scalar arithmetic lane in an SM that executes one FP32 or INT32 operation per thread per clock. |
-| Tensor Core (5th gen) | 4 per SM | A unit in an SM that executes a small matrix multiply-accumulate (D = A × B + C) in a single instruction, at reduced precision. |
+| GPC (Graphics Processing Cluster) | 3 | Top-level cluster of TPCs with its own work scheduler |
+| TPC (Texture Processing Cluster) | 10 | Pair of SMs sharing texture hardware |
+| SM (Streaming Multiprocessor) | 20 (2 per TPC) | Basic compute unit; runs thread blocks with its own registers and shared memory |
+| CUDA core | 2560 (128 per SM) | Scalar lane: one FP32/INT32 op per thread per clock |
+| Tensor Core (5th gen) | 4 per SM | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
 <!-- Figure 2 (to draw): one GPC → TPCs → SMs, with CUDA cores and Tensor Cores inside an SM, all sharing the 32 MB L2. -->
 
