@@ -75,3 +75,10 @@
 .md-typeset table:not([class]) tr:hover td {
   background-color: var(--md-accent-fg-color--transparent);
 }
+
+/* Pull the page content closer to the left sidebar on desktop (Material default gap is 1.2rem). */
+@media screen and (min-width: 76.25em) {
+  [dir=ltr] .md-sidebar--primary:not([hidden]) ~ .md-content > .md-content__inner {
+    margin-left: 0.4rem;
+  }
+}
