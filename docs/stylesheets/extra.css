@@ -30,8 +30,9 @@
   max-width: 85rem;
 }
 
-/* Home page title: bold and centered. */
-.md-typeset h1.home-title {
+/* Home page and note titles: bold, centered, green. */
+.md-typeset h1.home-title,
+.md-typeset h1.note-title {
   font-weight: 700;
   text-align: center;
   color: var(--md-primary-fg-color);  /* theme teal-green, same as the header */
