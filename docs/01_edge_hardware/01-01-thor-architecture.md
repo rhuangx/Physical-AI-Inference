@@ -87,9 +87,16 @@ model requirements.
 
 ### 2.3 Multi-Instance GPU (MIG)
 
-MIG splits the GPU into isolated instances at the **GPC** level. Each instance gets its own SMs, cache slice and memory path. For example, MIG_0 gets 1 GPC (4 TPCs) and MIG_1 gets 2 GPCs (6 TPCs).
+MIG splits the GPU into isolated instances, each with its own set of SMs.
+NVIDIA's technical brief describes a split of 1 GPC (4 TPCs, 8 SMs) and
+2 GPCs (6 TPCs, 12 SMs). On JetPack 7.2, the profiles actually available are
+6, 12, or 20 SMs, with no 8-SM option. A 12 + 6 split therefore leaves 2 SMs unused.
 
-Why it matters for robots: a safety-critical controller and a large VLA can share the chip without the VLA's bursts stealing SMs from the controller. The cost is that each instance sees only part of the GPU. Profiling a model inside a MIG slice measures a smaller GPU.
+Why it matters for robots: a safety-critical controller and a large VLA can
+share the chip without the VLA taking the controller's SMs. This comes with two
+costs. Each instance sees only part of the GPU, so profiling a model inside a
+MIG slice measures a smaller GPU. Both instances also likely share the same
+DRAM bandwidth, so a memory-heavy VLA can still slow the controller down.
 
 
 
