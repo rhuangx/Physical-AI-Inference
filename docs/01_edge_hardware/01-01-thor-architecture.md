@@ -4,8 +4,6 @@ title: "01 Thor Architecture"
 
 # 01 Thor Architecture { .note-title }
 
-> **TL;DR**: what's on the Thor SoC → GPU hierarchy (GPC → TPC → SM → Tensor Core) and peak FLOPs by precision → unified LPDDR5X memory and the cache hierarchy → CPU and the fixed-function engines → power modes → what the spec sheet already tells us about batch-1 inference (ridge points, decode lower bounds)
-
 ## Foreword
 
 Every later note profiles a model on Thor. Before measuring anything, I want to know what the hardware *should* be able to do, so that each measurement can be read as a fraction of a ceiling. This note reads the spec sheet the way a profiler would: for each block, what limits throughput, and what that limit means for VLA and WAM inference.
