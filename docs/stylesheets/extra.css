@@ -82,3 +82,8 @@
     margin-left: 0.4rem;
   }
 }
+
+/* The last column (definitions, summaries) may wrap; other columns stay on one line. */
+.md-typeset table:not([class]) td:last-child {
+  white-space: normal;
+}

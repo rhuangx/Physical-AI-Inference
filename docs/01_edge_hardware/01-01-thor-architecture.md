@@ -27,11 +27,11 @@ The [Jetson Thor](https://dam-cdn.nvd.orangelogic.com/AssetLink/v686u306w26ftuk8
 
 The dev kit ships with the T5000, so that's the module this series profiles.
 
-Three things set Thor apart from a desktop GPU, and each gets a section below:
+Three things set Thor apart from a desktop GPU:
 
-1. **The GPU is small and the memory is shared.** There's no separate VRAM; CPU and GPU sit on the same LPDDR5X (§3).
-2. **Peak FLOPs depend heavily on precision.** FP4 sparse is 8× FP16 dense (§2.2).
-3. **Power is configurable.** The same chip runs anywhere from 40 W to 130 W, and the mode decides clocks (§6).
+1. **The GPU is small and the memory is shared.** There's no separate VRAM; CPU and GPU sit on the same LPDDR5X.
+2. **Peak FLOPs depend heavily on precision.** FP4 sparse is 8× FP16 dense.
+3. **Power is configurable.** The same chip runs anywhere from 40 W to 130 W, and the mode decides clocks.
 
 
 
@@ -41,13 +41,13 @@ Three things set Thor apart from a desktop GPU, and each gets a section below:
 
 The GPU is a Blackwell-architecture part, organized as:
 
-| Level | Count (T5000) | Notes |
+| Level | Count (T5000) | What it is |
 |---|---|---|
-| GPC (Graphics Processing Cluster) | 3 | MIG partitions at this level (§2.3) |
-| TPC (Texture Processing Cluster) | 10 | nvpmodel can take TPCs offline in lower power modes (§6) |
-| SM (Streaming Multiprocessor) | 20 | 2 SMs per TPC |
-| CUDA cores | 2560 | 128 per SM |
-| 5th-gen Tensor Cores | 4 per SM | see the inconsistency note in the Appendix |
+| GPC (Graphics Processing Cluster) | 3 | The largest hardware block inside the GPU: a group of TPCs with its own front end for scheduling work. |
+| TPC (Texture Processing Cluster) | 10 | A pair of SMs that share texture-processing hardware. |
+| SM (Streaming Multiprocessor) | 20 (2 per TPC) | The GPU's basic compute unit. Each thread block is scheduled onto one SM and uses that SM's registers, shared memory, warp schedulers and cores. |
+| CUDA core | 2560 (128 per SM) | A scalar arithmetic lane in an SM that executes one FP32 or INT32 operation per thread per clock. |
+| Tensor Core (5th gen) | 4 per SM | A unit in an SM that executes a small matrix multiply-accumulate (D = A × B + C) in a single instruction, at reduced precision. |
 
 <!-- Figure 2 (to draw): one GPC → TPCs → SMs, with CUDA cores and Tensor Cores inside an SM, all sharing the 32 MB L2. -->
 
@@ -67,7 +67,7 @@ The 5th-gen Tensor Cores support TF32, BF16, FP16, FP8, FP4 and INT8, plus 2:4 s
 Two things to take away:
 
 - **The headline "2070 TFLOPS" is FP4 with structured sparsity.** A model running dense BF16/FP16, which is how most VLAs ship today, has a ceiling of 258 TFLOPS, **8× lower**.
-- **Each halving of precision doubles the peak.** FP16 → FP8 → FP4 goes 258 → 517 → 1035 dense. Whether a model *gets* that speedup depends on whether it's compute-bound (§7).
+- **Each halving of precision doubles the peak.** FP16 → FP8 → FP4 goes 258 → 517 → 1035 dense. Whether a model *gets* that speedup depends on whether it's compute-bound.
 
 The Transformer Engine adds micro-tensor scaling, so FP4 keeps usable accuracy, and it can switch between FP4 and FP8 per layer (brief p.15–16).
 
@@ -102,7 +102,7 @@ Consequences:
 
     273 GB/s ÷ 32 B ≈ 8.53 G transfers/s, i.e. **LPDDR5X-8533**, which matches the brief's 4266 MHz clock (two transfers per clock).
 
-    Peak bandwidth assumes perfect streaming. Sustained bandwidth on real kernels is lower, and measuring it is a job for 02.
+    Peak bandwidth assumes perfect streaming. Sustained bandwidth on real kernels is lower.
 
 ### 3.2 Cache hierarchy
 
@@ -129,7 +129,7 @@ In a VLA pipeline the CPU usually owns:
 
 - the control loop and scheduling (when to call the policy),
 - input preprocessing (resize, normalize, tokenize),
-- kernel launches. At batch size 1, **launch overhead** can be a real fraction of total latency, which is why CUDA Graphs matter (later note).
+- kernel launches. At batch size 1, **launch overhead** can be a real fraction of total latency, which is why CUDA Graphs matter.
 
 A slow CPU stage shows up in an nsys timeline as gaps between GPU kernels, not as slow kernels.
 
@@ -155,7 +155,7 @@ Most VLA reference code does all preprocessing in PyTorch on the GPU. Moving it 
 
 The T5000 supports preset **75 W, 90 W, 120 W and MAXN** modes, with custom modes down to 40 W, set via `nvpmodel` (brief p.24). Each mode caps component frequencies and the number of online CPU cores, GPU **TPCs** and PVA cores.
 
-This means **"Thor" isn't one performance number**. The same model can run on 10 TPCs at full clock or on fewer TPCs at lower clocks, depending on the mode. Every measurement in this series records the mode it ran in, and post 03 covers how to lock clocks.
+This means **"Thor" isn't one performance number**. The same model can run on 10 TPCs at full clock or on fewer TPCs at lower clocks, depending on the mode. Every measurement in this series records the mode it ran in.
 
 
 
@@ -197,6 +197,6 @@ This ignores KV-cache and activation traffic and assumes peak bandwidth, so real
 Things to confirm on the device (e.g. `deviceQuery`, `nvpmodel -q --verbose`) before relying on them:
 
 - **Tensor Core count.** The brief says 96 Tensor Cores, but also 20 SMs × 4 per SM = 80.
-- **Memory bandwidth units.** Table 1 lists "273 Gb/s"; the text says 273 GB/s. GB/s is consistent with the 256-bit bus (§3.1).
+- **Memory bandwidth units.** Table 1 lists "273 Gb/s"; the text says 273 GB/s. GB/s is consistent with the 256-bit bus.
 - **Per-pin rate.** The brief says "6400 Gbps per pin," which doesn't match 273 GB/s on 256 bits (≈ 8.5 Gbps per pin).
-- **CPU L2.** Table 1 says 1 MB L2 per core; the CPU section says "4×256 KB."
+- **CPU L2.** Table 1 says 1 MB L2 per core; the CPU description says "4×256 KB."
