@@ -1,0 +1,5 @@
+# Site build only (GitHub Actions / local preview).
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-awesome-pages-plugin==2.10.1   # nav derived from folders + .pages + front-matter title
+mdx-truly-sane-lists==1.3             # 2-space nested bullets (GFM style)

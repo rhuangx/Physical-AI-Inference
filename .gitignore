@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Physical-AI-Inference ---
+# Docs site build / local envs
+site/
+.venv-docs/
+.ipynb_checkpoints/
+
+# Raw profiler output (large; share via GitHub Releases if needed)
+traces/
+*.nsys-rep
+*.ncu-rep
+*.qdrep
+*.sqlite
+
+# Model weights and TensorRT engines (large, engines are tied to one machine)
+*.safetensors
+*.engine
