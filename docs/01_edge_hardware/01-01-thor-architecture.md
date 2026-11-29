@@ -68,7 +68,7 @@ test this.
 
 ### 2.2 Tensor Cores and peak FLOPs by precision
 
-The 5th-gen Tensor Cores support TF32, BF16, FP16, FP8, FP4 and INT8, plus 2:4 structured sparsity (brief p.16). Peak numbers from brief Table 2:
+The 5th-gen Tensor Cores support TF32, BF16, FP16, FP8, FP4 and INT8, plus 2:4 structured sparsity. Peak numbers:
 
 | Precision | Dense | Sparse |
 |---|---|---|
@@ -82,7 +82,7 @@ Two things to take away:
 - **The headline "2070 TFLOPS" is FP4 with structured sparsity.** A model running dense BF16/FP16, which is how most VLAs ship today, has a ceiling of 258 TFLOPS, **8× lower**.
 - **Each halving of precision doubles the peak.** FP16 → FP8 → FP4 goes 258 → 517 → 1035 dense. Whether a model *gets* that speedup depends on whether it's compute-bound.
 
-The Transformer Engine adds micro-tensor scaling, so FP4 keeps usable accuracy, and it can switch between FP4 and FP8 per layer (brief p.15–16).
+The Transformer Engine adds micro-tensor scaling, so FP4 keeps usable accuracy, and it can switch between FP4 and FP8 per layer.
 
 ??? note "Sanity check: peak FP16 per SM per clock"
     258 TFLOPS ÷ (20 SMs × 1.57 GHz) ≈ 8,200 FLOP per SM per clock, or about 2,050 per Tensor Core per clock (4 per SM).
@@ -90,7 +90,7 @@ The Transformer Engine adds micro-tensor scaling, so FP4 keeps usable accuracy, 
 
 ### 2.3 Multi-Instance GPU (MIG)
 
-MIG splits the GPU into isolated instances at the **GPC** level. Each instance gets its own SMs, cache slice and memory path (brief p.15). Example from the brief: MIG_0 gets 1 GPC (4 TPCs) and MIG_1 gets 2 GPCs (6 TPCs).
+MIG splits the GPU into isolated instances at the **GPC** level. Each instance gets its own SMs, cache slice and memory path. For example, MIG_0 gets 1 GPC (4 TPCs) and MIG_1 gets 2 GPCs (6 TPCs).
 
 Why it matters for robots: a safety-critical controller and a large VLA can share the chip without the VLA's bursts stealing SMs from the controller. The cost is that each instance sees only part of the GPU. Profiling a model inside a MIG slice measures a smaller GPU.
 
@@ -100,7 +100,7 @@ Why it matters for robots: a safety-critical controller and a large VLA can shar
 
 ### 3.1 Unified LPDDR5X
 
-Thor has **one** pool of DRAM: 128 GB of LPDDR5X on a 256-bit bus, delivering **273 GB/s** peak (brief p.17). The CPU, GPU and every accelerator reach it through the same memory control fabric (brief Fig. 8).
+Thor has **one** pool of DRAM: 128 GB of LPDDR5X on a 256-bit bus, delivering **273 GB/s** peak. The CPU, GPU and every accelerator reach it through the same memory control fabric.
 
 <!-- Figure 3 (to draw): discrete GPU (CPU RAM ↔ PCIe ↔ VRAM) vs Thor (CPU + GPU + accelerators → one memory fabric → LPDDR5X). -->
 
@@ -113,7 +113,7 @@ Consequences:
 ??? note "Derivation: where 273 GB/s comes from"
     A 256-bit bus moves 256 / 8 = 32 bytes per transfer.
 
-    273 GB/s ÷ 32 B ≈ 8.53 G transfers/s, i.e. **LPDDR5X-8533**, which matches the brief's 4266 MHz clock (two transfers per clock).
+    273 GB/s ÷ 32 B ≈ 8.53 G transfers/s, i.e. **LPDDR5X-8533**, which matches the 4266 MHz DRAM clock (two transfers per clock).
 
     Peak bandwidth assumes perfect streaming. Sustained bandwidth on real kernels is lower.
 
@@ -130,13 +130,13 @@ A **32 MB GPU L2** is large relative to a 20-SM GPU. Small models, or individual
 
 ### 3.3 Compression
 
-Blackwell adds compute data compression at the L2: for compressible data (e.g. unstructured sparsity), up to **4× effective DRAM bandwidth** and 2× effective L2 capacity (brief p.16). It's workload-dependent, so treat it as a possible upside, not part of the baseline.
+Blackwell adds compute data compression at the L2: for compressible data (e.g. unstructured sparsity), up to **4× effective DRAM bandwidth** and 2× effective L2 capacity. It's workload-dependent, so treat it as a possible upside, not part of the baseline.
 
 
 
 ## 4. CPU
 
-The CPU complex has 14 Arm Neoverse-V3AE cores at up to 2.6 GHz, each with private L1/L2, plus the shared 16 MB system cache (brief p.18, Fig. 9).
+The CPU complex has 14 Arm Neoverse-V3AE cores at up to 2.6 GHz, each with private L1/L2, plus the shared 16 MB system cache.
 
 In a VLA pipeline the CPU usually owns:
 
@@ -150,7 +150,7 @@ A slow CPU stage shows up in an nsys timeline as gaps between GPU kernels, not a
 
 ## 5. Fixed-function engines
 
-Besides the GPU, the SoC carries engines that can take preprocessing off the GPU (brief p.19–23):
+Besides the GPU, the SoC carries engines that can take preprocessing off the GPU:
 
 | Engine | Does | Relevance to VLA inference |
 |---|---|---|
@@ -166,7 +166,7 @@ Most VLA reference code does all preprocessing in PyTorch on the GPU. Moving it 
 
 ## 6. Power modes
 
-The T5000 supports preset **75 W, 90 W, 120 W and MAXN** modes, with custom modes down to 40 W, set via `nvpmodel` (brief p.24). Each mode caps component frequencies and the number of online CPU cores, GPU **TPCs** and PVA cores.
+The T5000 supports preset **75 W, 90 W, 120 W and MAXN** modes, with custom modes down to 40 W, set via `nvpmodel`. Each mode caps component frequencies and the number of online CPU cores, GPU **TPCs** and PVA cores.
 
 This means **"Thor" isn't one performance number**. The same model can run on 10 TPCs at full clock or on fewer TPCs at lower clocks, depending on the mode. Every measurement in this series records the mode it ran in.
 
