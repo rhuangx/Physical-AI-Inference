@@ -18,7 +18,7 @@ The [Jetson Thor](https://dam-cdn.nvd.orangelogic.com/AssetLink/v686u306w26ftuk8
 |---|---|---|
 | AI performance | 2070 TFLOPS (FP4 sparse) | 1200 TFLOPS (FP4 sparse) |
 | GPU | 2560 CUDA cores, 10 TPCs | 1536 CUDA cores, 6 TPCs |
-| GPU max freq | 1.575 GHz (MAXN) | 1.53 GHz (MAXN) |
+| GPU max freq | 1.575 GHz | 1.53 GHz |
 | CPU | 14× Neoverse-V3AE, 2.6 GHz | 12× Neoverse-V3AE, 2.6 GHz |
 | Memory | 128 GB LPDDR5X, 273 GB/s | 64 GB LPDDR5X, 273 GB/s |
 | Power | 40–130 W | 40–90 W |
