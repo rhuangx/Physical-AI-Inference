@@ -87,3 +87,10 @@
 .md-typeset table:not([class]) td:last-child {
   white-space: normal;
 }
+
+/* Figure captions: small, grey, centered under the image. */
+.md-typeset figcaption {
+  max-width: 40rem;
+  font-size: 0.68rem;
+  color: var(--md-default-fg-color--light);
+}
