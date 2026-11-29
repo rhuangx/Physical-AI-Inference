@@ -67,12 +67,10 @@ The 5th-gen Tensor Cores support TF32, BF16, FP16, FP8, FP4 and INT8, plus 2:4 s
 
 | Precision | Dense | Sparse (2:4) |
 |---|---|---|
-| FP16 / BF16 | 258 TFLOPS* | 517 TFLOPS |
+| FP16 / BF16 | 258 TFLOPS | 517 TFLOPS |
 | FP8 | 517 TFLOPS | 1035 TFLOPS |
 | INT8 | 517 TOPS | 1035 TOPS |
 | FP4 | 1035 TFLOPS | 2070 TFLOPS |
-
-*Derived: 80 Tensor Cores × 1.575 GHz × 2048 FLOPs/clock. Sparse = 2× dense.
 
 Two things to take away:
 
