@@ -49,11 +49,17 @@ Thor's GPU uses the Blackwell architecture and is organized as follows:
 | CUDA core | 2560 (128 per SM) | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
 | Tensor Core (5th gen) | 80 (4 per SM) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
-Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.57 GHz ≈ **8 TFLOPS FP32**. Anything that doesn't map onto Tensor Cores (elementwise ops, softmax, layer norm) runs against this much lower ceiling.
+Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.575 GHz
+≈ **8 TFLOPS FP32**. In practice, elementwise ops like softmax and layer
+norm rarely hit this ceiling: they do only a few FLOPs per byte loaded,
+so memory bandwidth limits them first.
 
-<!-- Figure 2 (to draw): one GPC → TPCs → SMs, with CUDA cores and Tensor Cores inside an SM, all sharing the 32 MB L2. -->
-
-For scale: a data-center Blackwell GPU has well over 100 SMs. A batch-1 kernel that leaves most of those idle can keep a much larger share of **Thor's 20 SMs** busy, so occupancy problems that dominate on an H100 may barely show up here.
+For scale: an H100 has 132 SMs, Thor has **20**. A batch-1 kernel that
+launches 40 thread blocks fills only 40 of the H100's 132 SMs (30%), but
+covers all 20 of Thor's twice over. My hypothesis is that the
+"too few blocks to fill the GPU" problem that hurts small-batch inference
+on data-center GPUs mostly disappears on Thor. The profiling posts will
+test this.
 
 ### 2.2 Tensor Cores and peak FLOPs by precision
 
