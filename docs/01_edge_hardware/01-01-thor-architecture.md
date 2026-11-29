@@ -85,6 +85,16 @@ Blackwell's Tensor Cores support block-scaled FP8/FP4 formats, which keep FP4 us
 and NVIDIA says the Transformer Engine can switch between FP4 and FP8 based on
 model requirements.
 
+??? note "Derivation: where 2070 FP4 TFLOPS comes from"
+    Start from the dense FP16 peak: 258 TFLOPS ÷ (80 Tensor Cores × 1.575 GHz) ≈ **2,048 FLOPs per Tensor Core per clock**, i.e. 1,024 FP16 multiply-adds.
+
+    Each halving of precision doubles the work per clock: FP8 → 4,096, FP4 → 8,192.
+    80 × 1.575 GHz × 8,192 ≈ **1,032 TFLOPS** dense FP4.
+
+    2:4 structured sparsity skips half the multiplies, doubling the effective rate: 1,032 × 2 ≈ **2,064 TFLOPS**, which NVIDIA rounds to 2070.
+
+    That's 2 × 2 × 2 = **8×** the dense FP16 peak, which is why the headline number is so far from what a BF16 model can use.
+
 ### 2.3 Multi-Instance GPU (MIG)
 
 MIG splits the GPU into isolated instances, each with its own set of SMs.
