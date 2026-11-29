@@ -43,11 +43,13 @@ Thor's GPU uses the Blackwell architecture and is organized as follows:
 
 | Level | Count (T5000) | What it is |
 |---|---|---|
-| GPC (Graphics Processing Cluster) | 3 | Top-level cluster of TPCs with its own work scheduler |
-| TPC (Texture Processing Cluster) | 10 | Pair of SMs sharing texture hardware |
+| GPC (Graphics Processing Cluster) | 3 (4 + 3 + 3 TPCs) | Top-level group of TPCs; a thread block cluster stays within one GPC |
+| TPC (Texture Processing Cluster) | 10 | Pair of SMs; power modes take whole TPCs offline |
 | SM (Streaming Multiprocessor) | 20 (2 per TPC) | Runs thread blocks using its own registers and shared memory |
-| CUDA core | 2560 (128 per SM) | Scalar lane: one FP32/INT32 op per thread per clock |
-| Tensor Core (5th gen) | 4 per SM | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
+| CUDA core | 2560 (128 per SM) | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
+| Tensor Core (5th gen) | 4 per SM (80; NVIDIA lists 96) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
+
+Without Tensor Cores, the CUDA cores peak at 2560 × 2 FLOPs × 1.57 GHz ≈ **8 TFLOPS FP32**. Anything that doesn't map onto Tensor Cores (elementwise ops, softmax, layer norm) runs against this much lower ceiling.
 
 <!-- Figure 2 (to draw): one GPC → TPCs → SMs, with CUDA cores and Tensor Cores inside an SM, all sharing the 32 MB L2. -->
 
@@ -196,7 +198,7 @@ This ignores KV-cache and activation traffic and assumes peak bandwidth, so real
 
 Things to confirm on the device (e.g. `deviceQuery`, `nvpmodel -q --verbose`) before relying on them:
 
-- **Tensor Core count.** The brief says 96 Tensor Cores, but also 20 SMs × 4 per SM = 80.
+- **Tensor Core count.** NVIDIA lists 96 Tensor Cores, but 20 SMs × 4 per SM = 80, and 96 doesn't divide evenly by 20. Check the SM count on the board with `deviceQuery`.
 - **Memory bandwidth units.** Table 1 lists "273 Gb/s"; the text says 273 GB/s. GB/s is consistent with the 256-bit bus.
 - **Per-pin rate.** The brief says "6400 Gbps per pin," which doesn't match 273 GB/s on 256 bits (≈ 8.5 Gbps per pin).
 - **CPU L2.** Table 1 says 1 MB L2 per core; the CPU description says "4×256 KB."
