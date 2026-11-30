@@ -1,76 +1,214 @@
-/* Heading serif font, same as MLSys-Learning-Notes: Noto Serif SC (Google Fonts). Must stay the first rule. */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap");
+/* ---------- Tokens ---------- */
+/* Also set on body: Material's palette attributes (data-md-color-primary=white) set their own link color there. */
+:root,
+[data-md-color-primary],
+[data-md-color-accent] {
+  --pai-accent: #2e7a6d;        /* readable green (5.1:1 on white), same hue as the swatch */
+  --pai-accent-soft: #77d2c2;   /* swatch green: underlines, hover borders */
+  --pai-border: rgba(15, 23, 42, 0.08);
+  --pai-muted: rgba(15, 23, 42, 0.56);
+  --pai-surface: rgba(15, 23, 42, 0.03);
+  --pai-header-bg: rgba(255, 255, 255, 0.72);
 
-/* Hide the light/dark toggle; the site still follows the visitor's system setting. */
-.md-header__option[data-md-component="palette"] {
-  display: none;
+  --md-accent-fg-color: var(--pai-accent);
+  --md-accent-fg-color--transparent: rgba(119, 210, 194, 0.12);
+  --md-typeset-a-color: var(--pai-accent);
+  --md-default-fg-color: #0f172a;
 }
 
-/* Roomier header on desktop: taller bar and wider gaps between logo, title, search and repo link. */
-@media screen and (min-width: 76.25em) {
-  .md-header__inner {
-    height: 3rem;
-    padding: 0 1.2rem;
-  }
-  .md-header__title {
-    margin-left: 1.2rem;
-    margin-right: 2.4rem;
-  }
-  .md-header__source {
-    margin-left: 2.4rem;
-  }
-  /* Keep the sticky sidebars below the taller header. */
-  .md-sidebar {
-    top: 3rem;
-  }
-}
-
-/* Use more of wide screens (Material's default cap is 61rem). Header and page share this grid. */
+/* Full-width layout on any screen: sidebars sit near the window edges, with side padding that scales with the window. */
 .md-grid {
-  max-width: 85rem;
+  max-width: none;
+  padding-left: clamp(0rem, 2vw, 3rem);
+  padding-right: clamp(0rem, 2vw, 3rem);
 }
 
-/* Home page title: bold and centered. */
-.md-typeset h1.home-title {
+/* ---------- Frosted header ---------- */
+.md-header,
+.md-header--shadow {
+  background-color: var(--pai-header-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  color: var(--md-default-fg-color);
+  border-bottom: 1px solid var(--pai-border);
+  box-shadow: none;
+}
+.md-header__title { font-weight: 650; letter-spacing: -0.01em; }
+.md-header__button.md-logo { color: var(--pai-accent); }
+/* Robot wordmark logo: larger than Material's default 1.2rem so "ROBOT" stays legible. */
+.md-header__button.md-logo img { height: 1.9rem; width: auto; }
+
+/* Search pill */
+@media screen and (min-width: 60em) {
+  .md-search__form {
+    height: 2rem;
+    border-radius: 999px;
+    background-color: var(--pai-surface);
+    border: 1px solid var(--pai-border);
+    transition: border-color .15s, background-color .15s;
+  }
+  .md-search__form:hover {
+    background-color: var(--md-default-bg-color);
+    border-color: var(--pai-accent-soft);
+  }
+  .md-search__input { font-size: .72rem; color: var(--md-default-fg-color); }
+  .md-search__input::placeholder,
+  .md-search__icon { color: var(--pai-muted); }
+  [data-md-toggle="search"]:checked ~ .md-header .md-search__form {
+    border-radius: .6rem .6rem 0 0;
+  }
+}
+
+.md-source { color: var(--md-default-fg-color); opacity: .8; }
+.md-source:hover { opacity: 1; }
+
+/* ---------- Sidebars ---------- */
+.md-nav { font-size: .7rem; }
+
+.md-nav__title,
+.md-nav--secondary .md-nav__title {
+  font-size: .6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--pai-muted);
+  background: none;
+  box-shadow: none;
+}
+.md-nav__item--section > .md-nav__link { font-weight: 600; color: var(--md-default-fg-color); }
+.md-nav__link { color: var(--pai-muted); transition: color .12s; }
+.md-nav__link:hover,
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active { color: var(--md-default-fg-color); }
+.md-nav--primary .md-nav__link--active { color: var(--pai-accent); font-weight: 600; }
+
+/* ---------- Article typography ---------- */
+.md-typeset { font-size: .8rem; line-height: 1.75; color: var(--md-default-fg-color); }
+
+.md-content__inner {
+  max-width: 72rem;   /* fills the space between the sidebars; rem grows with Material's font scaling on large screens */
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: 1.2rem;
+}
+
+.md-typeset h1 {
+  font-size: 2.1rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-align: left;
+  color: var(--md-default-fg-color);
+  margin: 0 0 .6rem;
+}
+
+.md-typeset h1 + p {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--pai-muted);
+  margin-bottom: 2.4rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--pai-border);
+}
+
+.md-typeset h2 {
+  display: block;
+  background: none;
+  color: var(--md-default-fg-color);
+  padding: 0;
+  border-radius: 0;
+  font-size: 1.3rem;
   font-weight: 700;
-  text-align: center;
-  color: var(--md-primary-fg-color);  /* theme teal-green, same as the header */
+  letter-spacing: -0.02em;
+  margin: 2.8rem 0 .9rem;
 }
 
-/* Section heading in a filled green box with white serif text (e.g. "Posts" on the home page). */
-.md-typeset h2.box-heading {
-  display: inline-block;
-  padding: 0.15em 0.55em;
-  border-radius: 0.2rem;
-  background-color: var(--md-primary-fg-color);
-  color: var(--md-primary-bg-color);
-  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
-  font-weight: 700;
+.md-typeset h3 {
+  font-size: .95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 1.6rem 0 .4rem;
 }
 
-/* Tables: compact like MLSys-Learning-Notes. Width fits the content, tight 6px/12px cells,
-   one line per cell (wide tables scroll sideways on small screens), green column headers. */
-.md-typeset__table {
-  display: inline-block;
+.md-typeset a {
+  color: var(--pai-accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--pai-accent-soft);
+  transition: border-color .12s;
 }
+.md-typeset a:hover { border-bottom-color: var(--pai-accent); }
+.md-typeset .headerlink { border-bottom: none; }
+.md-typeset ul li { margin-bottom: .35em; }
+
+/* ---------- Tables ---------- */
+.md-typeset__table { display: block; }
+
+.md-typeset__table table:not([class]),
 .md-typeset table:not([class]) {
   display: table;
-  width: auto;
-  max-width: 100%;
-  border-collapse: collapse;
-  font-size: 0.68rem;
-}
-.md-typeset table:not([class]) th,
-.md-typeset table:not([class]) td {
-  border: 1px solid var(--md-default-fg-color--lightest);
-  padding: 6px 12px;
-  white-space: nowrap;
-  vertical-align: middle;
+  width: 100%;
+  border: 1px solid var(--pai-border);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  font-size: .72rem;
+  box-shadow: none;
 }
 .md-typeset table:not([class]) th {
-  color: var(--md-primary-fg-color);
-  font-weight: 700;
+  background-color: var(--pai-surface);
+  font-weight: 600;
+  font-size: .64rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--pai-muted);
+  border-bottom: 1px solid var(--pai-border);
+  padding: .7rem 1rem;
 }
-.md-typeset table:not([class]) tr:hover td {
-  background-color: var(--md-accent-fg-color--transparent);
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--pai-border);
+  padding: .7rem 1rem;
+  vertical-align: top;
+}
+.md-typeset table:not([class]) tbody tr:first-child td { border-top: none; }
+.md-typeset table:not([class]) tbody tr { transition: background-color .12s; }
+.md-typeset table:not([class]) tbody tr:hover { background-color: var(--pai-surface); box-shadow: none; }
+.md-typeset table:not([class]) td:first-child { font-weight: 600; white-space: nowrap; }
+.md-typeset table:not([class]) td:last-child { color: var(--pai-muted); }
+
+/* ---------- Code ---------- */
+.md-typeset code { border-radius: 6px; font-size: .85em; }
+.md-typeset pre > code { border-radius: 10px; border: 1px solid var(--pai-border); }
+
+/* ---------- Footer ---------- */
+.md-footer,
+.md-footer-meta {
+  background-color: transparent;
+  color: var(--pai-muted);
+  border-top: 1px solid var(--pai-border);
+}
+.md-footer-meta__inner { color: var(--pai-muted); }
+
+/* Center the article between the two sidebars (Material pins its left margin to 1.2rem on desktop). */
+@media screen and (min-width: 76.25em) {
+  [dir=ltr] .md-sidebar--primary:not([hidden]) ~ .md-content > .md-content__inner,
+  [dir=ltr] .md-sidebar--secondary:not([hidden]) ~ .md-content > .md-content__inner {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Indent notes under their section in the left sidebar (navigation.sections removes the indent). */
+@media screen and (min-width: 76.25em) {
+  [dir=ltr] .md-nav--primary .md-nav__item--section > .md-nav {
+    margin-left: 0.8rem;
+  }
+}
+
+/* Home page hero image: centered above the Introduction, at 70% of the content width. */
+.md-typeset img.home-hero {
+  display: block;
+  width: 70%;
+  height: auto;
+  margin: 0 auto 1rem;
 }
