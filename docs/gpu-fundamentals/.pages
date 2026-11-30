@@ -1,4 +1,5 @@
 title: GPU Fundamentals
 nav:
   - gpu-architecture.md
+  - roofline-batch-1.md
   - ...

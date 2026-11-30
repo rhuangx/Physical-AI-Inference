@@ -124,4 +124,4 @@ The same GPU can run at different clocks, so every measurement records how the G
 - **A100 and 4090:** clocks boost up and down with temperature and power. Lock them with `nvidia-smi --lock-gpu-clocks` so runs are comparable.
 - **Thor:** power modes (`nvpmodel`) set clocks and how many TPCs are online, from 40 W to 130 W. Use the same mode for every run and pin clocks with `jetson_clocks`.
 
-What these numbers mean for inference at batch size 1 is the topic of the next note, Roofline at Batch Size 1.
+What these numbers mean for inference at batch size 1 is the topic of the next note, [Roofline at Batch Size 1](roofline-batch-1.md).
