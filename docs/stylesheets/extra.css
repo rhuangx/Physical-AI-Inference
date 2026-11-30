@@ -1,9 +1,77 @@
-/* Heading serif font, same as MLSys-Learning-Notes: Noto Serif SC (Google Fonts). Must stay the first rule. */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap");
+/* ==========================================================================
+   Black-and-white theme modeled on "Ahead of AI" (Sebastian Raschka's Substack).
+   Tokens come from that page's CSS: text #363737, secondary #757575,
+   tertiary #b6b6b6, hairlines #e6e6e6, fills #f0f0f0, white background.
+   Its red accent is replaced with black. Always light; no dark mode.
+   ========================================================================== */
 
-/* Hide the light/dark toggle; the site still follows the visitor's system setting. */
-.md-header__option[data-md-component="palette"] {
-  display: none;
+/* Inter as the fallback for non-Apple systems (Macs use SF Pro). Must stay the first rule. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");
+
+/* ---------- Color and font tokens ---------- */
+:root > * {
+  --ink: #363737;
+  --ink-2: #757575;
+  --ink-3: #b6b6b6;
+  --line: #e6e6e6;
+  --fill: #f0f0f0;
+  --fill-soft: #f7f7f7;
+
+  /* Material primary = header background, primary-bg = text on the header. */
+  --md-primary-fg-color: #ffffff;
+  --md-primary-fg-color--light: #ffffff;
+  --md-primary-fg-color--dark: #ffffff;
+  --md-primary-bg-color: var(--ink);
+  --md-primary-bg-color--light: var(--ink-2);
+
+  --md-accent-fg-color: #000000;
+  --md-accent-fg-color--transparent: rgba(0, 0, 0, 0.04);
+
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--ink-2);
+  --md-default-fg-color--lighter: var(--ink-3);
+  --md-default-fg-color--lightest: var(--line);
+  --md-default-bg-color: #ffffff;
+
+  --md-typeset-color: var(--ink);
+  --md-typeset-a-color: var(--ink);
+
+  --md-code-bg-color: var(--fill-soft);
+  --md-code-fg-color: var(--ink);
+
+  --md-footer-bg-color: #ffffff;
+  --md-footer-bg-color--dark: #ffffff;
+  --md-footer-fg-color: var(--ink);
+  --md-footer-fg-color--light: var(--ink-2);
+  --md-footer-fg-color--lighter: var(--ink-3);
+}
+
+body {
+  --md-text-font-family: "SF Pro Display", -apple-system, system-ui, BlinkMacSystemFont,
+    "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --md-code-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Header ---------- */
+.md-header,
+.md-header--shadow {
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.md-header__topic:first-child {
+  font-weight: 700;
+}
+.md-search__input {
+  background-color: var(--fill);
+  color: var(--ink);
+}
+.md-search__input:hover {
+  background-color: var(--line);
+}
+.md-search__input::placeholder,
+.md-search__icon {
+  color: var(--ink-2);
 }
 
 /* Roomier header on desktop: taller bar and wider gaps between logo, title, search and repo link. */
@@ -25,55 +93,10 @@
   }
 }
 
+/* ---------- Layout (unchanged) ---------- */
 /* Use more of wide screens (Material's default cap is 61rem). Header and page share this grid. */
 .md-grid {
   max-width: 85rem;
-}
-
-/* Home page and note titles: bold, centered, green. */
-.md-typeset h1.home-title,
-.md-typeset h1.note-title {
-  font-weight: 700;
-  text-align: center;
-  color: var(--md-primary-fg-color);  /* theme teal-green, same as the header */
-}
-
-/* Section heading in a filled green box with white serif text (e.g. "Posts" on the home page). */
-.md-typeset h2.box-heading {
-  display: inline-block;
-  padding: 0.15em 0.55em;
-  border-radius: 0.2rem;
-  background-color: var(--md-primary-fg-color);
-  color: var(--md-primary-bg-color);
-  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
-  font-weight: 700;
-}
-
-/* Tables: compact like MLSys-Learning-Notes. Width fits the content, tight 6px/12px cells,
-   one line per cell (wide tables scroll sideways on small screens), green column headers. */
-.md-typeset__table {
-  display: inline-block;
-}
-.md-typeset table:not([class]) {
-  display: table;
-  width: auto;
-  max-width: 100%;
-  border-collapse: collapse;
-  font-size: 0.68rem;
-}
-.md-typeset table:not([class]) th,
-.md-typeset table:not([class]) td {
-  border: 1px solid var(--md-default-fg-color--lightest);
-  padding: 6px 12px;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.md-typeset table:not([class]) th {
-  color: var(--md-primary-fg-color);
-  font-weight: 700;
-}
-.md-typeset table:not([class]) tr:hover td {
-  background-color: var(--md-accent-fg-color--transparent);
 }
 
 /* Pull the page content closer to the left sidebar on desktop (Material default gap is 1.2rem). */
@@ -83,14 +106,152 @@
   }
 }
 
+/* ---------- Typography ---------- */
+.md-typeset {
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.md-typeset h2 {
+  font-weight: 700;
+}
+.md-typeset h3 {
+  font-weight: 600;
+}
+
+/* Home page and note titles: bold and centered. */
+.md-typeset h1.home-title,
+.md-typeset h1.note-title {
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+/* Section heading in a filled black box with white text (Introduction / Notes / About). */
+.md-typeset h2.box-heading {
+  display: inline-block;
+  padding: 0.15em 0.55em;
+  border-radius: 0.2rem;
+  background-color: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Links: dark text with a thin underline, black on hover. */
+.md-typeset a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-3);
+}
+.md-typeset a:hover,
+.md-typeset a:focus {
+  color: #000000;
+  text-decoration-color: #000000;
+}
+
+/* Inline code. */
+.md-typeset code {
+  background-color: var(--fill-soft);
+  color: var(--ink);
+}
+
+/* ---------- Navigation (left sidebar and table of contents) ---------- */
+.md-nav__title {
+  color: var(--ink-2);
+}
+.md-nav__link {
+  color: var(--ink);
+}
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: #000000;
+  font-weight: 600;
+}
+.md-nav__link:hover,
+.md-nav__link:focus {
+  color: #000000;
+}
+
+/* ---------- Tables ---------- */
+/* Compact like MLSys-Learning-Notes: width fits the content, tight 6px/12px cells,
+   one line per cell (wide tables scroll sideways on small screens). */
+.md-typeset__table {
+  display: inline-block;
+}
+.md-typeset table:not([class]) {
+  display: table;
+  width: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.68rem;
+  border: 1px solid var(--line);
+}
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.md-typeset table:not([class]) th {
+  color: var(--ink);
+  background-color: var(--fill-soft);
+  font-weight: 700;
+}
+.md-typeset table:not([class]) tr:hover td {
+  background-color: var(--fill-soft);
+}
 /* The last column (definitions, summaries) may wrap; other columns stay on one line. */
 .md-typeset table:not([class]) td:last-child {
   white-space: normal;
+  min-width: 14rem;   /* on narrow screens, scroll the table instead of squeezing this column */
 }
 
-/* Figure captions: small, grey, centered under the image. */
+/* ---------- Collapsible derivation boxes (??? note) ---------- */
+.md-typeset .admonition,
+.md-typeset details {
+  border-color: var(--line);
+  box-shadow: none;
+}
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border-color: var(--line);
+}
+.md-typeset .note > .admonition-title,
+.md-typeset .note > summary {
+  background-color: var(--fill);
+  color: var(--ink);
+}
+.md-typeset .note > .admonition-title::before,
+.md-typeset .note > summary::before,
+.md-typeset .note > summary::after {
+  background-color: var(--ink);
+}
+
+/* ---------- Figures ---------- */
+/* Captions: small, grey, centered under the image. */
 .md-typeset figcaption {
   max-width: 40rem;
   font-size: 0.68rem;
-  color: var(--md-default-fg-color--light);
+  color: var(--ink-2);
+}
+
+/* ---------- Footer ---------- */
+.md-footer,
+.md-footer-meta {
+  background-color: #ffffff;
+  color: var(--ink-2);
+}
+.md-footer-meta {
+  border-top: 1px solid var(--line);
 }
