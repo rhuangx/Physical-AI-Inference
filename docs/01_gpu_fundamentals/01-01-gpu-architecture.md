@@ -1,8 +1,8 @@
 ---
-title: "01 GPU Architecture"
+title: "GPU Architecture"
 ---
 
-# 01 GPU Architecture { .note-title }
+# GPU Architecture { .note-title }
 
 ## Foreword
 
@@ -27,7 +27,7 @@ Specs from NVIDIA's [A100 datasheet](https://www.nvidia.com/content/dam/en-zz/So
 | L2 cache | 40 MB | 72 MB | 32 MB |
 | Power | 400 W | 450 W | 40–130 W |
 
-The three span almost an order of magnitude in memory bandwidth but much less in compute. That gap drives most of what follows.
+The three span almost an order of magnitude in memory bandwidth but much less in compute. That gap drives most of what follows. Thor beats the 4090's FP16 peak with a sixth of the SMs because each Blackwell SM does 16× the matrix math per clock (8,192 vs 512 FLOPs), partly because GeForce cards run FP32-accumulate Tensor math at half rate.
 
 
 
@@ -124,30 +124,4 @@ The same GPU can run at different clocks, so every measurement records how the G
 - **A100 and 4090:** clocks boost up and down with temperature and power. Lock them with `nvidia-smi --lock-gpu-clocks` so runs are comparable.
 - **Thor:** power modes (`nvpmodel`) set clocks and how many TPCs are online, from 40 W to 130 W. Use the same mode for every run and pin clocks with `jetson_clocks`.
 
-
-
-## 5. What the specs say about batch size 1
-
-### 5.1 Ridge points
-
-The roofline ridge point is peak compute ÷ peak bandwidth: the arithmetic intensity (FLOPs per byte) a kernel needs before compute becomes the limit.
-
-| | Dense FP16 peak | Bandwidth | Ridge point |
-|---|---|---|---|
-| A100 | 312 TFLOPS | 2,039 GB/s | ≈ 153 FLOP/byte |
-| RTX 4090 | 165 TFLOPS | 1,008 GB/s | ≈ 164 FLOP/byte |
-| Thor | 258 TFLOPS | 273 GB/s | ≈ 945 FLOP/byte |
-
-A matrix-vector product at batch size 1 does ~2 FLOPs per weight. In FP16 that's ~1 FLOP/byte, **far below the ridge point on all three**. Thor's ridge point is about 6× higher than the others, so it needs much more reuse per byte before compute becomes the limit.
-
-### 5.2 Back-of-envelope: decode lower bound
-
-If every weight is read once per step, the time per step can't beat *model bytes ÷ bandwidth*. For a 3B-parameter backbone in FP16 (6 GB):
-
-| | Bandwidth | Lower bound per step | Upper bound on steps/s |
-|---|---|---|---|
-| A100 | 2,039 GB/s | ≈ 2.9 ms | ≈ 340 |
-| RTX 4090 | 1,008 GB/s | ≈ 6.0 ms | ≈ 170 |
-| Thor | 273 GB/s | ≈ 22 ms | ≈ 45 |
-
-FP8 halves each bound and FP4 halves it again, on the GPUs that support them. This ignores KV-cache and activation traffic and assumes peak bandwidth, so real numbers will be worse. That gap between the estimate and the measurement is exactly what this series is about.
+What these numbers mean for inference at batch size 1 is the topic of the next note, Roofline at Batch Size 1.
