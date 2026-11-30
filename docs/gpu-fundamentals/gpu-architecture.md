@@ -98,7 +98,7 @@ The A100 and 4090 are **discrete** GPUs: they have their own memory, and input d
 Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest; the 4090 is fast but 24 GB rules out larger models in FP16.
 
 <figure markdown="span">
-  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/01-01-gpu-architecture/fig-00-thor-overview.png){ width="760" }
+  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }
   <figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
 </figure>
 

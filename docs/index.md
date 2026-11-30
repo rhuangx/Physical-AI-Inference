@@ -12,7 +12,7 @@ This series documents my learning journey into Physical AI inference. After read
 
 | Section | Notes | Summary |
 |---|---|---|
-| GPU Fundamentals | [GPU Architecture](01_gpu_fundamentals/01-01-gpu-architecture.md) | SMs, Tensor Cores and memory hierarchy across A100, 4090 and Thor |
+| GPU Fundamentals | [GPU Architecture](gpu-fundamentals/gpu-architecture.md) | SMs, Tensor Cores and memory hierarchy across A100, 4090 and Thor |
 |  | Roofline at Batch Size 1 | Ridge points on each GPU; why batch-1 inference is usually memory-bound |
 | VLA Basics | Anatomy of a VLA | Cost of the vision encoder, backbone and action head |
 
