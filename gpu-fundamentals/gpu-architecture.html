@@ -10,7 +10,7 @@
       
       
       
-        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/01_gpu_fundamentals/01-01-gpu-architecture.html">
+        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/gpu-fundamentals/gpu-architecture.html">
       
       
         <link rel="prev" href="../index.html">
@@ -340,7 +340,7 @@
           <span class="md-nav__icon md-icon"></span>
         </label>
       
-      <a href="01-01-gpu-architecture.html" class="md-nav__link md-nav__link--active">
+      <a href="gpu-architecture.html" class="md-nav__link md-nav__link--active">
         
   
   
@@ -908,7 +908,7 @@
 </table>
 <p>Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest; the 4090 is fast but 24 GB rules out larger models in FP16.</p>
 <figure>
-  <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/01-01-gpu-architecture/fig-00-thor-overview.png" width="760" />
+  <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/gpu-architecture/thor-overview.png" width="760" />
 <br />
 <figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
 </figure>
