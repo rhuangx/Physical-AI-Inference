@@ -92,6 +92,33 @@ def nvidia_smi():
         return {}
 
 
+def host_cpu():
+    """CPU model and clock of the host, from lscpu (the eager timings depend on it)."""
+    info = {}
+    try:
+        out = subprocess.run(["lscpu"], capture_output=True, text=True, check=True).stdout
+        for line in out.splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() in ("Model name", "CPU max MHz", "CPU(s)", "Socket(s)"):
+                info[key.strip()] = value.strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return info
+
+
+def git_state():
+    """Commit hash and whether the working tree had uncommitted changes."""
+    repo = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                capture_output=True, text=True, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", "profiling"],
+                                    capture_output=True, text=True, check=True).stdout.strip())
+        return {"commit": commit, "profiling_dirty": dirty}
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+
+
 def build_model(cfg, pretrained, device):
     model = timm.create_model(cfg["timm_name"], pretrained=pretrained, num_classes=0, **cfg["kwargs"])
     model = model.to(device=device, dtype=torch.bfloat16).eval()
@@ -196,6 +223,8 @@ def main():
             "warmup": warmup,
             "iters": iters,
             "modes": args.modes,
+            "host_cpu": host_cpu(),
+            "git": git_state(),
         },
         "nvidia_smi_before": nvidia_smi(),
         "configs": {},
