@@ -31,7 +31,7 @@ The three span almost an order of magnitude in memory bandwidth but much less in
 
 ??? note "Derivation: SMs and matrix math per SM"
     - SMs: 20 ÷ 128 ≈ **⅙**
-    - FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192; 4090 4 × 128 = 512; ratio **16×**
+    - FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192, 4090 4 × 128 = 512, ratio **16×**
 
 
 
@@ -43,7 +43,7 @@ Every NVIDIA GPU is built from the same nested blocks:
 
 | Level | A100 | RTX 4090 | Thor | What it is |
 |---|---|---|---|---|
-| GPC (Graphics Processing Cluster) | 7 | 11 | 3 | Top-level group of TPCs; on Hopper and newer (including Thor), a thread block cluster stays within one GPC |
+| GPC (Graphics Processing Cluster) | 7 | 11 | 3 | Top-level group of TPCs. On Hopper and newer (including Thor), a thread block cluster stays within one GPC |
 | TPC (Texture Processing Cluster) | 54 | 64 | 10 | Pair of SMs |
 | SM (Streaming Multiprocessor) | 108 | 128 | 20 | Runs thread blocks using its own registers and shared memory |
 | CUDA cores per SM | 64 | 128 | 128 | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
@@ -71,12 +71,12 @@ Each Tensor Core generation adds a lower floating-point precision: the A100 goes
 | INT8 | 624 TOPS | 661 TOPS | 517 TOPS |
 | FP4 | — | — | 1035 TFLOPS |
 
-The 4090 numbers assume FP32 accumulation, which is what PyTorch uses for FP16/BF16 matmuls. GeForce cards run at half rate with FP32 accumulation; with FP16 accumulation the 4090 doubles to 330 TFLOPS FP16 and 661 FP8.
+The 4090 numbers assume FP32 accumulation, which is what PyTorch uses for FP16/BF16 matmuls. GeForce cards run at half rate with FP32 accumulation. With FP16 accumulation, the 4090 doubles to 330 TFLOPS FP16 and 661 FP8.
 
 Two things to take away:
 
 - **Headline numbers use the lowest precision plus sparsity.** Thor's "2070 TFLOPS" is sparse FP4. A model running dense BF16, which is how most VLAs ship today, gets 258 TFLOPS, **8× lower**.
-- **Each halving of precision doubles the peak and halves the bytes.** Compute-bound layers gain from the extra FLOPs; memory-bound layers gain because there's half as much data to move.
+- **Each halving of precision doubles the peak and halves the bytes.** Compute-bound layers gain from the extra FLOPs, and memory-bound layers gain because there's half as much data to move.
 
 ??? note "Derivation: peak Tensor FLOPs"
     Peak = Tensor Cores × clock × FLOPs per Tensor Core per clock. Working backward from dense FP16:
@@ -108,7 +108,7 @@ The A100 and 4090 are **discrete** GPUs: they have their own memory, and input d
 | Bandwidth | 2,039 GB/s | 1,008 GB/s | 273 GB/s |
 | Capacity | 80 GB | 24 GB | 128 GB |
 
-Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest; the 4090 is fast but 24 GB rules out larger models in FP16.
+Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest. The 4090 is fast but 24 GB rules out larger models in FP16.
 
 <figure markdown="span">
   ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }

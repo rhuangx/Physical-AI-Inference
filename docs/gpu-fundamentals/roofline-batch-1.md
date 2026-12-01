@@ -47,7 +47,7 @@ $$
 On a log-log plot of FLOPs/s against $I$, this is a rising line whose height is set by $B$ (memory-bound) until it hits the flat ceiling $P$ (compute-bound). Lower bandwidth shifts the rising line down, so it reaches the ceiling later.
 
 <figure markdown="span">
-  ![Roofline with one peak-compute ceiling and two bandwidth slopes: the higher-bandwidth slope reaches the ceiling at P/B_high, the lower-bandwidth slope later at P/B_low; kernels left of P/B_high are memory-bound, right of P/B_low compute-bound, and in between it depends on bandwidth](../assets/roofline-batch-1/roofline.png){ width="720" }
+  ![Roofline with one peak-compute ceiling and two bandwidth slopes: the higher-bandwidth slope reaches the ceiling at P/B_high, the lower-bandwidth slope later at P/B_low. Kernels left of P/B_high are memory-bound, right of P/B_low compute-bound, and in between it depends on bandwidth](../assets/roofline-batch-1/roofline.png){ width="720" }
 </figure>
 
 
