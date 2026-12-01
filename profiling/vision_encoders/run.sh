@@ -5,6 +5,7 @@
 # Usage (from the repo root, on the pod):
 #   bash profiling/vision_encoders/run.sh            # quick smoke test, then full sweep
 #   bash profiling/vision_encoders/run.sh --no-quick # full sweep only
+#   bash profiling/vision_encoders/run.sh profile    # kernel-level profile only
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -26,6 +27,13 @@ nvidia-smi -q > "$OUT/nvidia-smi.txt"
 
 pip install -q -r profiling/vision_encoders/requirements.txt
 pip freeze > "$OUT/pip-freeze.txt"
+
+if [[ "${1:-}" == "profile" ]]; then
+  cp "$OUT/run-info.txt" "$OUT/profile-run-info.txt"
+  python profiling/vision_encoders/kernel_profile.py --out "$OUT/profile" 2>&1 | tee "$OUT/profile.log"
+  echo "== done: $OUT/profile"
+  exit 0
+fi
 
 if [[ "${1:-}" != "--no-quick" ]]; then
   python profiling/vision_encoders/bench.py --quick --out "$OUT" 2>&1 | tee "$OUT/quick.log"
