@@ -160,7 +160,7 @@ $$
 
 ### 2.4 Vision encoder roofline
 
-Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:
+ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this note uses those. Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:
 
 | Model | Resolution | GFLOPs | Weights (BF16) |
 |---|---|---|---|
@@ -190,7 +190,7 @@ At batch 1:
 | SigLIP, 384 | 2.70 ms | 5.18 ms | 7.92 ms |
 | DINOv2, 224 | 0.71 ms | 1.37 ms | 3.79 ms |
 
-On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth.
+On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3 measures how far below them each GPU actually runs.
 
 ??? note "Derivation: estimates"
     Model shapes:
@@ -277,10 +277,20 @@ Without CUDA graphs, launching about 350 kernels per pass from Python added up t
 
 - **Idle SMs.** At 256 tokens the main matmuls launch fewer thread blocks than the GPU has SMs.
 - **Kernels below peak.** Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the copy bandwidth, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.
+- **The byte count holds up.** On the 4090 at batch 8, the elementwise kernels would need 928 GB/s, 92% of peak, to move the estimated bytes in the measured time, so the count cannot be much too high. The A100 and Thor run these kernels further below their bandwidth.
 
 ??? note "Derivation: Thor bandwidth and matmul peak"
     - Elementwise and norm time, SigLIP 224 at batch 1: $(28\% + 8\%) \times 7.12\text{ ms} \approx 2.57$ ms, so $406\text{ MB} \div 2.57\text{ ms} \approx 158$ GB/s, $158 \div 257 \approx 62\%$ of a plain copy
     - BF16 matmul: $2 \times 4096^3 \div 1.009\text{ ms} \approx 136$ TFLOPS
+
+??? note "Derivation: checking the elementwise byte count"
+    SigLIP 224 at batch 8 moves $8 \times 406\text{ MB} \approx 3.25$ GB of elementwise traffic. Implied bandwidth = bytes ÷ measured elementwise and norm time:
+
+    | | Estimated time | Measured time | Implied bandwidth |
+    |---|---|---|---|
+    | RTX 4090 | $3.25\text{ GB} \div 1{,}008\text{ GB/s} \approx 3.22$ ms | 3.50 ms | $3.25 \div 3.50 \approx 928$ GB/s, 92% of 1,008 |
+    | A100 | $3.25 \div 2{,}039 \approx 1.59$ ms | 4.58 ms | $\approx 710$ GB/s, 35% of 2,039 |
+    | Thor | $3.25 \div 273 \approx 11.90$ ms | 15.94 ms | $\approx 204$ GB/s, 79% of the measured 257 |
 
 
 
@@ -290,3 +300,4 @@ Without CUDA graphs, launching about 350 kernels per pass from Python added up t
 - **Three cameras cost 1.7 to 2.6× one**, not 3× and not 1×.
 - **Use CUDA graphs** at batch 1. Without them, a slow host CPU added 5.6 ms per pass.
 - **On Thor, peak FLOPS is not the limit.** Elementwise traffic and how well the matmul kernels use the Tensor Cores decide its speed.
+- **The gap is fixable.** Fusing the elementwise kernels into the matmuls around them, for example with `torch.compile`, targets exactly the traffic this note measures. That is the next post.
