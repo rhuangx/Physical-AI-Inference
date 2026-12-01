@@ -11,6 +11,19 @@ Measures SigLIP So400m/14 (224 and 384) and DINOv2 ViT-L/14 (224) in BF16, eager
 
 GPU clocks are not locked (RunPod containers cannot). Each run records clocks, power, the host CPU and the git commit instead.
 
+### Jetson AGX Thor
+
+Run inside an NGC PyTorch container that supports Thor, with the board in its maximum power mode and clocks pinned:
+
+```bash
+sudo nvpmodel -m 0 && sudo jetson_clocks           # MAXN power mode, clocks pinned
+sudo docker run --rm -it --runtime nvidia --ipc=host \
+  -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro \
+  -v "$PWD":/work -w /work nvcr.io/nvidia/pytorch:<tag>-py3
+```
+
+`run.sh` then also saves `jetson.txt`: the L4T release, power mode, clock state and 5 s of `tegrastats`.
+
 ## Run
 
 On the pod:
@@ -32,7 +45,8 @@ bash profiling/vision_encoders/run.sh profile   # kernel-level profile (kernel_p
 |---|---|
 | `<gpu>.json`, `<gpu>-quick.json` | Every timing, the roofline prediction, versions, host CPU, git commit, clocks before and after |
 | `full.log`, `quick.log` | Console output, including the Markdown table |
-| `run-info.txt` | Date, commit, pod id, data center |
+| `run-info.txt` | Date, commit, pod id, data center, NGC container version |
+| `jetson.txt` (Jetson only) | L4T release, `nvpmodel` power mode, `jetson_clocks` state, `tegrastats` sample |
 | `lscpu.txt`, `nvidia-smi.txt`, `pip-freeze.txt` | Host CPU, full GPU state, exact package versions |
 | `profile/` | Same env files as above, plus `profile-summary.json` and `profile.log`. Per pass: GPU busy vs wall time, time by kernel type, matmul blocks vs SM count, slowest kernels |
 | `profile/trace-<config>-b<batch>.json` | Raw Chrome traces (open in Perfetto or chrome://tracing) |
