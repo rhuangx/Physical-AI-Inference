@@ -2,13 +2,19 @@
 
 Measures batch latency (CUDA events, median and p95) and throughput for
 SigLIP So400m/14 at 224 and 384 and DINOv2 ViT-L/14 at 224, in BF16 with
-PyTorch eager and fused SDPA attention. Each run is compared with the
-roofline prediction max(FLOPs / P, Bytes / B).
+fused SDPA attention. Each batch is timed two ways:
+
+  eager  plain PyTorch, one Python-launched kernel at a time
+  graph  the same kernels captured once in a CUDA graph and replayed,
+         which removes CPU launch overhead
+
+Each run is compared with the roofline prediction max(FLOPs / P, Bytes / B).
 
 Usage:
     python bench.py                 # full sweep
     python bench.py --quick         # smoke test: batch 1, 5 timed runs
     python bench.py --configs siglip224 --pretrained
+    python bench.py --modes graph   # CUDA graphs only
 """
 
 import argparse
@@ -104,17 +110,37 @@ def count_gflops(model, x):
     return fc.get_total_flops() / 1e9, list(tokens.shape)
 
 
-def time_batch(model, x, warmup, iters):
+def make_runner(model, x, mode):
+    """Return a zero-argument callable that runs one forward pass."""
+    if mode == "eager":
+        return lambda: model.forward_features(x)
+    # CUDA graph: warm up on a side stream, capture once, then replay.
+    static_x = x.clone()
+    side = torch.cuda.Stream()
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.inference_mode():
+        with torch.cuda.stream(side):
+            for _ in range(3):
+                model.forward_features(static_x)
+        torch.cuda.current_stream().wait_stream(side)
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            model.forward_features(static_x)
+    torch.cuda.synchronize()
+    return graph.replay
+
+
+def time_batch(run, warmup, iters):
     with torch.inference_mode():
         for _ in range(warmup):
-            model.forward_features(x)
+            run()
         torch.cuda.synchronize()
         times = []
         for _ in range(iters):
             start = torch.cuda.Event(enable_timing=True)
             end = torch.cuda.Event(enable_timing=True)
             start.record()
-            model.forward_features(x)
+            run()
             end.record()
             end.synchronize()
             times.append(start.elapsed_time(end))
@@ -141,6 +167,7 @@ def main():
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS))
     ap.add_argument("--quick", action="store_true", help="smoke test: batch 1, 3 warmup and 5 timed runs")
     ap.add_argument("--pretrained", action="store_true", help="load real weights (timing should not change)")
+    ap.add_argument("--modes", nargs="+", default=["eager", "graph"], choices=["eager", "graph"])
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--iters", type=int, default=100)
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] / "results" / "vision-encoders")
@@ -168,6 +195,7 @@ def main():
             "dtype": "bfloat16",
             "warmup": warmup,
             "iters": iters,
+            "modes": args.modes,
         },
         "nvidia_smi_before": nvidia_smi(),
         "configs": {},
@@ -185,36 +213,50 @@ def main():
               f"GFLOPs counted {counted_gflops:.1f} vs analytic {cfg['analytic_gflops']:.1f}")
 
         runs = []
+        oom = set()
         for batch in batches:
-            try:
-                x = torch.randn(batch, 3, cfg["img_size"], cfg["img_size"], device=device, dtype=torch.bfloat16)
-                t = time_batch(model, x, warmup, iters)
-            except torch.cuda.OutOfMemoryError:
-                print(f"  batch {batch}: out of memory, stopping sweep")
+            x = torch.randn(batch, 3, cfg["img_size"], cfg["img_size"], device=device, dtype=torch.bfloat16)
+            for mode in args.modes:
+                if mode in oom:
+                    continue
+                try:
+                    t = time_batch(make_runner(model, x, mode), warmup, iters)
+                except torch.cuda.OutOfMemoryError:
+                    print(f"  {mode} batch {batch}: out of memory, stopping this mode")
+                    oom.add(mode)
+                    torch.cuda.empty_cache()
+                    continue
+                t_math, t_mem, bound = predict_ms(batch, cfg["analytic_gflops"], weight_bytes, peaks)
+                pred = max(t_math, t_mem) if t_math is not None else None
+                run = {
+                    "mode": mode,
+                    "batch": batch,
+                    **t,
+                    "images_per_s": batch / t["median_ms"] * 1e3,
+                    "pred_t_math_ms": t_math,
+                    "pred_t_mem_ms": t_mem,
+                    "pred_ms": pred,
+                    "pred_bound": bound,
+                    "pct_of_roofline": (100 * pred / t["median_ms"]) if pred else None,
+                }
+                runs.append(run)
+                pct = f"{run['pct_of_roofline']:.0f}%" if pred else "n/a"
+                print(f"  {mode:>5} batch {batch:>3}: median {t['median_ms']:.3f} ms  p95 {t['p95_ms']:.3f} ms  "
+                      f"{run['images_per_s']:.0f} img/s  predicted {pred or 0:.3f} ms ({bound})  roofline {pct}")
                 torch.cuda.empty_cache()
+            if len(oom) == len(args.modes):
                 break
-            t_math, t_mem, bound = predict_ms(batch, cfg["analytic_gflops"], weight_bytes, peaks)
-            pred = max(t_math, t_mem) if t_math is not None else None
-            run = {
-                "batch": batch,
-                **t,
-                "images_per_s": batch / t["median_ms"] * 1e3,
-                "pred_t_math_ms": t_math,
-                "pred_t_mem_ms": t_mem,
-                "pred_ms": pred,
-                "pred_bound": bound,
-                "pct_of_roofline": (100 * pred / t["median_ms"]) if pred else None,
-            }
-            runs.append(run)
-            pct = f"{run['pct_of_roofline']:.0f}%" if pred else "n/a"
-            print(f"  batch {batch:>3}: median {t['median_ms']:.3f} ms  p95 {t['p95_ms']:.3f} ms  "
-                  f"{run['images_per_s']:.0f} img/s  predicted {pred or 0:.3f} ms ({bound})  roofline {pct}")
 
-        # Re-run batch 1 to check run-to-run drift.
+        # Re-run batch 1 in each mode to check run-to-run drift.
         x1 = torch.randn(1, 3, cfg["img_size"], cfg["img_size"], device=device, dtype=torch.bfloat16)
-        repeat = time_batch(model, x1, warmup, iters)
-        drift = 100 * (repeat["median_ms"] / runs[0]["median_ms"] - 1) if runs else None
-        print(f"  batch 1 repeat: median {repeat['median_ms']:.3f} ms (drift {drift:+.1f}%)")
+        repeat, drift = {}, {}
+        for mode in args.modes:
+            first = next((r for r in runs if r["mode"] == mode and r["batch"] == 1), None)
+            if first is None:
+                continue
+            repeat[mode] = time_batch(make_runner(model, x1, mode), warmup, iters)
+            drift[mode] = 100 * (repeat[mode]["median_ms"] / first["median_ms"] - 1)
+            print(f"  {mode:>5} batch 1 repeat: median {repeat[mode]['median_ms']:.3f} ms (drift {drift[mode]:+.1f}%)")
 
         record["configs"][key] = {
             "label": cfg["label"],
@@ -243,13 +285,13 @@ def main():
     path.write_text(json.dumps(record, indent=2))
     print(f"\nSaved {path}")
 
-    print("\n| Model | Batch | Measured (median) | p95 | Predicted | % of roofline | Images/s |")
-    print("|---|---|---|---|---|---|---|")
+    print("\n| Model | Mode | Batch | Measured (median) | p95 | Predicted | % of roofline | Images/s |")
+    print("|---|---|---|---|---|---|---|---|")
     for c in record["configs"].values():
         for r in c["runs"]:
             pred = f"{r['pred_ms']:.2f} ms, {r['pred_bound']}" if r["pred_ms"] else "n/a"
             pct = f"{r['pct_of_roofline']:.0f}%" if r["pct_of_roofline"] else "n/a"
-            print(f"| {c['label']} | {r['batch']} | {r['median_ms']:.2f} ms | {r['p95_ms']:.2f} ms | "
+            print(f"| {c['label']} | {r['mode']} | {r['batch']} | {r['median_ms']:.2f} ms | {r['p95_ms']:.2f} ms | "
                   f"{pred} | {pct} | {r['images_per_s']:.0f} |")
 
 
