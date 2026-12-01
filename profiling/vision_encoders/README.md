@@ -35,6 +35,7 @@ cd Physical-AI-Inference
 git checkout <commit>                      # the commit recorded in run-info.txt
 bash profiling/vision_encoders/run.sh      # quick smoke test, then full sweep
 bash profiling/vision_encoders/run.sh profile   # kernel-level profile (kernel_profile.py)
+python profiling/vision_encoders/peak_check.py  # attainable BF16 TFLOPS and GB/s
 ```
 
 ## Output
@@ -49,4 +50,5 @@ bash profiling/vision_encoders/run.sh profile   # kernel-level profile (kernel_p
 | `jetson.txt` (Jetson only) | L4T release, `nvpmodel` power mode, `jetson_clocks` state, `tegrastats` sample |
 | `lscpu.txt`, `nvidia-smi.txt`, `pip-freeze.txt` | Host CPU, full GPU state, exact package versions |
 | `profile/` | Same env files as above, plus `profile-summary.json` and `profile.log`. Per pass: GPU busy vs wall time, time by kernel type, matmul blocks vs SM count, slowest kernels |
+| `peak-check.json` | Attainable BF16 matmul TFLOPS and copy/add GB/s, with SM count and clocks |
 | `profile/trace-<config>-b<batch>.json` | Raw Chrome traces (open in Perfetto or chrome://tracing) |

@@ -15,6 +15,8 @@ chrome://tracing or Perfetto.
 Usage:
     python kernel_profile.py --out results/vision-encoders/<gpu>/profile
     python kernel_profile.py --configs siglip224 --batches 1
+    python kernel_profile.py --resummarize results/vision-encoders/<gpu>/profile
+        # rebuild profile-summary.json from the saved traces (no GPU needed)
 """
 
 import argparse
@@ -24,15 +26,19 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-import torch
-from torch.profiler import ProfilerActivity, profile, record_function
+try:  # not needed for --resummarize
+    import torch
+    from torch.profiler import ProfilerActivity, profile, record_function
 
-from bench import CONFIGS, build_model, git_state, host_cpu, nvidia_smi
+    from bench import CONFIGS, build_model, git_state, host_cpu, nvidia_smi
+except ImportError:
+    torch, CONFIGS = None, {}
 
 CATEGORIES = [
     ("attention", ("flash", "fmha", "attention", "attn")),
     ("conv", ("conv", "implicit_gemm", "implicit_convolve")),
-    ("matmul", ("gemm", "xmma", "cutlass", "matmul", "cublas", "sm80_", "sm86_", "sm89_", "sm90_", "ampere_", "ada_")),
+    # nvjet_* are cuBLAS's matmul kernels on Blackwell (e.g. nvjet_sm110_tst_... on Thor).
+    ("matmul", ("gemm", "xmma", "cutlass", "matmul", "cublas", "nvjet", "sm80_", "sm86_", "sm89_", "sm90_", "ampere_", "ada_")),
     ("norm", ("layer_norm", "layernorm", "norm")),
 ]
 
@@ -108,14 +114,35 @@ def summarize(trace_path, iters, batch, num_sms):
     }
 
 
+def resummarize(folder):
+    """Rebuild every run summary from the saved traces, keeping the recorded environment."""
+    path = Path(folder) / "profile-summary.json"
+    record = json.loads(path.read_text())
+    for key, cfg in record["configs"].items():
+        for i, old in enumerate(cfg["runs"]):
+            trace = Path(folder) / f"trace-{key}-b{old['batch']}.json"
+            new = summarize(trace, record["env"]["iters"], old["batch"], record["num_sms"])
+            new["nvidia_smi_after_batch"] = old.get("nvidia_smi_after_batch")
+            cfg["runs"][i] = new
+            share = ", ".join(f"{c} {p:.0f}%" for c, p in new["share_by_category_pct"].items())
+            print(f"{cfg['label']}, batch {old['batch']}: GPU busy {new['gpu_busy_ms']:.2f} ms  {share}")
+    record["resummarized_with"] = "kernel_profile.py --resummarize (nvjet kernels counted as matmul)"
+    path.write_text(json.dumps(record, indent=2))
+    print(f"Saved {path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS))
     ap.add_argument("--batches", nargs="+", type=int, default=[1, 8])
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--iters", type=int, default=10)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--resummarize", type=Path, help="profile folder to re-summarize from its saved traces")
     args = ap.parse_args()
+    if args.resummarize:
+        return resummarize(args.resummarize)
+    assert args.out, "--out is required unless --resummarize is given"
 
     assert torch.cuda.is_available(), "This profile needs a CUDA GPU."
     device = torch.device("cuda")
