@@ -1,0 +1,250 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "timm": "1.0.31",
+    "python": "3.12.3",
+    "timestamp": "2026-12-01T09:32:02.803468+00:00",
+    "quick": true,
+    "pretrained": false,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "modes": [
+      "eager",
+      "graph"
+    ],
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "62de512ea27125decd4d646581a6869aad89beb3",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.78",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "3.96",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "33"
+  },
+  "configs": {
+    "siglip224": {
+      "label": "SigLIP So400m/14, 224",
+      "timm_name": "vit_so400m_patch14_siglip_224",
+      "img_size": 224,
+      "params": 412442352,
+      "weight_bytes": 824884704,
+      "token_shape": [
+        1,
+        256,
+        1152
+      ],
+      "fused_attention_layers": 27,
+      "attention_layers": 27,
+      "gflops_counted": 218.968621056,
+      "gflops_analytic": 219.0,
+      "runs": [
+        {
+          "mode": "eager",
+          "batch": 1,
+          "median_ms": 7.181503772735596,
+          "p95_ms": 7.287263870239258,
+          "min_ms": 7.102911949157715,
+          "iters": 5,
+          "images_per_s": 139.2466023336889,
+          "pred_t_math_ms": 0.8488372093023255,
+          "pred_t_mem_ms": 3.0215556923076923,
+          "pred_ms": 3.0215556923076923,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 42.07413639158633
+        },
+        {
+          "mode": "graph",
+          "batch": 1,
+          "median_ms": 7.412576198577881,
+          "p95_ms": 7.4672322273254395,
+          "min_ms": 7.341824054718018,
+          "iters": 5,
+          "images_per_s": 134.9058644674509,
+          "pred_t_math_ms": 0.8488372093023255,
+          "pred_t_mem_ms": 3.0215556923076923,
+          "pred_ms": 3.0215556923076923,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 40.76255827073163
+        }
+      ],
+      "batch1_repeat": {
+        "eager": {
+          "median_ms": 7.147647857666016,
+          "p95_ms": 7.194079875946045,
+          "min_ms": 7.059360027313232,
+          "iters": 5
+        },
+        "graph": {
+          "median_ms": 7.451648235321045,
+          "p95_ms": 7.479231834411621,
+          "min_ms": 7.4200639724731445,
+          "iters": 5
+        }
+      },
+      "batch1_drift_pct": {
+        "eager": -0.47143211423369413,
+        "graph": 0.527104689334057
+      }
+    },
+    "siglip384": {
+      "label": "SigLIP So400m/14, 384",
+      "timm_name": "vit_so400m_patch14_siglip_384",
+      "img_size": 384,
+      "params": 412987248,
+      "weight_bytes": 825974496,
+      "token_shape": [
+        1,
+        729,
+        1152
+      ],
+      "fused_attention_layers": 27,
+      "attention_layers": 27,
+      "gflops_counted": 666.448114176,
+      "gflops_analytic": 666.4,
+      "runs": [
+        {
+          "mode": "eager",
+          "batch": 1,
+          "median_ms": 13.738112449645996,
+          "p95_ms": 14.075072288513184,
+          "min_ms": 13.707263946533203,
+          "iters": 5,
+          "images_per_s": 72.79020343335216,
+          "pred_t_math_ms": 2.582945736434109,
+          "pred_t_mem_ms": 3.025547604395604,
+          "pred_ms": 3.025547604395604,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 22.02302256212473
+        },
+        {
+          "mode": "graph",
+          "batch": 1,
+          "median_ms": 13.566944122314453,
+          "p95_ms": 13.579615592956543,
+          "min_ms": 13.52511978149414,
+          "iters": 5,
+          "images_per_s": 73.70856627582285,
+          "pred_t_math_ms": 2.582945736434109,
+          "pred_t_mem_ms": 3.025547604395604,
+          "pred_ms": 3.025547604395604,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 22.300877611925042
+        }
+      ],
+      "batch1_repeat": {
+        "eager": {
+          "median_ms": 13.38259220123291,
+          "p95_ms": 13.421216011047363,
+          "min_ms": 13.366527557373047,
+          "iters": 5
+        },
+        "graph": {
+          "median_ms": 13.569696426391602,
+          "p95_ms": 13.62502384185791,
+          "min_ms": 13.53609561920166,
+          "iters": 5
+        }
+      },
+      "batch1_drift_pct": {
+        "eager": -2.5878391206664464,
+        "graph": 0.020286838748173608
+      }
+    },
+    "dinov2_224": {
+      "label": "DINOv2 ViT-L/14, 224",
+      "timm_name": "vit_large_patch14_dinov2.lvd142m",
+      "img_size": 224,
+      "params": 303227904,
+      "weight_bytes": 606455808,
+      "token_shape": [
+        1,
+        257,
+        1024
+      ],
+      "fused_attention_layers": 24,
+      "attention_layers": 24,
+      "gflops_counted": 162.023964672,
+      "gflops_analytic": 162.0,
+      "runs": [
+        {
+          "mode": "eager",
+          "batch": 1,
+          "median_ms": 4.92793607711792,
+          "p95_ms": 4.956416130065918,
+          "min_ms": 4.839456081390381,
+          "iters": 5,
+          "images_per_s": 202.9247101323695,
+          "pred_t_math_ms": 0.627906976744186,
+          "pred_t_mem_ms": 2.2214498461538463,
+          "pred_ms": 2.2214498461538463,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 45.07870661043661
+        },
+        {
+          "mode": "graph",
+          "batch": 1,
+          "median_ms": 4.819519996643066,
+          "p95_ms": 4.893472194671631,
+          "min_ms": 4.814879894256592,
+          "iters": 5,
+          "images_per_s": 207.48954267157904,
+          "pred_t_math_ms": 0.627906976744186,
+          "pred_t_mem_ms": 2.2214498461538463,
+          "pred_ms": 2.2214498461538463,
+          "pred_bound": "memory-bound",
+          "pct_of_roofline": 46.09276126463112
+        }
+      ],
+      "batch1_repeat": {
+        "eager": {
+          "median_ms": 4.903520107269287,
+          "p95_ms": 4.974624156951904,
+          "min_ms": 4.827295780181885,
+          "iters": 5
+        },
+        "graph": {
+          "median_ms": 4.82422399520874,
+          "p95_ms": 4.843232154846191,
+          "min_ms": 4.761023998260498,
+          "iters": 5
+        }
+      },
+      "batch1_drift_pct": {
+        "eager": -0.49546036041344665,
+        "graph": 0.09760305111194967
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.78",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "34"
+  }
+}

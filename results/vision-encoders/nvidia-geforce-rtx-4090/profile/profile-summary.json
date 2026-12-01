@@ -1,0 +1,762 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "num_sms": 128,
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "host_cpu": {
+      "CPU(s)": "32",
+      "Model name": "AMD Ryzen 9 7950X 16-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "5881.0000"
+    },
+    "git": {
+      "commit": "9677c2e6be232efbd0badd6ba0dcd905091699da",
+      "profiling_dirty": false
+    },
+    "warmup": 20,
+    "iters": 10,
+    "mode": "eager, kernel times from torch.profiler"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "22.85",
+    "power.limit": "450.00",
+    "temperature.gpu": "36"
+  },
+  "configs": {
+    "siglip224": {
+      "label": "SigLIP So400m/14, 224",
+      "runs": [
+        {
+          "batch": 1,
+          "iters_profiled": 10,
+          "kernels_per_pass": 356.0,
+          "gpu_busy_ms": 3.255293,
+          "wall_ms": 6.638869140625,
+          "gpu_busy_pct": 45.95088121618616,
+          "time_by_category_ms": {
+            "matmul": 2.2917483000000014,
+            "elementwise": 0.42195109999999897,
+            "attention": 0.30708589999999947,
+            "norm": 0.1955526999999997,
+            "conv": 0.039155300000000004
+          },
+          "share_by_category_pct": {
+            "matmul": 70.39634515604753,
+            "elementwise": 12.961203145464896,
+            "attention": 9.43285307943959,
+            "norm": 6.006853093508124,
+            "conv": 1.2027455255398622
+          },
+          "matmul_weighted_blocks": 261.21466742224703,
+          "matmul_time_below_sm_count_pct": 66.94469021750773,
+          "top_kernels": [
+            {
+              "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_relu_f2f_stages_64x3_tn",
+              "category": "matmul",
+              "ms_per_pass": 1.2507560999999998,
+              "calls_per_pass": 54.0,
+              "blocks": 108,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 1.0409922,
+              "calls_per_pass": 54.0,
+              "blocks": 576,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 0.22239800000000004,
+              "calls_per_pass": 56.0,
+              "blocks": 576,
+              "occupancy_pct": 38
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<96, 64, 128, 4, false, false, cutlass::bfloat16_t, ",
+              "category": "attention",
+              "ms_per_pass": 0.22028209999999998,
+              "calls_per_pass": 27.0,
+              "blocks": 128,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.1955526999999997,
+              "calls_per_pass": 55.0,
+              "blocks": 256,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::transpose_copy_tiled_kernel<unsigned int, 2, 4, 32, false>(unsigned int const*, ",
+              "category": "elementwise",
+              "ms_per_pass": 0.13260590000000044,
+              "calls_per_pass": 55.0,
+              "blocks": 72,
+              "occupancy_pct": 9
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<96, 64, 128, 4, false, false, cutlass::bflo",
+              "category": "attention",
+              "ms_per_pass": 0.08680380000000017,
+              "calls_per_pass": 27.0,
+              "blocks": 256,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 0.06694720000000004,
+              "calls_per_pass": 27.0,
+              "blocks": 1076,
+              "occupancy_pct": 70
+            },
+            {
+              "name": "void implicit_convolve_sgemm<__nv_bfloat16, __nv_bfloat16, int, 1024, 5, 5, 3, 3, 3, 1, false, false, true>(int, int, in",
+              "category": "conv",
+              "ms_per_pass": 0.039155300000000004,
+              "calls_per_pass": 1.0,
+              "blocks": 288,
+              "occupancy_pct": 9
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2550",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "51.33",
+            "power.limit": "450.00",
+            "temperature.gpu": "38"
+          }
+        },
+        {
+          "batch": 8,
+          "iters_profiled": 10,
+          "kernels_per_pass": 330.0,
+          "gpu_busy_ms": 15.9408395,
+          "wall_ms": 16.2577197265625,
+          "gpu_busy_pct": 97.99993552637235,
+          "time_by_category_ms": {
+            "matmul": 11.563614800000014,
+            "elementwise": 3.1515081999999968,
+            "attention": 0.7723707999999995,
+            "norm": 0.3501655999999988,
+            "conv": 0.1045316
+          },
+          "share_by_category_pct": {
+            "matmul": 72.53466477725682,
+            "elementwise": 19.768350536008473,
+            "attention": 4.844822145212029,
+            "norm": 2.1964709869552976,
+            "conv": 0.6556915545673737
+          },
+          "matmul_weighted_blocks": 1413.5158242732193,
+          "matmul_time_below_sm_count_pct": 0.0,
+          "top_kernels": [
+            {
+              "name": "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_relu_f2f_tn",
+              "category": "matmul",
+              "ms_per_pass": 6.689774600000002,
+              "calls_per_pass": 54.0,
+              "blocks": 1152,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 4.873840199999997,
+              "calls_per_pass": 54.0,
+              "blocks": 2304,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::T",
+              "category": "elementwise",
+              "ms_per_pass": 1.683646300000001,
+              "calls_per_pass": 55.0,
+              "blocks": 4608,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 1.1887505999999988,
+              "calls_per_pass": 56.0,
+              "blocks": 4608,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<96, 128, 64, 4, false, false, cutlass::bfloat16_t, Flash_ke",
+              "category": "attention",
+              "ms_per_pass": 0.7723707999999995,
+              "calls_per_pass": 27.0,
+              "blocks": 256,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.3501655999999988,
+              "calls_per_pass": 55.0,
+              "blocks": 2048,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 0.2782184999999996,
+              "calls_per_pass": 27.0,
+              "blocks": 8608,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void precomputed_convolve_sgemm<__nv_bfloat16, int, 512, 6, 7, 4, 3, 5, 1, false>(int, int, int, __nv_bfloat16 const*, i",
+              "category": "conv",
+              "ms_per_pass": 0.1045316,
+              "calls_per_pass": 1.0,
+              "blocks": 288,
+              "occupancy_pct": 33
+            },
+            {
+              "name": "void cudnn::cnn::kern_precompute_indices<false>(int*, int, int, int, int, int)",
+              "category": "elementwise",
+              "ms_per_pass": 0.0008928,
+              "calls_per_pass": 1.0,
+              "blocks": 3,
+              "occupancy_pct": 0
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2730",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "230.84",
+            "power.limit": "450.00",
+            "temperature.gpu": "44"
+          }
+        }
+      ]
+    },
+    "siglip384": {
+      "label": "SigLIP So400m/14, 384",
+      "runs": [
+        {
+          "batch": 1,
+          "iters_profiled": 10,
+          "kernels_per_pass": 357.0,
+          "gpu_busy_ms": 9.149074,
+          "wall_ms": 9.56382373046875,
+          "gpu_busy_pct": 89.1341414028343,
+          "time_by_category_ms": {
+            "matmul": 5.928181300000008,
+            "attention": 1.510415899999999,
+            "elementwise": 1.4656574999999936,
+            "norm": 0.20088179999999947,
+            "conv": 0.04568660000000001
+          },
+          "share_by_category_pct": {
+            "matmul": 64.78303902519991,
+            "attention": 16.50579279584149,
+            "elementwise": 16.016673953624935,
+            "norm": 2.195232033280148,
+            "conv": 0.49926219205352146
+          },
+          "matmul_weighted_blocks": 1038.050831542551,
+          "matmul_time_below_sm_count_pct": 7.82358663693365,
+          "top_kernels": [
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 5.4643849000000015,
+              "calls_per_pass": 81.0,
+              "blocks": 1152,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<96, 64, 128, 4, false, false, cutlass::bfloat16_t, ",
+              "category": "attention",
+              "ms_per_pass": 1.3147609999999978,
+              "calls_per_pass": 27.0,
+              "blocks": 1152,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::T",
+              "category": "elementwise",
+              "ms_per_pass": 0.6782312999999988,
+              "calls_per_pass": 55.0,
+              "blocks": 1641,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 0.673003299999999,
+              "calls_per_pass": 56.0,
+              "blocks": 1641,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_relu_f2f_stages_64x3_tn",
+              "category": "matmul",
+              "ms_per_pass": 0.46379640000000016,
+              "calls_per_pass": 27.0,
+              "blocks": 108,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.20088179999999947,
+              "calls_per_pass": 55.0,
+              "blocks": 729,
+              "occupancy_pct": 47
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<96, 64, 128, 4, false, false, cutlass::bflo",
+              "category": "attention",
+              "ms_per_pass": 0.19565489999999996,
+              "calls_per_pass": 27.0,
+              "blocks": 729,
+              "occupancy_pct": 47
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 0.11353320000000017,
+              "calls_per_pass": 27.0,
+              "blocks": 3065,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void precomputed_convolve_sgemm<__nv_bfloat16, int, 512, 6, 7, 4, 3, 5, 1, false>(int, int, int, __nv_bfloat16 const*, i",
+              "category": "conv",
+              "ms_per_pass": 0.04568660000000001,
+              "calls_per_pass": 1.0,
+              "blocks": 108,
+              "occupancy_pct": 14
+            },
+            {
+              "name": "void cudnn::cnn::kern_precompute_indices<false>(int*, int, int, int, int, int)",
+              "category": "elementwise",
+              "ms_per_pass": 0.0008897,
+              "calls_per_pass": 1.0,
+              "blocks": 3,
+              "occupancy_pct": 0
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2745",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "139.41",
+            "power.limit": "450.00",
+            "temperature.gpu": "39"
+          }
+        },
+        {
+          "batch": 8,
+          "iters_profiled": 10,
+          "kernels_per_pass": 332.0,
+          "gpu_busy_ms": 48.9996215,
+          "wall_ms": 49.3260078125,
+          "gpu_busy_pct": 99.28480789463579,
+          "time_by_category_ms": {
+            "matmul": 30.728914999999986,
+            "elementwise": 12.102046899999987,
+            "attention": 5.249856800000003,
+            "norm": 0.7415990999999995,
+            "conv": 0.1770761
+          },
+          "share_by_category_pct": {
+            "matmul": 62.71271916137077,
+            "elementwise": 24.698309996218132,
+            "attention": 10.714104130777574,
+            "norm": 1.513483183139571,
+            "conv": 0.3613835284939547
+          },
+          "matmul_weighted_blocks": 2079.1458209246894,
+          "matmul_time_below_sm_count_pct": 0.0,
+          "top_kernels": [
+            {
+              "name": "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_relu_f2f_tn",
+              "category": "matmul",
+              "ms_per_pass": 10.2995685,
+              "calls_per_pass": 27.0,
+              "blocks": 1656,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_relu_f2f_tn",
+              "category": "matmul",
+              "ms_per_pass": 9.919614900000001,
+              "calls_per_pass": 27.0,
+              "blocks": 3128,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_relu_f2f_stages_32x1_tn",
+              "category": "matmul",
+              "ms_per_pass": 7.660696700000006,
+              "calls_per_pass": 27.0,
+              "blocks": 1242,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<96, 128, 64, 4, false, false, cutlass::bfloat16_t, Flash_ke",
+              "category": "attention",
+              "ms_per_pass": 5.249856800000003,
+              "calls_per_pass": 27.0,
+              "blocks": 768,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 4.872412799999997,
+              "calls_per_pass": 56.0,
+              "blocks": 13122,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::T",
+              "category": "elementwise",
+              "ms_per_pass": 4.659295599999998,
+              "calls_per_pass": 55.0,
+              "blocks": 13122,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 2.8490349,
+              "calls_per_pass": 27.0,
+              "blocks": 2208,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 2.5015960000000006,
+              "calls_per_pass": 27.0,
+              "blocks": 24513,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.7415990999999995,
+              "calls_per_pass": 55.0,
+              "blocks": 5832,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_bf16bf16_bf16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_",
+              "category": "conv",
+              "ms_per_pass": 0.1770761,
+              "calls_per_pass": 1.0,
+              "blocks": 1656,
+              "occupancy_pct": 33
+            },
+            {
+              "name": "void cudnn::engines_precompiled::nchwToNhwcKernel<__nv_bfloat16, __nv_bfloat16, float, false, true, (cudnnKernelDataType",
+              "category": "elementwise",
+              "ms_per_pass": 0.054227199999999996,
+              "calls_per_pass": 2.0,
+              "blocks": 8064,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void cudnn::engines_precompiled::nhwcToNchwKernel<__nv_bfloat16, __nv_bfloat16, float, true, false, (cudnnKernelDataType",
+              "category": "elementwise",
+              "ms_per_pass": 0.0145153,
+              "calls_per_pass": 1.0,
+              "blocks": 6624,
+              "occupancy_pct": 100
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2745",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "318.89",
+            "power.limit": "450.00",
+            "temperature.gpu": "41"
+          }
+        }
+      ]
+    },
+    "dinov2_224": {
+      "label": "DINOv2 ViT-L/14, 224",
+      "runs": [
+        {
+          "batch": 1,
+          "iters_profiled": 10,
+          "kernels_per_pass": 317.0,
+          "gpu_busy_ms": 2.716283,
+          "wall_ms": 5.651041015625,
+          "gpu_busy_pct": 47.39608348886153,
+          "time_by_category_ms": {
+            "matmul": 1.8811550999999975,
+            "attention": 0.3781924999999997,
+            "elementwise": 0.2606447999999997,
+            "norm": 0.15791979999999967,
+            "conv": 0.038707399999999996
+          },
+          "share_by_category_pct": {
+            "matmul": 69.24617270669769,
+            "attention": 13.921437510058464,
+            "elementwise": 9.59445334194011,
+            "norm": 5.813099485846302,
+            "conv": 1.4248369554574385
+          },
+          "matmul_weighted_blocks": 279.39116769265866,
+          "matmul_time_below_sm_count_pct": 68.40668268129524,
+          "top_kernels": [
+            {
+              "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_relu_f2f_stages_64x3_tn",
+              "category": "matmul",
+              "ms_per_pass": 1.0566726000000009,
+              "calls_per_pass": 48.0,
+              "blocks": 120,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 0.8244825000000007,
+              "calls_per_pass": 48.0,
+              "blocks": 640,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<64, 64, 256, 4, false, false, cutlass::bfloat16_t, ",
+              "category": "attention",
+              "ms_per_pass": 0.2991682000000002,
+              "calls_per_pass": 24.0,
+              "blocks": 160,
+              "occupancy_pct": 0
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.15791979999999967,
+              "calls_per_pass": 49.0,
+              "blocks": 257,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, ",
+              "category": "elementwise",
+              "ms_per_pass": 0.12614459999999994,
+              "calls_per_pass": 48.0,
+              "blocks": 514,
+              "occupancy_pct": 33
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<64, 64, 256, 4, false, false, cutlass::bflo",
+              "category": "attention",
+              "ms_per_pass": 0.0790243000000002,
+              "calls_per_pass": 24.0,
+              "blocks": 514,
+              "occupancy_pct": 33
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>, fa",
+              "category": "elementwise",
+              "ms_per_pass": 0.06810889999999986,
+              "calls_per_pass": 49.0,
+              "blocks": 257,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 0.058298400000000056,
+              "calls_per_pass": 24.0,
+              "blocks": 1028,
+              "occupancy_pct": 67
+            },
+            {
+              "name": "void implicit_convolve_sgemm<__nv_bfloat16, __nv_bfloat16, int, 1024, 5, 5, 3, 3, 3, 1, false, false, true>(int, int, in",
+              "category": "conv",
+              "ms_per_pass": 0.038707399999999996,
+              "calls_per_pass": 1.0,
+              "blocks": 256,
+              "occupancy_pct": 8
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned ",
+              "category": "elementwise",
+              "ms_per_pass": 0.005875299999999999,
+              "calls_per_pass": 1.0,
+              "blocks": 512,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 0.0022176,
+              "calls_per_pass": 1.0,
+              "blocks": 512,
+              "occupancy_pct": 33
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2550",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "70.07",
+            "power.limit": "450.00",
+            "temperature.gpu": "42"
+          }
+        },
+        {
+          "batch": 8,
+          "iters_profiled": 10,
+          "kernels_per_pass": 293.0,
+          "gpu_busy_ms": 10.8886345,
+          "wall_ms": 11.18084521484375,
+          "gpu_busy_pct": 97.11119727780626,
+          "time_by_category_ms": {
+            "matmul": 8.934141000000015,
+            "attention": 0.8665792999999997,
+            "elementwise": 0.7211253000000017,
+            "norm": 0.2806206000000004,
+            "conv": 0.08653800000000002
+          },
+          "share_by_category_pct": {
+            "matmul": 82.04736480862043,
+            "attention": 7.9582970497889844,
+            "elementwise": 6.622509154693876,
+            "norm": 2.5771006682135362,
+            "conv": 0.7947283186831712
+          },
+          "matmul_weighted_blocks": 1829.5933086348198,
+          "matmul_time_below_sm_count_pct": 0.0,
+          "top_kernels": [
+            {
+              "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s1681",
+              "category": "matmul",
+              "ms_per_pass": 8.934141000000015,
+              "calls_per_pass": 96.0,
+              "blocks": 2112,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_k",
+              "category": "attention",
+              "ms_per_pass": 0.8665792999999997,
+              "calls_per_pass": 24.0,
+              "blocks": 384,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<c10::BFloat16, float, false>(int, float, c10::BFloa",
+              "category": "norm",
+              "ms_per_pass": 0.2806206000000004,
+              "calls_per_pass": 49.0,
+              "blocks": 2056,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, ",
+              "category": "elementwise",
+              "ms_per_pass": 0.2685765000000002,
+              "calls_per_pass": 48.0,
+              "blocks": 4112,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::GeluCUDAKernelImpl(at::TensorIteratorBase&, at::native::Ge",
+              "category": "elementwise",
+              "ms_per_pass": 0.2334824999999999,
+              "calls_per_pass": 24.0,
+              "blocks": 8224,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>, fa",
+              "category": "elementwise",
+              "ms_per_pass": 0.17776669999999956,
+              "calls_per_pass": 48.0,
+              "blocks": 2056,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void implicit_convolve_sgemm<__nv_bfloat16, __nv_bfloat16, int, 512, 6, 8, 3, 3, 5, 1, false, false, true>(int, int, int",
+              "category": "conv",
+              "ms_per_pass": 0.08653800000000002,
+              "calls_per_pass": 1.0,
+              "blocks": 128,
+              "occupancy_pct": 17
+            },
+            {
+              "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned ",
+              "category": "elementwise",
+              "ms_per_pass": 0.030124999999999992,
+              "calls_per_pass": 1.0,
+              "blocks": 512,
+              "occupancy_pct": 100
+            },
+            {
+              "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16",
+              "category": "elementwise",
+              "ms_per_pass": 0.0111746,
+              "calls_per_pass": 2.0,
+              "blocks": 4112,
+              "occupancy_pct": 100
+            }
+          ],
+          "nvidia_smi_after_batch": {
+            "name": "NVIDIA GeForce RTX 4090",
+            "driver_version": "595.112.07",
+            "clocks.sm": "2745",
+            "clocks.mem": "10251",
+            "clocks.max.sm": "3105",
+            "clocks.max.mem": "10501",
+            "power.draw": "206.41",
+            "power.limit": "450.00",
+            "temperature.gpu": "43"
+          }
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2745",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "206.41",
+    "power.limit": "450.00",
+    "temperature.gpu": "43"
+  }
+}

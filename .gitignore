@@ -241,3 +241,6 @@ traces/
 
 # Local agent instructions
 CLAUDE.md
+
+# Raw kernel traces from kernel_profile.py (large; profile-summary.json keeps the results)
+results/**/trace-*.json

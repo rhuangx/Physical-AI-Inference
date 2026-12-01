@@ -1,0 +1,38 @@
+== /etc/nv_tegra_release
+# R39 (release), REVISION: 2.1, GCID: 46758480, BOARD: generic, EABI: aarch64, DATE: Fri Aug  7 05:54:22 AM UTC 2026
+# KERNEL_VARIANT: oot
+TARGET_USERSPACE_LIB_DIR=nvidia
+TARGET_USERSPACE_LIB_DIR_PATH=usr/lib/aarch64-linux-gnu/nvidia
+== nvpmodel -q
+NV Power Mode: MAXN
+0
+== jetson_clocks --show
+SOC family:tegra264  Machine:NVIDIA Jetson AGX Thor Developer Kit
+Online CPUs: 0-13, Offline CPUs: 
+cpu0:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu1:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu2:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu3:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu4:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu5:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu6:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu7:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu8:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu9:  Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu10: Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu11: Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu12: Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+cpu13: Governor=schedutil MinFreq=2601000 MaxFreq=2601000 CurrentFreq=2601000 IdleStates: WFI=0 cc7=0 
+gpu-gpc-0 MinFreq=1575000000 MaxFreq=1575000000 CurrentFreq=1575000000
+gpu-nvd-0 MinFreq=1692000000 MaxFreq=1692000000 CurrentFreq=1692000000
+EMC MinFreq=4266000000 MaxFreq=4266000000 CurrentFreq=4266000000
+PVA0_VPS0: Online=0 MinFreq=0 MaxFreq=1215000000 CurrentFreq=1215000000
+PVA0_AXI:  Online=0 MinFreq=0 MaxFreq=909000000 CurrentFreq=909000000
+FAN Dynamic Speed Control=nvfancontrol hwmon1_pwm1=81
+FAN Dynamic Speed Control=nvfancontrol hwmon1_pwm1_enable=1
+NV Power Mode: MAXN
+== tegrastats (5 s)
+12-01-2026 03:31:55 RAM 7517/125749MB (lfb 30x4MB) CPU [2%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,1%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601] cpu@33.562C/33.562C tj@34.156C/34.156C soc012@33.312C/33.312C gpu@34.156C/34.156C soc345@32.343C/32.343C VDD_GPU 3956mW/3956mW/3956mW VDD_CPU_SOC_MSS 7517mW/7517mW/7517mW VIN_SYS_5V0 6249mW/6249mW/6249mW VIN 24760mW/12380mW/24760mW
+12-01-2026 03:31:56 RAM 7517/125749MB (lfb 30x4MB) CPU [2%@2601,0%@2601,0%@2601,2%@2601,0%@2601,0%@2601,2%@2601,1%@2601,1%@2601,0%@2601,0%@2601,5%@2601,0%@2601,0%@2601] cpu@33.375C/33.562C tj@33.937C/34.156C soc012@33.125C/33.312C gpu@33.937C/34.156C soc345@32.187C/32.343C VDD_GPU 3956mW/3956mW/3956mW VDD_CPU_SOC_MSS 7517mW/7517mW/7517mW VIN_SYS_5V0 6249mW/6249mW/6249mW VIN 24848mW/15497mW/24848mW
+12-01-2026 03:31:57 RAM 7517/125749MB (lfb 30x4MB) CPU [0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,1%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601] cpu@33.281C/33.562C tj@33.781C/34.156C soc012@33.062C/33.312C gpu@33.781C/34.156C soc345@32.093C/32.343C VDD_GPU 3956mW/3956mW/3956mW VDD_CPU_SOC_MSS 7122mW/7438mW/7517mW VIN_SYS_5V0 6148mW/6229mW/6249mW VIN 24808mW/17049mW/24848mW
+12-01-2026 03:31:58 RAM 7517/125749MB (lfb 30x4MB) CPU [1%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601,0%@2601] cpu@33.187C/33.562C tj@33.75C/34.156C soc012@33C/33.312C gpu@33.75C/34.156C soc345@31.937C/32.343C VDD_GPU 3955mW/3956mW/3956mW VDD_CPU_SOC_MSS 7122mW/7393mW/7517mW VIN_SYS_5V0 6148mW/6217mW/6249mW VIN 24286mW/17953mW/24848mW
