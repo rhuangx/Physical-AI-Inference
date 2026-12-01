@@ -250,3 +250,6 @@
 /* Tighter spacing around display equations (the site renders math with KaTeX). */
 .md-typeset div.arithmatex { margin: .8em 0; }
 .md-typeset .katex-display { margin: .4em 0; }
+
+/* Keep the second column (e.g. "OpenAI, 2021") on one line. */
+.md-typeset .nowrap-second td:nth-child(2) { white-space: nowrap; }

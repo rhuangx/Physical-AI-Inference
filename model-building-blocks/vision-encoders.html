@@ -443,6 +443,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="vision-encoders.html" class="md-nav__link md-nav__link--active">
         
   
@@ -459,6 +477,241 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-vit-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. ViT background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. ViT background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-why-transformers-for-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Why transformers for images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-patchify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Patchify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-the-encoder-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 The encoder block
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-vit-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 ViT output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-how-vision-encoders-learn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 How vision encoders learn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops-per-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs per block
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-per-pass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes per pass
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-scaling-with-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Scaling with resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-vision-encoder-roofline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Vision encoder roofline
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-batch-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Batch 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-larger-batches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Larger batches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Where the time goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-takeaways" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Takeaways
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -548,6 +801,230 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-vit-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. ViT background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. ViT background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-why-transformers-for-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Why transformers for images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-patchify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Patchify
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-the-encoder-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 The encoder block
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-vit-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 ViT output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-how-vision-encoders-learn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 How vision encoders learn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops-per-block" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs per block
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-per-pass" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes per pass
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-scaling-with-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Scaling with resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-vision-encoder-roofline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Vision encoder roofline
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-batch-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Batch 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-larger-batches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Larger batches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Where the time goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-takeaways" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Takeaways
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -567,6 +1044,445 @@
 
 
 <h1 class="note-title" id="vision-encoders">Vision Encoders</h1>
+<h2 id="foreword">Foreword</h2>
+<p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<h2 id="1-vit-background">1. ViT background</h2>
+<h3 id="11-why-transformers-for-images">1.1 Why transformers for images</h3>
+<p>A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A vision transformer (ViT) lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.</p>
+<figure>
+  <img alt="Left: a CNN passes the image through Conv 1, 2 and 3, each looking at a small window, then an MLP. Right: a Vision Transformer cuts the image into patches, projects each to a token, adds a summary token, runs L transformer blocks (LayerNorm, multi-head attention, LayerNorm, MLP, each with a skip connection), and an MLP head outputs the class" src="../assets/vision-encoders/cnn-vs-vit.svg" width="85%" />
+</figure>
+<h3 id="12-patchify">1.2 Patchify</h3>
+<p>ViT-B/16 turns a 224 × 224 image into tokens with patch size <span class="arithmatex">\(p = 16\)</span> and width <span class="arithmatex">\(D = 768\)</span>:</p>
+<figure>
+  <img alt="Patchify in five steps: a [3, 224, 224] image is cut into 196 patches of [3, 16, 16], flattened to [196, 768], projected by a learned [768, 768] matrix to [196, 768] patch embeddings, given a class token to make [197, 768], and added to a learned [197, 768] position table to give the final [197, 768] tokens" src="../assets/vision-encoders/patchify.svg" width="100%" />
+</figure>
+<p>The class token is where the classifier reads its answer. The position table tells the model where each patch came from, since attention treats tokens as an unordered set. In general:</p>
+<div class="arithmatex">\[
+N = \frac{H}{p} \cdot \frac{W}{p}
+\]</div>
+<h3 id="13-the-encoder-block">1.3 The encoder block</h3>
+<p>Each block mixes information across tokens with attention, then processes each token on its own with an MLP:</p>
+<figure>
+  <img alt="One ViT-B/16 encoder block. Attention: the [197, 768] block input is normalized and projected by W_Q, W_K and W_V into Q, K and V, each [197, 768]. Q times K transpose over the square root of 64, then softmax, gives [12, 197, 197] attention scores for 12 heads of 64. Weighting V and concatenating the heads gives [197, 768], and W_O [768, 768] projects it to the attention output, which a skip connection adds back to the input. MLP: the result is normalized and expanded to [197, 3072] with GELU, projected back down to [197, 768], and added to its input by a second skip connection, giving the [197, 768] block output. The block repeats 12 times" src="../assets/vision-encoders/encoder-block.svg" width="100%" />
+</figure>
+<p>In short:</p>
+<div class="arithmatex">\[
+X \leftarrow X + \text{Attention}(\text{Norm}(X))
+\qquad
+X \leftarrow X + \text{MLP}(\text{Norm}(X))
+\]</div>
+<p>Every token sees every other token, so the encoder processes all 197 in a single pass, with no token-by-token loop.</p>
+<h3 id="14-vit-output">1.4 ViT output</h3>
+<p>A classifier reads only the class token. A VLA keeps all 196 patch tokens, because grasping needs to know <em>where</em> things are, and a projector maps them to the language model's width <span class="arithmatex">\(D_\text{LM}\)</span>:</p>
+<figure>
+  <img alt="The [197, 768] encoder output splits two ways. An image classifier takes the [1, 768] class token and passes it through an MLP head to get a class label. A VLA drops the class token, projects the [196, 768] patch tokens to [196, D_LM] image tokens, and puts them in front of the M prompt tokens, giving a [196 + M, D_LM] language model input" src="../assets/vision-encoders/to-language-model.svg" width="100%" />
+</figure>
+<p><span class="arithmatex">\(M\)</span> is the number of prompt tokens. The language model then reads the image tokens like any other tokens.</p>
+<h3 id="15-how-vision-encoders-learn">1.5 How vision encoders learn</h3>
+<p><a href="https://openai.com/index/clip/" target="_blank">CLIP</a> and <a href="https://arxiv.org/pdf/2303.15343" target="_blank">SigLIP</a> learn from image–caption pairs. <a href="https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/" target="_blank">DINOv2</a> learns from images alone.</p>
+<figure>
+  <img alt="CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: the full image goes to a teacher and a crop of it goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's" src="../assets/vision-encoders/training-objectives.svg" width="100%" />
+</figure>
+<div class="nowrap-second">
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>From</th>
+<th>Training data and loss</th>
+<th>Strengths</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLIP</td>
+<td>OpenAI, 2021</td>
+<td>Image–caption pairs with bidirectional softmax loss</td>
+<td>Zero-shot classification and image–text retrieval</td>
+</tr>
+<tr>
+<td>SigLIP</td>
+<td>Google, 2023</td>
+<td>Image–caption pairs with per-pair sigmoid loss</td>
+<td>Image–text retrieval and scalable training</td>
+</tr>
+<tr>
+<td>DINOv2</td>
+<td>Meta, 2023</td>
+<td>Images only, with teacher–student cross-entropy</td>
+<td>Patch features for segmentation and depth estimation</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At inference all three are a plain ViT. The text encoder and the teacher are used only during training, so the cost depends on the encoder's size and the image resolution, not on how it was trained.</p>
+<h2 id="2-theoretical-cost">2. Theoretical cost</h2>
+<h3 id="21-flops-per-block">2.1 FLOPs per block</h3>
+<p>Multiplying an <span class="arithmatex">\([N, D]\)</span> matrix by a <span class="arithmatex">\([D, F]\)</span> matrix costs <span class="arithmatex">\(2NDF\)</span> FLOPs, as in the roofline note. With <span class="arithmatex">\(N\)</span> tokens, width <span class="arithmatex">\(D\)</span> and MLP width <span class="arithmatex">\(F\)</span>, one encoder block does five matrix multiplies:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Shapes</th>
+<th>FLOPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q, K, V projections</td>
+<td><span class="arithmatex">\([N, D] \times [D, 3D]\)</span></td>
+<td><span class="arithmatex">\(6ND^2\)</span></td>
+</tr>
+<tr>
+<td>Attention scores</td>
+<td><span class="arithmatex">\([N, D] \times [D, N]\)</span></td>
+<td><span class="arithmatex">\(2N^2D\)</span></td>
+</tr>
+<tr>
+<td>Weighted sum of V</td>
+<td><span class="arithmatex">\([N, N] \times [N, D]\)</span></td>
+<td><span class="arithmatex">\(2N^2D\)</span></td>
+</tr>
+<tr>
+<td>Output projection</td>
+<td><span class="arithmatex">\([N, D] \times [D, D]\)</span></td>
+<td><span class="arithmatex">\(2ND^2\)</span></td>
+</tr>
+<tr>
+<td>MLP up and down</td>
+<td><span class="arithmatex">\([N, D] \times [D, F]\)</span>, then <span class="arithmatex">\([N, F] \times [F, D]\)</span></td>
+<td><span class="arithmatex">\(4NDF\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The heads split <span class="arithmatex">\(D\)</span> between them, so the two attention rows are summed over all heads. Adding the rows:</p>
+<div class="arithmatex">\[
+\text{FLOPs per block} = 8ND^2 + 4NDF + 4N^2D
+\]</div>
+<p>For ViT-B/16 at 224 × 224 (<span class="arithmatex">\(N = 197\)</span>, <span class="arithmatex">\(D = 768\)</span>, <span class="arithmatex">\(F = 3072\)</span>, 12 blocks), that is about <strong>2.9 GFLOPs per block</strong> and <strong>35 GFLOPs per image</strong>. Almost all of it is in the linear layers:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Share of FLOPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MLP</td>
+<td>64%</td>
+</tr>
+<tr>
+<td>Q, K, V and output projections</td>
+<td>32%</td>
+</tr>
+<tr>
+<td>Attention scores and weighted sum</td>
+<td>4%</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Derivation: ViT-B/16 FLOPs</summary>
+<ul>
+<li><span class="arithmatex">\(ND^2 = 197 \times 768^2 \approx 116.2\)</span>M</li>
+<li>Projections: <span class="arithmatex">\(8ND^2 \approx 929.6\)</span>M</li>
+<li>MLP: <span class="arithmatex">\(4NDF = 4 \times 197 \times 768 \times 3072 \approx 1{,}859.1\)</span>M</li>
+<li>Attention: <span class="arithmatex">\(4N^2D = 4 \times 197^2 \times 768 \approx 119.2\)</span>M</li>
+<li>Per block: <span class="arithmatex">\(929.6 + 1{,}859.1 + 119.2 \approx\)</span> <strong>2,908M</strong>, so the shares are 64%, 32% and 4%</li>
+<li>12 blocks: <span class="arithmatex">\(12 \times 2.908 \approx 34.9\)</span>G, plus the patch projection <span class="arithmatex">\(2 \times 196 \times 768 \times 768 \approx 0.2\)</span>G, giving <strong>≈ 35 GFLOPs</strong></li>
+</ul>
+</details>
+<h3 id="22-bytes-per-pass">2.2 Bytes per pass</h3>
+<p>Each block holds <span class="arithmatex">\(4D^2\)</span> attention weights and <span class="arithmatex">\(2DF\)</span> MLP weights, about 7.1M for ViT-B/16. Across 12 blocks, ViT-B/16 has about <strong>86M parameters</strong>, or <strong>172 MB</strong> in FP16, and every one is read once per image.</p>
+<p>Each activation is much smaller: a <span class="arithmatex">\([197, 768]\)</span> tensor is 0.3 MB and the <span class="arithmatex">\([197, 3072]\)</span> MLP hidden layer is 1.2 MB. They are read and written many times per block, so 2.4 counts that traffic separately. For the weights alone:</p>
+<div class="arithmatex">\[
+\text{Bytes} \approx 2 \cdot \text{Params}
+\]</div>
+<p>That gives an arithmetic intensity of about <strong>205 FLOP/byte</strong>: above the A100 and 4090 ridge points, below Thor's.</p>
+<details class="note">
+<summary>Derivation: ViT-B/16 bytes and intensity</summary>
+<ul>
+<li>Per block: <span class="arithmatex">\(4D^2 + 2DF = 4 \times 768^2 + 2 \times 768 \times 3072 \approx 7.08\)</span>M parameters</li>
+<li>12 blocks: <span class="arithmatex">\(\approx 84.9\)</span>M, plus the patch projection (<span class="arithmatex">\(768 \times 768 \approx 0.6\)</span>M), biases and position table, giving <strong>≈ 86M</strong></li>
+<li>FP16: <span class="arithmatex">\(86\text{M} \times 2\)</span> bytes <span class="arithmatex">\(\approx\)</span> <strong>172 MB</strong></li>
+<li>Activations: <span class="arithmatex">\(197 \times 768 \times 2\)</span> bytes <span class="arithmatex">\(\approx 0.3\)</span> MB and <span class="arithmatex">\(197 \times 3072 \times 2\)</span> bytes <span class="arithmatex">\(\approx 1.2\)</span> MB</li>
+<li>Intensity: <span class="arithmatex">\(35.1\text{G} \div 171\text{MB} \approx\)</span> <strong>205 FLOP/byte</strong>, against ridge points of 153, 164 and 945</li>
+</ul>
+</details>
+<h3 id="23-scaling-with-resolution">2.3 Scaling with resolution</h3>
+<p>Doubling the resolution quadruples <span class="arithmatex">\(N\)</span>. The linear layers grow with <span class="arithmatex">\(N\)</span> but attention grows with <span class="arithmatex">\(N^2\)</span>, so its share rises with resolution. With <span class="arithmatex">\(F = 4D\)</span>:</p>
+<div class="arithmatex">\[
+\text{Attention share} = \frac{4N^2D}{24ND^2 + 4N^2D} = \frac{N}{6D + N}
+\]</div>
+<table>
+<thead>
+<tr>
+<th>Resolution</th>
+<th><span class="arithmatex">\(N\)</span></th>
+<th>GFLOPs</th>
+<th>Attention share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>224</td>
+<td>197</td>
+<td>35</td>
+<td>4%</td>
+</tr>
+<tr>
+<td>448</td>
+<td>785</td>
+<td>157</td>
+<td>15%</td>
+</tr>
+<tr>
+<td>896</td>
+<td>3,137</td>
+<td>899</td>
+<td>41%</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Derivation: resolution scaling</summary>
+<ul>
+<li>Tokens: <span class="arithmatex">\((448 / 16)^2 + 1 = 785\)</span> and <span class="arithmatex">\((896 / 16)^2 + 1 = 3{,}137\)</span></li>
+<li>Attention share: <span class="arithmatex">\(N / (6 \times 768 + N)\)</span> gives <span class="arithmatex">\(197 / 4{,}805 \approx 4\%\)</span>, <span class="arithmatex">\(785 / 5{,}393 \approx 15\%\)</span> and <span class="arithmatex">\(3{,}137 / 7{,}745 \approx 41\%\)</span></li>
+<li>GFLOPs: <span class="arithmatex">\(12 \times (24ND^2 + 4N^2D)\)</span> plus the patch projection gives ≈ <strong>35</strong>, <strong>157</strong> and <strong>899</strong></li>
+</ul>
+</details>
+<h3 id="24-vision-encoder-roofline">2.4 Vision encoder roofline</h3>
+<p>Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Resolution</th>
+<th>GFLOPs</th>
+<th>Weights (BF16)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SigLIP So400m/14</td>
+<td>224</td>
+<td>219</td>
+<td>0.82 GB</td>
+</tr>
+<tr>
+<td>SigLIP So400m/14</td>
+<td>384</td>
+<td>666</td>
+<td>0.83 GB</td>
+</tr>
+<tr>
+<td>DINOv2 ViT-L/14</td>
+<td>224</td>
+<td>162</td>
+<td>0.61 GB</td>
+</tr>
+</tbody>
+</table>
+<p>SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs DINOv2 next to it. The 384 checkpoint, common in open VLMs, tests the resolution scaling from 2.3 on a real released encoder.</p>
+<p>The GPU runs an encoder one kernel after another, and each kernel is limited by its own compute or bandwidth. So the estimate applies the roofline to each kind of work and adds the results:</p>
+<ul>
+<li><strong>Matmuls</strong> are limited by their FLOPs or by reading the weights once.</li>
+<li><strong>Attention</strong> reads <span class="arithmatex">\(Q\)</span>, <span class="arithmatex">\(K\)</span> and <span class="arithmatex">\(V\)</span> and writes the output: 4 activations of <span class="arithmatex">\([N, D]\)</span> per block.</li>
+<li><strong>Elementwise work</strong> (two LayerNorms, the copies that reshape <span class="arithmatex">\(Q\)</span>, <span class="arithmatex">\(K\)</span>, <span class="arithmatex">\(V\)</span> and the attention output, two residual adds and GELU) does almost no math but reads and writes whole activations: about 18 tensors of <span class="arithmatex">\([N, D]\)</span> and 2 of <span class="arithmatex">\([N, F]\)</span> per block. DINOv2's layer scale adds 4 more of <span class="arithmatex">\([N, D]\)</span>.</li>
+</ul>
+<div class="arithmatex">\[
+T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{weights}}{B}\right)}_{\text{matmul}}
++ \underbrace{\max\!\left(\frac{\text{attention FLOPs}}{P},\, \frac{\text{attention bytes}}{B}\right)}_{\text{attention}}
++ \underbrace{\frac{\text{elementwise bytes}}{B}}_{\text{elementwise}}
+\]</div>
+<p>At batch 1:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A100</th>
+<th>RTX 4090</th>
+<th>Thor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SigLIP, 224</td>
+<td>0.91 ms</td>
+<td>1.74 ms</td>
+<td>4.74 ms</td>
+</tr>
+<tr>
+<td>SigLIP, 384</td>
+<td>2.70 ms</td>
+<td>5.18 ms</td>
+<td>7.92 ms</td>
+</tr>
+<tr>
+<td>DINOv2, 224</td>
+<td>0.71 ms</td>
+<td>1.37 ms</td>
+<td>3.79 ms</td>
+</tr>
+</tbody>
+</table>
+<p>On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth.</p>
+<details class="note">
+<summary>Derivation: estimates</summary>
+<p>Model shapes:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th><span class="arithmatex">\(D\)</span></th>
+<th><span class="arithmatex">\(F\)</span></th>
+<th>Blocks</th>
+<th><span class="arithmatex">\(N\)</span></th>
+<th>Params</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SigLIP So400m/14, 224</td>
+<td>1152</td>
+<td>4304</td>
+<td>27</td>
+<td>256</td>
+<td>412M</td>
+</tr>
+<tr>
+<td>SigLIP So400m/14, 384</td>
+<td>1152</td>
+<td>4304</td>
+<td>27</td>
+<td>729</td>
+<td>413M</td>
+</tr>
+<tr>
+<td>DINOv2 ViT-L/14, 224</td>
+<td>1024</td>
+<td>4096</td>
+<td>24</td>
+<td>257</td>
+<td>304M</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Tokens: <span class="arithmatex">\((224 / 14)^2 = 256\)</span>, <span class="arithmatex">\(\lfloor 384 / 14 \rfloor^2 = 27^2 = 729\)</span> (the patch grid covers 378 × 378, and the last 6 pixel rows and columns are dropped), and DINOv2 adds 1 class token for 257</li>
+<li>FLOPs: <span class="arithmatex">\(L \times (8ND^2 + 4NDF + 4N^2D)\)</span> plus the patch projection: 219, 666 and 162 GFLOPs. The attention part, <span class="arithmatex">\(4LN^2D\)</span>, is 8, 66 and 6 GFLOPs</li>
+<li>Bytes per block in BF16: elementwise <span class="arithmatex">\(2 \times (18ND + 2NF)\)</span>, plus <span class="arithmatex">\(2 \times 4ND\)</span> for DINOv2's layer scale. Attention <span class="arithmatex">\(2 \times 4ND\)</span></li>
+<li>Totals: elementwise 406, 1,155 and 379 MB. Attention 64, 181 and 51 MB. Weights 0.82, 0.83 and 0.61 GB</li>
+</ul>
+<p>Each term, in ms (A100 / 4090 / Thor):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Matmul</th>
+<th>Attention</th>
+<th>Elementwise</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SigLIP, 224</td>
+<td>0.68 / 1.28 / 3.02</td>
+<td>0.03 / 0.06 / 0.23</td>
+<td>0.20 / 0.40 / 1.49</td>
+<td><strong>0.91 / 1.74 / 4.74</strong></td>
+</tr>
+<tr>
+<td>SigLIP, 384</td>
+<td>1.92 / 3.63 / 3.03</td>
+<td>0.21 / 0.40 / 0.66</td>
+<td>0.57 / 1.15 / 4.23</td>
+<td><strong>2.70 / 5.18 / 7.92</strong></td>
+</tr>
+<tr>
+<td>DINOv2, 224</td>
+<td>0.50 / 0.94 / 2.22</td>
+<td>0.02 / 0.05 / 0.19</td>
+<td>0.19 / 0.38 / 1.39</td>
+<td><strong>0.71 / 1.37 / 3.79</strong></td>
+</tr>
+</tbody>
+</table>
+<p>For example, the 4090's SigLIP 224 terms: matmul <span class="arithmatex">\(\max(211\text{ G} \div 165\text{ T},\ 0.82\text{ GB} \div 1{,}008\text{ GB/s}) \approx 1.28\)</span> ms, attention <span class="arithmatex">\(\max(8\text{ G} \div 165\text{ T},\ 64\text{ MB} \div 1{,}008\text{ GB/s}) \approx 0.06\)</span> ms, elementwise <span class="arithmatex">\(406\text{ MB} \div 1{,}008\text{ GB/s} \approx 0.40\)</span> ms.</p>
+</details>
+<h2 id="3-profiling">3. Profiling</h2>
+<p>Section 2 predicted how fast each encoder should run. This section measures them on the A100, RTX 4090 and Thor.</p>
+<h3 id="31-setup">3.1 Setup</h3>
+<ul>
+<li><strong>Models:</strong> SigLIP So400m/14 at 224 and 384, and DINOv2 ViT-L/14 at 224, in BF16. Each run returns all patch tokens, which is what a VLA uses.</li>
+<li><strong>Timing:</strong> 20 warmup passes, then the median of 100 timed passes. The input is already on the GPU, so preprocessing and the copy from the CPU are not included.</li>
+<li><strong>CUDA graphs:</strong> each pass is recorded once and replayed, so the timings measure the GPU, not the host CPU.</li>
+<li><strong>Batch sizes:</strong> 1 to 64. Batch 1 is the robot case, and batch 3 is three cameras.</li>
+</ul>
+<p>The estimates from 2.4 assume every kernel runs at peak compute or peak bandwidth, so they are usually faster than the measurement.</p>
+<h3 id="32-batch-1">3.2 Batch 1</h3>
+<p>Every encoder runs well behind its estimate:</p>
+<figure>
+  <img alt="Batch-1 latency for each encoder on the A100, RTX 4090 and Thor. For every model and GPU the estimate (hollow circle) is faster than the measurement (filled circle). Measured on A100, 4090 and Thor: SigLIP 224 3.4, 3.0 and 7.4 ms, SigLIP 384 7.2, 9.2 and 13.6 ms, DINOv2 2.9, 2.5 and 4.8 ms" src="../assets/vision-encoders/batch1-latency.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The estimate accounts for part of the measured time:</strong> 54 to 57% on the 4090, 25 to 38% on the A100 and 58 to 79% on Thor.</li>
+<li><strong>At batch 1 the A100 and 4090 are close.</strong> The A100's 1.9× higher compute peak shows only at 384, where there is more work per pass.</li>
+<li><strong>Thor is 1.5 to 2.4× slower than the 4090.</strong> SigLIP 224 takes 7.4 ms against 3.0 ms.</li>
+</ul>
+<p>Without CUDA graphs, launching about 350 kernels per pass from Python added up to 5.6 ms on a machine with a slow host CPU, more than the GPU work itself. That is why every timing here uses CUDA graphs.</p>
+<details class="note">
+<summary>Derivation: batch-1 shares and launch overhead</summary>
+<p>Estimate ÷ measured time (SigLIP 224, SigLIP 384, DINOv2):</p>
+<ul>
+<li>4090 <span class="arithmatex">\(1.74 \div 3.05 \approx 57\%\)</span>, <span class="arithmatex">\(5.18 \div 9.21 \approx 56\%\)</span>, <span class="arithmatex">\(1.37 \div 2.55 \approx 54\%\)</span></li>
+<li>A100 <span class="arithmatex">\(0.91 \div 3.41 \approx 27\%\)</span>, <span class="arithmatex">\(2.70 \div 7.16 \approx 38\%\)</span>, <span class="arithmatex">\(0.71 \div 2.86 \approx 25\%\)</span></li>
+<li>Thor <span class="arithmatex">\(4.74 \div 7.37 \approx 64\%\)</span>, <span class="arithmatex">\(7.92 \div 13.62 \approx 58\%\)</span>, <span class="arithmatex">\(3.79 \div 4.83 \approx 79\%\)</span></li>
+<li>Thor vs 4090: <span class="arithmatex">\(7.37 \div 3.05 \approx 2.4\times\)</span>, <span class="arithmatex">\(13.62 \div 9.21 \approx 1.5\times\)</span>, <span class="arithmatex">\(4.83 \div 2.55 \approx 1.9\times\)</span></li>
+</ul>
+<p>Launch overhead = time without CUDA graphs − time with them, SigLIP 224 on the A100: <span class="arithmatex">\(8.98 - 3.41 \approx 5.6\)</span> ms.</p>
+</details>
+<h3 id="33-larger-batches">3.3 Larger batches</h3>
+<figure>
+  <img alt="Estimate divided by measured time against batch size, one panel per encoder. On the RTX 4090 the estimate rises from about 55% at batch 1 to 86 to 103% at batch 64. On the A100 it rises from 25 to 38% to 57 to 70%. On Thor it stays between 52 and 90%" src="../assets/vision-encoders/estimate-share-vs-batch.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>At batch 64</strong> the 4090 uses 67 to 74% of its peak compute, the A100 45 to 51% and Thor about 20%.</li>
+<li><strong>Three cameras are not free.</strong> Batch 3 costs 2.6× batch 1 on the 4090, 1.9× on the A100 and 1.7× on Thor.</li>
+</ul>
+<details class="note">
+<summary>Derivation: peak compute and camera cost</summary>
+<ul>
+<li>Share of peak = FLOPs ÷ (peak × time). SigLIP 224 at batch 64: 4090 <span class="arithmatex">\(64 \times 219\text{ G} \div 124.9\text{ ms} \approx 112\)</span> TFLOPS <span class="arithmatex">\(\approx 68\%\)</span> of 165, A100 <span class="arithmatex">\(\approx 144\)</span> TFLOPS <span class="arithmatex">\(\approx 46\%\)</span> of 312, Thor <span class="arithmatex">\(\approx 49\)</span> TFLOPS <span class="arithmatex">\(\approx 19\%\)</span> of 258</li>
+<li>Batch 3 ÷ batch 1 (SigLIP 224): 4090 <span class="arithmatex">\(8.00 \div 3.05 \approx 2.6\times\)</span>, A100 <span class="arithmatex">\(6.61 \div 3.41 \approx 1.9\times\)</span>, Thor <span class="arithmatex">\(12.74 \div 7.37 \approx 1.7\times\)</span></li>
+</ul>
+</details>
+<h3 id="34-where-the-time-goes">3.4 Where the time goes</h3>
+<figure>
+  <img alt="Share of GPU time by kernel type for SigLIP 224 at batch 1. A100: matmul 59%, attention 14%, elementwise 18%, norm 9%, 4.5 ms busy. RTX 4090: matmul 72%, attention 9%, elementwise 13%, norm 6%, 3.3 ms busy. Thor: matmul 57%, attention 7%, elementwise 28%, norm 8%, 7.1 ms busy" src="../assets/vision-encoders/kernel-time-mix.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Idle SMs.</strong> At 256 tokens the main matmuls launch fewer thread blocks than the GPU has SMs.</li>
+<li><strong>Kernels below peak.</strong> Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the copy bandwidth, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.</li>
+</ul>
+<details class="note">
+<summary>Derivation: Thor bandwidth and matmul peak</summary>
+<ul>
+<li>Elementwise and norm time, SigLIP 224 at batch 1: <span class="arithmatex">\((28\% + 8\%) \times 7.12\text{ ms} \approx 2.57\)</span> ms, so <span class="arithmatex">\(406\text{ MB} \div 2.57\text{ ms} \approx 158\)</span> GB/s, <span class="arithmatex">\(158 \div 257 \approx 62\%\)</span> of a plain copy</li>
+<li>BF16 matmul: <span class="arithmatex">\(2 \times 4096^3 \div 1.009\text{ ms} \approx 136\)</span> TFLOPS</li>
+</ul>
+</details>
+<h2 id="4-takeaways">4. Takeaways</h2>
+<ul>
+<li><strong>One camera at 224 px</strong> takes 2.5 to 3.4 ms on the A100 and RTX 4090, and 4.8 to 7.4 ms on Thor. At 384 px SigLIP takes 7.2 to 13.6 ms.</li>
+<li><strong>Three cameras cost 1.7 to 2.6× one</strong>, not 3× and not 1×.</li>
+<li><strong>Use CUDA graphs</strong> at batch 1. Without them, a slow host CPU added 5.6 ms per pass.</li>
+<li><strong>On Thor, peak FLOPS is not the limit.</strong> Elementwise traffic and how well the matmul kernels use the Tensor Cores decide its speed.</li>
+</ul>
 
 
 

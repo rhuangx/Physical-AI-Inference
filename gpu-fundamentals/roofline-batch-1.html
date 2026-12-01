@@ -816,7 +816,7 @@ I = \frac{\text{FLOPs}}{\text{Bytes}}
 \]</div>
 <p>On a log-log plot of FLOPs/s against <span class="arithmatex">\(I\)</span>, this is a rising line whose height is set by <span class="arithmatex">\(B\)</span> (memory-bound) until it hits the flat ceiling <span class="arithmatex">\(P\)</span> (compute-bound). Lower bandwidth shifts the rising line down, so it reaches the ceiling later.</p>
 <figure>
-  <img alt="Roofline with one peak-compute ceiling and two bandwidth slopes: the higher-bandwidth slope reaches the ceiling at P/B_high, the lower-bandwidth slope later at P/B_low; kernels left of P/B_high are memory-bound, right of P/B_low compute-bound, and in between it depends on bandwidth" src="../assets/roofline-batch-1/roofline.png" width="720" />
+  <img alt="Roofline with one peak-compute ceiling and two bandwidth slopes: the higher-bandwidth slope reaches the ceiling at P/B_high, the lower-bandwidth slope later at P/B_low. Kernels left of P/B_high are memory-bound, right of P/B_low compute-bound, and in between it depends on bandwidth" src="../assets/roofline-batch-1/roofline.png" width="720" />
 </figure>
 <h2 id="2-ridge-points">2. Ridge points</h2>
 <h3 id="21-where-the-two-limits-meet">2.1 Where the two limits meet</h3>

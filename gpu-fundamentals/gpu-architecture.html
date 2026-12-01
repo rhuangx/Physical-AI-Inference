@@ -915,7 +915,7 @@
 <summary>Derivation: SMs and matrix math per SM</summary>
 <ul>
 <li>SMs: 20 ÷ 128 ≈ <strong>⅙</strong></li>
-<li>FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192; 4090 4 × 128 = 512; ratio <strong>16×</strong></li>
+<li>FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192, 4090 4 × 128 = 512, ratio <strong>16×</strong></li>
 </ul>
 </details>
 <h2 id="2-inside-a-gpu">2. Inside a GPU</h2>
@@ -937,7 +937,7 @@
 <td>7</td>
 <td>11</td>
 <td>3</td>
-<td>Top-level group of TPCs; on Hopper and newer (including Thor), a thread block cluster stays within one GPC</td>
+<td>Top-level group of TPCs. On Hopper and newer (including Thor), a thread block cluster stays within one GPC</td>
 </tr>
 <tr>
 <td>TPC (Texture Processing Cluster)</td>
@@ -1018,11 +1018,11 @@
 </tr>
 </tbody>
 </table>
-<p>The 4090 numbers assume FP32 accumulation, which is what PyTorch uses for FP16/BF16 matmuls. GeForce cards run at half rate with FP32 accumulation; with FP16 accumulation the 4090 doubles to 330 TFLOPS FP16 and 661 FP8.</p>
+<p>The 4090 numbers assume FP32 accumulation, which is what PyTorch uses for FP16/BF16 matmuls. GeForce cards run at half rate with FP32 accumulation. With FP16 accumulation, the 4090 doubles to 330 TFLOPS FP16 and 661 FP8.</p>
 <p>Two things to take away:</p>
 <ul>
 <li><strong>Headline numbers use the lowest precision plus sparsity.</strong> Thor's "2070 TFLOPS" is sparse FP4. A model running dense BF16, which is how most VLAs ship today, gets 258 TFLOPS, <strong>8× lower</strong>.</li>
-<li><strong>Each halving of precision doubles the peak and halves the bytes.</strong> Compute-bound layers gain from the extra FLOPs; memory-bound layers gain because there's half as much data to move.</li>
+<li><strong>Each halving of precision doubles the peak and halves the bytes.</strong> Compute-bound layers gain from the extra FLOPs, and memory-bound layers gain because there's half as much data to move.</li>
 </ul>
 <details class="note">
 <summary>Derivation: peak Tensor FLOPs</summary>
@@ -1100,7 +1100,7 @@
 </tr>
 </tbody>
 </table>
-<p>Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest; the 4090 is fast but 24 GB rules out larger models in FP16.</p>
+<p>Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest. The 4090 is fast but 24 GB rules out larger models in FP16.</p>
 <figure>
   <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/gpu-architecture/thor-overview.png" width="760" />
 <br />
