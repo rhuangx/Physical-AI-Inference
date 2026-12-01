@@ -1,0 +1,2 @@
+# torch comes from the RunPod PyTorch image (CUDA 12.x).
+timm>=1.0
