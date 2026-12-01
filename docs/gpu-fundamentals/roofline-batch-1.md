@@ -6,52 +6,114 @@ title: "Roofline at Batch Size 1"
 
 ## Foreword
 
-The previous note listed each GPU's peak compute and memory bandwidth. A kernel can't exceed either one, and which of the two it hits first decides how fast it runs. This note combines the two into a roofline for the A100, RTX 4090 and Jetson Thor, and shows why a robot running one inference at a time is almost always limited by memory, not compute.
+The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and why a robot running one inference at a time is almost always limited by memory, not compute.
 
 
 
 ## 1. The roofline model
 
-Every kernel has an **arithmetic intensity**: the FLOPs it performs per byte it moves to or from memory. Its speed is capped by whichever limit it hits first:
+### 1.1 Compute and memory
 
-**attainable FLOP/s = min(peak compute, arithmetic intensity × memory bandwidth)**
+Any kernel does two things: arithmetic, and moving data between DRAM and the chip. Each has its own time. With $P$ the GPU's peak FLOPs/s and $B$ its memory bandwidth in bytes/s:
 
-Kernels with low intensity sit on the sloped part of the roofline and are **memory-bound**: a faster memory system helps them, more FLOPs don't. Kernels with high intensity sit on the flat part and are **compute-bound**.
+$$
+T_\text{math} = \frac{\text{FLOPs}}{P}
+\qquad\qquad
+T_\text{mem} = \frac{\text{Bytes}}{B}
+$$
+
+GPUs overlap the two, so the kernel's real time sits between:
+
+$$
+\max(T_\text{math},\, T_\text{mem}) \;\le\; T \;\le\; T_\text{math} + T_\text{mem}
+$$
+
+The two bounds differ by at most a factor of 2, since $T_\text{math} + T_\text{mem} \le 2\max(T_\text{math}, T_\text{mem})$. The lower bound is the usual estimate. Whichever term is larger names the regime: **compute-bound** if $T_\text{math} > T_\text{mem}$, **memory-bound** if $T_\text{mem} > T_\text{math}$.
+
+### 1.2 Arithmetic intensity
+
+A kernel's **arithmetic intensity** is the work it does per byte it moves:
+
+$$
+I = \frac{\text{FLOPs}}{\text{Bytes}}
+$$
+
+Dividing FLOPs by the lower bound on time gives the throughput the kernel can reach, which is the roofline:
+
+$$
+\text{FLOPs/s} \;=\; \frac{\text{FLOPs}}{\max(T_\text{math},\, T_\text{mem})} \;=\; \min(P,\; I \cdot B)
+$$
+
+On a log-log plot of FLOPs/s against $I$, this is a rising line whose height is set by $B$ (memory-bound) until it hits the flat ceiling $P$ (compute-bound). Lower bandwidth shifts the rising line down, so it reaches the ceiling later.
+
+<figure markdown="span">
+  ![Roofline with one peak-compute ceiling and two bandwidth slopes: the higher-bandwidth slope reaches the ceiling at P/B_high, the lower-bandwidth slope later at P/B_low; kernels left of P/B_high are memory-bound, right of P/B_low compute-bound, and in between it depends on bandwidth](../assets/roofline-batch-1/roofline.png){ width="720" }
+</figure>
 
 
 
 ## 2. Ridge points
 
-The **ridge point** is where the two limits meet, peak compute ÷ peak bandwidth: the arithmetic intensity a kernel needs before compute becomes the limit.
+### 2.1 Where the two limits meet
 
-| | Dense FP16 peak | Bandwidth | Ridge point |
+A kernel is compute-bound exactly when its intensity beats the hardware's:
+
+$$
+T_\text{math} > T_\text{mem}
+\;\Longleftrightarrow\;
+\frac{\text{FLOPs}}{P} > \frac{\text{Bytes}}{B}
+\;\Longleftrightarrow\;
+\underbrace{\frac{\text{FLOPs}}{\text{Bytes}}}_{I\ \text{(kernel)}} > \underbrace{\frac{P}{B}}_{I^{*}\ \text{(hardware)}}
+$$
+
+$I^{*} = P/B$ is the **ridge point**: the intensity where the slope meets the ceiling. Using dense FP16 Tensor Core peaks:
+
+| | $P$ (dense FP16) | $B$ | $I^{*} = P/B$ |
 |---|---|---|---|
 | A100 | 312 TFLOPS | 2,039 GB/s | ≈ 153 FLOP/byte |
 | RTX 4090 | 165 TFLOPS | 1,008 GB/s | ≈ 164 FLOP/byte |
 | Thor | 258 TFLOPS | 273 GB/s | ≈ 945 FLOP/byte |
 
-Thor's ridge point is about 6× higher than the others. It has nearly the A100's FP16 compute but about an eighth of its bandwidth, so it needs much more reuse per byte before compute becomes the limit.
+Thor's ridge point is about 6× higher than the others: nearly the A100's FP16 compute, but about an eighth of its bandwidth.
 
+??? note "Derivation: ridge points"
+    - A100: 312 TFLOPS ÷ 2,039 GB/s ≈ **153**
+    - RTX 4090: 165.2 ÷ 1,008 ≈ **164**
+    - Thor: 258 ÷ 273 ≈ **945**, about **6×** the others
 
+    Thor vs A100: 258 ÷ 312 ≈ 83% of the compute, 273 ÷ 2,039 ≈ ⅛ of the bandwidth.
 
-## 3. Why batch size 1 is memory-bound
+<figure markdown="span">
+  ![Log-log roofline for the A100, RTX 4090 and Thor: memory-bound slopes starting near 2, 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 312, 165 and 258 TFLOPS at ridge points 153, 164 and 945 FLOP/byte](../assets/roofline-batch-1/roofline-three-gpus.png){ width="760" }
+</figure>
 
-A linear layer multiplies a batch of *B* input vectors by a *K × N* weight matrix. It does 2*BKN* FLOPs and, when *B* is small, its traffic is dominated by reading the weights once: 2*KN* bytes in FP16. So its arithmetic intensity is roughly **B FLOPs per byte**.
+### 2.2 Example: linear layer
 
-At batch size 1 that's ~1 FLOP/byte, **far below the ridge point on all three GPUs**. To reach the ridge point, a layer would need a batch of about 150 on the A100 or 4090, and about 950 on Thor. A robot running one inference at a time never gets close, so its linear layers run at memory speed.
+This example uses $N$ for the sequence length, $D$ for the model's hidden size and $F$ for the MLP's inner width. A linear layer multiplies activations $X$: fp16$[N, D]$ by weights $W$: fp16$[D, F]$, giving $Z$: fp16$[N, F]$. At 2 bytes per element:
 
-Lower precision helps mainly by moving fewer bytes. FP8 weights halve the traffic and FP4 halves it again, while the peak FLOPs those formats unlock mostly go unused.
+$$
+\text{FLOPs} = 2NDF
+\qquad
+\text{Bytes} = \underbrace{2ND}_{X} + \underbrace{2DF}_{W} + \underbrace{2NF}_{Z}
+$$
 
+$$
+I = \frac{2NDF}{2ND + 2DF + 2NF} = \frac{NDF}{ND + DF + NF}
+$$
 
+For inference $N$ is small next to the layer sizes ($N \ll D, F$), so the weight term dominates the denominator:
 
-## 4. Back-of-envelope: decode lower bound
+$$
+I \;\approx\; \frac{NDF}{DF} \;=\; N
+$$
 
-If every weight is read once per step, the time per step can't beat *model bytes ÷ bandwidth*. For a 3B-parameter backbone in FP16 (6 GB):
+So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula, a Gemma-2B MLP layer ($D = 2048$, $F = 16384$) on Thor has to process about 2,000 tokens at once to become compute-bound.
 
-| | Bandwidth | Lower bound per step | Upper bound on steps/s |
-|---|---|---|---|
-| A100 | 2,039 GB/s | ≈ 2.9 ms | ≈ 340 |
-| RTX 4090 | 1,008 GB/s | ≈ 6.0 ms | ≈ 170 |
-| Thor | 273 GB/s | ≈ 22 ms | ≈ 45 |
+??? note "Derivation: compute-bound threshold for Gemma-2B"
+    $$
+    \frac{NDF}{ND + DF + NF} > 945
+    \;\Longrightarrow\;
+    N > \frac{945}{1 - \frac{945}{F} - \frac{945}{D}} = \frac{945}{1 - 0.058 - 0.461} \approx \mathbf{1{,}965}
+    $$
 
-FP8 halves each bound and FP4 halves it again, on the GPUs that support them. This ignores KV-cache and activation traffic and assumes peak bandwidth, so real numbers will be worse. That gap between the estimate and the measurement is exactly what this series is about.
+    $I \approx N$ undercounts because at this size $N$ is no longer small next to $D$.

@@ -174,7 +174,13 @@
 .md-typeset table:not([class]) tbody tr { transition: background-color .12s; }
 .md-typeset table:not([class]) tbody tr:hover { background-color: var(--pai-surface); box-shadow: none; }
 .md-typeset table:not([class]) td:first-child { font-weight: 600; white-space: nowrap; }
-.md-typeset table:not([class]) td:last-child { color: var(--pai-muted); }
+.md-typeset .notes-table td:last-child { color: var(--pai-muted); }
+.md-typeset .notes-table td:nth-child(2) { white-space: nowrap; }
+
+/* Phones: let the first column wrap; wide tables scroll sideways */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table:not([class]) td:first-child { white-space: normal; }
+}
 
 /* ---------- Code ---------- */
 .md-typeset code { border-radius: 6px; font-size: .85em; }
@@ -212,3 +218,35 @@
   height: auto;
   margin: 0 auto 1rem;
 }
+
+/* ---------- Collapsible notes: match the green theme ---------- */
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border: 1px solid var(--pai-border);
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: .72rem;
+}
+.md-typeset .note > .admonition-title,
+.md-typeset .note > summary {
+  background-color: var(--pai-surface);
+  border-radius: 12px;
+}
+.md-typeset details.note[open] > summary { border-radius: 12px 12px 0 0; }
+.md-typeset .note > .admonition-title::before,
+.md-typeset .note > summary::before,
+.md-typeset .note > summary::after { background-color: var(--pai-accent); }
+
+/* No single word stranded on the last line */
+.md-typeset p,
+.md-typeset li,
+.md-typeset td,
+.md-typeset figcaption { text-wrap: pretty; }
+
+/* Keep math symbols as written in uppercase table headers (β must not become Β). */
+.md-typeset th .katex,
+.md-typeset th .arithmatex { text-transform: none; }
+
+/* Tighter spacing around display equations (the site renders math with KaTeX). */
+.md-typeset div.arithmatex { margin: .8em 0; }
+.md-typeset .katex-display { margin: .4em 0; }

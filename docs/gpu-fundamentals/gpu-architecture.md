@@ -6,13 +6,13 @@ title: "GPU Architecture"
 
 ## Foreword
 
-This series profiles the same models on three GPUs: a data-center **A100**, a desktop **RTX 4090**, and an edge **Jetson AGX Thor**. Before measuring anything, I want to know what each one *should* be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) and what they mean for VLA and WAM inference at batch size 1.
+This series profiles the same models on three GPUs: a data-center **A100**, a desktop **RTX 4090**, and an edge **Jetson AGX Thor**. Before measuring anything, I want to know what each one *should* be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.
 
 
 
 ## 1. The three GPUs at a glance
 
-Specs from NVIDIA's [A100 datasheet](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-nvidia-us-2188504-web.pdf){ target="_blank" rel="noopener" }, [Ada architecture whitepaper](https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf){ target="_blank" rel="noopener" } and [Jetson Thor technical brief](https://dam-cdn.nvd.orangelogic.com/AssetLink/v686u306w26ftuk863xjeimilimtx55e.pdf){ target="_blank" rel="noopener" }:
+The three GPUs side by side:
 
 | | A100 80GB SXM | RTX 4090 | Jetson AGX Thor (T5000) |
 |---|---|---|---|
@@ -29,6 +29,10 @@ Specs from NVIDIA's [A100 datasheet](https://www.nvidia.com/content/dam/en-zz/So
 
 The three span almost an order of magnitude in memory bandwidth but much less in compute. That gap drives most of what follows. Thor beats the 4090's FP16 peak with a sixth of the SMs because each Blackwell SM does 16× the matrix math per clock (8,192 vs 512 FLOPs), partly because GeForce cards run FP32-accumulate Tensor math at half rate.
 
+??? note "Derivation: SMs and matrix math per SM"
+    - SMs: 20 ÷ 128 ≈ **⅙**
+    - FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192; 4090 4 × 128 = 512; ratio **16×**
+
 
 
 ## 2. Inside a GPU
@@ -39,15 +43,22 @@ Every NVIDIA GPU is built from the same nested blocks:
 
 | Level | A100 | RTX 4090 | Thor | What it is |
 |---|---|---|---|---|
-| GPC (Graphics Processing Cluster) | 7 | 11 | 3 | Top-level group of TPCs; a thread block cluster stays within one GPC |
+| GPC (Graphics Processing Cluster) | 7 | 11 | 3 | Top-level group of TPCs; on Hopper and newer (including Thor), a thread block cluster stays within one GPC |
 | TPC (Texture Processing Cluster) | 54 | 64 | 10 | Pair of SMs |
 | SM (Streaming Multiprocessor) | 108 | 128 | 20 | Runs thread blocks using its own registers and shared memory |
 | CUDA cores per SM | 64 | 128 | 128 | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
 | Tensor Cores per SM | 4 (3rd gen) | 4 (4th gen) | 4 (5th gen) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
 
+
 Without Tensor Cores, the CUDA cores peak at *cores × 2 FLOPs × clock*: **19.5 TFLOPS** FP32 on the A100, **82.6** on the 4090 and **8** on Thor. In practice, elementwise ops like softmax and layer norm rarely hit this ceiling: they do only a few FLOPs per byte loaded, so memory bandwidth limits them first.
 
 SM count matters at batch size 1. A kernel with 40 thread blocks fills only 37% of an A100's 108 SMs and 31% of a 4090's 128, but all of Thor's 20. So the low GPU utilization seen at small batch sizes on big GPUs will probably disappear on Thor.
+
+??? note "Derivation: CUDA-core peaks and SM fill"
+    - A100: 108 × 64 × 2 × 1.41 GHz ≈ **19.5 TFLOPS**
+    - RTX 4090: 128 × 128 × 2 × 2.52 GHz ≈ **82.6 TFLOPS**
+    - Thor: 20 × 128 × 2 × 1.575 GHz ≈ **8 TFLOPS**
+    - SM fill: 40 ÷ 108 ≈ **37%**, 40 ÷ 128 ≈ **31%**
 
 ### 2.2 Tensor Cores and peak FLOPs by precision
 
@@ -79,6 +90,8 @@ Two things to take away:
     Each Tensor Core on Thor does 4× the FP16 work per clock of an A100's, which is how 80 of them get close to 432.
 
     For Thor's headline: FP8 doubles 2,048 to 4,096 and FP4 doubles it again to 8,192, so 80 × 1.575 GHz × 8,192 ≈ **1,032 TFLOPS** dense FP4. 2:4 sparsity doubles that to **≈ 2,064**, which NVIDIA rounds to 2070.
+
+    Headline vs dense BF16: 2,070 ÷ 258 ≈ **8×**.
 
 
 
