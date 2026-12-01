@@ -16,6 +16,8 @@
         <link rel="prev" href="../index.html">
       
       
+        <link rel="next" href="roofline-batch-1.html">
+      
       
         
       
@@ -50,6 +52,8 @@
         <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
       
     
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
@@ -492,6 +496,179 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -658,9 +835,9 @@
 
 <h1 class="note-title" id="gpu-architecture">GPU Architecture</h1>
 <h2 id="foreword">Foreword</h2>
-<p>This series profiles the same models on three GPUs: a data-center <strong>A100</strong>, a desktop <strong>RTX 4090</strong>, and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) and what they mean for VLA and WAM inference at batch size 1.</p>
+<p>This series profiles the same models on three GPUs: a data-center <strong>A100</strong>, a desktop <strong>RTX 4090</strong>, and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.</p>
 <h2 id="1-the-three-gpus-at-a-glance">1. The three GPUs at a glance</h2>
-<p>Specs from NVIDIA's <a href="https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-nvidia-us-2188504-web.pdf" rel="noopener" target="_blank">A100 datasheet</a>, <a href="https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf" rel="noopener" target="_blank">Ada architecture whitepaper</a> and <a href="https://dam-cdn.nvd.orangelogic.com/AssetLink/v686u306w26ftuk863xjeimilimtx55e.pdf" rel="noopener" target="_blank">Jetson Thor technical brief</a>:</p>
+<p>The three GPUs side by side:</p>
 <table>
 <thead>
 <tr>
@@ -734,6 +911,13 @@
 </tbody>
 </table>
 <p>The three span almost an order of magnitude in memory bandwidth but much less in compute. That gap drives most of what follows. Thor beats the 4090's FP16 peak with a sixth of the SMs because each Blackwell SM does 16× the matrix math per clock (8,192 vs 512 FLOPs), partly because GeForce cards run FP32-accumulate Tensor math at half rate.</p>
+<details class="note">
+<summary>Derivation: SMs and matrix math per SM</summary>
+<ul>
+<li>SMs: 20 ÷ 128 ≈ <strong>⅙</strong></li>
+<li>FP16 FLOPs per SM per clock: Thor 4 × 2,048 = 8,192; 4090 4 × 128 = 512; ratio <strong>16×</strong></li>
+</ul>
+</details>
 <h2 id="2-inside-a-gpu">2. Inside a GPU</h2>
 <h3 id="21-hierarchy-gpc-tpc-sm">2.1 Hierarchy: GPC → TPC → SM</h3>
 <p>Every NVIDIA GPU is built from the same nested blocks:</p>
@@ -753,7 +937,7 @@
 <td>7</td>
 <td>11</td>
 <td>3</td>
-<td>Top-level group of TPCs; a thread block cluster stays within one GPC</td>
+<td>Top-level group of TPCs; on Hopper and newer (including Thor), a thread block cluster stays within one GPC</td>
 </tr>
 <tr>
 <td>TPC (Texture Processing Cluster)</td>
@@ -787,6 +971,15 @@
 </table>
 <p>Without Tensor Cores, the CUDA cores peak at <em>cores × 2 FLOPs × clock</em>: <strong>19.5 TFLOPS</strong> FP32 on the A100, <strong>82.6</strong> on the 4090 and <strong>8</strong> on Thor. In practice, elementwise ops like softmax and layer norm rarely hit this ceiling: they do only a few FLOPs per byte loaded, so memory bandwidth limits them first.</p>
 <p>SM count matters at batch size 1. A kernel with 40 thread blocks fills only 37% of an A100's 108 SMs and 31% of a 4090's 128, but all of Thor's 20. So the low GPU utilization seen at small batch sizes on big GPUs will probably disappear on Thor.</p>
+<details class="note">
+<summary>Derivation: CUDA-core peaks and SM fill</summary>
+<ul>
+<li>A100: 108 × 64 × 2 × 1.41 GHz ≈ <strong>19.5 TFLOPS</strong></li>
+<li>RTX 4090: 128 × 128 × 2 × 2.52 GHz ≈ <strong>82.6 TFLOPS</strong></li>
+<li>Thor: 20 × 128 × 2 × 1.575 GHz ≈ <strong>8 TFLOPS</strong></li>
+<li>SM fill: 40 ÷ 108 ≈ <strong>37%</strong>, 40 ÷ 128 ≈ <strong>31%</strong></li>
+</ul>
+</details>
 <h3 id="22-tensor-cores-and-peak-flops-by-precision">2.2 Tensor Cores and peak FLOPs by precision</h3>
 <p>Each Tensor Core generation adds a lower floating-point precision: the A100 goes down to FP16/BF16, the 4090 adds FP8, and Thor adds FP4. All three also run INT8. Dense peaks (2:4 structured sparsity doubles each):</p>
 <table>
@@ -866,6 +1059,7 @@
 </table>
 <p>Each Tensor Core on Thor does 4× the FP16 work per clock of an A100's, which is how 80 of them get close to 432.</p>
 <p>For Thor's headline: FP8 doubles 2,048 to 4,096 and FP4 doubles it again to 8,192, so 80 × 1.575 GHz × 8,192 ≈ <strong>1,032 TFLOPS</strong> dense FP4. 2:4 sparsity doubles that to <strong>≈ 2,064</strong>, which NVIDIA rounds to 2070.</p>
+<p>Headline vs dense BF16: 2,070 ÷ 258 ≈ <strong>8×</strong>.</p>
 </details>
 <h2 id="3-memory">3. Memory</h2>
 <h3 id="31-discrete-vs-unified-memory">3.1 Discrete vs unified memory</h3>
@@ -930,7 +1124,7 @@
 <li><strong>A100 and 4090:</strong> clocks boost up and down with temperature and power. Lock them with <code>nvidia-smi --lock-gpu-clocks</code> so runs are comparable.</li>
 <li><strong>Thor:</strong> power modes (<code>nvpmodel</code>) set clocks and how many TPCs are online, from 40 W to 130 W. Use the same mode for every run and pin clocks with <code>jetson_clocks</code>.</li>
 </ul>
-<p>What these numbers mean for inference at batch size 1 is the topic of the next note, Roofline at Batch Size 1.</p>
+<p>What these numbers mean for inference at batch size 1 is the topic of the next note, <a href="roofline-batch-1.html">Roofline at Batch Size 1</a>.</p>
 
 
 
@@ -988,6 +1182,12 @@
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/katex.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
       
     
   </body>

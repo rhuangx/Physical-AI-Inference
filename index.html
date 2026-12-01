@@ -51,6 +51,8 @@
       
     
     
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
       <link rel="stylesheet" href="stylesheets/extra.css">
     
     <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
@@ -414,6 +416,179 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gpu-fundamentals/roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -506,6 +681,7 @@
 <h2 class="box-heading" id="introduction">Introduction</h2>
 <p>This series documents my learning journey into Physical AI inference. After reading papers on VLA and WAM models, I couldn't find many write-ups comparing their latency and throughput across a range of models. So I started drafting my own analytical models of where the time goes, then profiling them on data-center, desktop and edge GPUs to see where my intuition held and where it broke. Each post is one step of that process, written to build a deeper understanding of AI inference and its bottlenecks.</p>
 <h2 class="box-heading" id="notes">Notes</h2>
+<div class="notes-table">
 <table>
 <thead>
 <tr>
@@ -522,8 +698,23 @@
 </tr>
 <tr>
 <td></td>
-<td>Roofline at Batch Size 1</td>
-<td>Ridge points on each GPU; why batch-1 inference is usually memory-bound</td>
+<td><a href="gpu-fundamentals/roofline-batch-1.html">Roofline at Batch Size 1</a></td>
+<td>Ridge points on each GPU and why batch-1 inference is usually memory-bound</td>
+</tr>
+<tr>
+<td>Model Building Blocks</td>
+<td><a href="model-building-blocks/vision-encoders.html">Vision Encoders</a></td>
+<td>How ViT, CLIP, DINOv2 and SigLIP turn images into tokens, and what resolution costs</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="model-building-blocks/language-models.html">Language Models</a></td>
+<td>Prefill, decode and the KV cache, and the weight reads behind every decoded token</td>
+</tr>
+<tr>
+<td></td>
+<td><a href="model-building-blocks/diffusion-flow-matching.html">Diffusion &amp; Flow Matching</a></td>
+<td>From DDPM to flow matching, and how the number of denoising steps sets latency</td>
 </tr>
 <tr>
 <td>VLA Basics</td>
@@ -532,6 +723,7 @@
 </tr>
 </tbody>
 </table>
+</div>
 <h2 class="box-heading" id="about">About</h2>
 <p>ECE undergrad @ UT Austin, class of 2028.</p>
 <ul>
@@ -593,6 +785,12 @@
     
     
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="javascripts/katex.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
       
     
   </body>
