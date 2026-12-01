@@ -12,6 +12,7 @@ cd "$(dirname "$0")/../.."
 GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
 SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 OUT=results/vision-encoders/$SLUG
+[[ "${1:-}" == "profile" ]] && OUT=$OUT/profile   # keep the sweep's env files intact
 mkdir -p "$OUT"
 
 echo "== $GPU -> $OUT"
@@ -29,9 +30,8 @@ pip install -q -r profiling/vision_encoders/requirements.txt
 pip freeze > "$OUT/pip-freeze.txt"
 
 if [[ "${1:-}" == "profile" ]]; then
-  cp "$OUT/run-info.txt" "$OUT/profile-run-info.txt"
-  python profiling/vision_encoders/kernel_profile.py --out "$OUT/profile" 2>&1 | tee "$OUT/profile.log"
-  echo "== done: $OUT/profile"
+  python profiling/vision_encoders/kernel_profile.py --out "$OUT" 2>&1 | tee "$OUT/profile.log"
+  echo "== done: $OUT"
   exit 0
 fi
 
