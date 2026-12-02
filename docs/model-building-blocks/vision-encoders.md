@@ -10,11 +10,11 @@ A VLA's first job is to see. A vision encoder turns each camera image into token
 
 
 
-## 1. ViT background
+## 1. Background
 
-### 1.1 Why transformers for images
+### 1.1 ViT vs CNN
 
-A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A vision transformer (ViT) lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.
+A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A [vision transformer (ViT)](https://cameronrwolfe.substack.com/p/vision-transformers){ target="_blank" } lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.
 
 <figure markdown="span">
   ![Left: a CNN passes the image through Conv 1, 2 and 3, each looking at a small window, then an MLP. Right: a Vision Transformer cuts the image into patches, projects each to a token, adds a summary token, runs L transformer blocks (LayerNorm, multi-head attention, LayerNorm, MLP, each with a skip connection), and an MLP head outputs the class](../assets/vision-encoders/cnn-vs-vit.svg){ width="85%" }
@@ -62,7 +62,7 @@ A classifier reads only the class token. A VLA keeps all 196 patch tokens, becau
 
 $M$ is the number of prompt tokens. The language model then reads the image tokens like any other tokens.
 
-### 1.5 How vision encoders learn
+### 1.5 How they learn
 
 [CLIP](https://openai.com/index/clip/){ target="_blank" } and [SigLIP](https://arxiv.org/pdf/2303.15343){ target="_blank" } learn from image–caption pairs. [DINOv2](https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/){ target="_blank" } learns from images alone.
 
@@ -139,7 +139,7 @@ That gives an arithmetic intensity of about **205 FLOP/byte**: above the A100 an
     - Activations: $197 \times 768 \times 2$ bytes $\approx 0.3$ MB and $197 \times 3072 \times 2$ bytes $\approx 1.2$ MB
     - Intensity: $35.1\text{G} \div 171\text{MB} \approx$ **205 FLOP/byte**, against ridge points of 153, 164 and 945
 
-### 2.3 Scaling with resolution
+### 2.3 Resolution scaling
 
 Doubling the resolution quadruples $N$. The linear layers grow with $N$ but attention grows with $N^2$, so its share rises with resolution. With $F = 4D$:
 
@@ -158,7 +158,7 @@ $$
     - Attention share: $N / (6 \times 768 + N)$ gives $197 / 4{,}805 \approx 4\%$, $785 / 5{,}393 \approx 15\%$ and $3{,}137 / 7{,}745 \approx 41\%$
     - GFLOPs: $12 \times (24ND^2 + 4N^2D)$ plus the patch projection gives ≈ **35**, **157** and **899**
 
-### 2.4 Vision encoder roofline
+### 2.4 Roofline estimate
 
 ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this note uses those. Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:
 
@@ -182,15 +182,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 + \underbrace{\frac{\text{elementwise bytes}}{B}}_{\text{elementwise}}
 $$
 
-At batch 1:
-
-| | A100 | RTX 4090 | Thor |
-|---|---|---|---|
-| SigLIP, 224 | 0.91 ms | 1.74 ms | 4.74 ms |
-| SigLIP, 384 | 2.70 ms | 5.18 ms | 7.92 ms |
-| DINOv2, 224 | 0.71 ms | 1.37 ms | 3.79 ms |
-
-On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3 measures how far below them each GPU actually runs.
+On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3.2 sets it next to the measured time.
 
 ??? note "Derivation: estimates"
     Model shapes:
@@ -237,7 +229,7 @@ The estimates from 2.4 assume every kernel runs at peak compute or peak bandwidt
 Every encoder runs well behind its estimate:
 
 <figure markdown="span">
-  ![Batch-1 latency for each encoder on the A100, RTX 4090 and Thor. For every model and GPU the estimate (hollow circle) is faster than the measurement (filled circle). Measured on A100, 4090 and Thor: SigLIP 224 3.4, 3.0 and 7.4 ms, SigLIP 384 7.2, 9.2 and 13.6 ms, DINOv2 2.9, 2.5 and 4.8 ms](../assets/vision-encoders/batch1-latency.svg){ width="100%" }
+  ![Batch-1 time per image for each encoder on the A100, RTX 4090 and Thor, as pairs of stacked bars split into matmul, attention and elementwise. In each pair the estimate from 2.4 sits above the measurement, and is shorter for every model and GPU. Estimate then measured on A100, 4090 and Thor: SigLIP 224 0.9 and 3.4, 1.7 and 3.0, 4.7 and 7.4 ms. SigLIP 384 2.7 and 7.2, 5.2 and 9.2, 7.9 and 13.6 ms. DINOv2 0.7 and 2.9, 1.4 and 2.5, 3.8 and 4.8 ms. Matmul and attention take longer than estimated everywhere](../assets/vision-encoders/batch1-latency.svg){ width="100%" }
 </figure>
 
 - **The estimate accounts for part of the measured time:** 54 to 57% on the 4090, 25 to 38% on the A100 and 58 to 79% on Thor.
@@ -255,6 +247,8 @@ Without CUDA graphs, launching about 350 kernels per pass from Python added up t
     - Thor vs 4090: $7.37 \div 3.05 \approx 2.4\times$, $13.62 \div 9.21 \approx 1.5\times$, $4.83 \div 2.55 \approx 1.9\times$
 
     Launch overhead = time without CUDA graphs − time with them, SigLIP 224 on the A100: $8.98 - 3.41 \approx 5.6$ ms.
+
+    The measured bars split the CUDA-graph time by each kernel type's share of GPU time in the batch-1 kernel profile, with LayerNorm counted as elementwise and the patch embedding as matmul, as in the estimate. SigLIP 224 on the A100: matmul $(57.4 + 1.2)\% \times 3.41 \approx 2.0$ ms, attention $14.0\% \times 3.41 \approx 0.5$ ms, elementwise $(18.5 + 8.9)\% \times 3.41 \approx 0.9$ ms.
 
 ### 3.3 Larger batches
 

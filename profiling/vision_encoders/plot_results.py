@@ -57,8 +57,8 @@ def run(sweep, model, mode, batch):
     return None
 
 
-def estimate_ms(sweep, model, batch):
-    """Estimate from section 2.4: roofline per kernel type, summed. Matmul + attention + elementwise."""
+def estimate_terms(sweep, model, batch):
+    """Estimate from section 2.4: roofline per kernel type. Returns (matmul, attention, elementwise) in ms."""
     p, bw = sweep["peaks"]["flops"], sweep["peaks"]["bandwidth"]
     cfg, sh = sweep["configs"][model], SHAPES[model]
     n, d, f, layers = sh["N"], sh["D"], sh["F"], sh["L"]
@@ -68,7 +68,11 @@ def estimate_ms(sweep, model, batch):
     t_mm = max(batch * (cfg["gflops_analytic"] * 1e9 - attn_flops) / p, cfg["weight_bytes"] / bw)
     t_attn = max(batch * attn_flops / p, batch * attn_bytes / bw)
     t_elem = batch * elem_bytes / bw
-    return 1e3 * (t_mm + t_attn + t_elem)
+    return 1e3 * t_mm, 1e3 * t_attn, 1e3 * t_elem
+
+
+def estimate_ms(sweep, model, batch):
+    return sum(estimate_terms(sweep, model, batch))
 
 
 def svg(w, h, body):
@@ -85,56 +89,51 @@ def line(x1, y1, x2, y2, color=GRID, width=1, dash=""):
     return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}" stroke-width="{width}"{d}/>'
 
 
-def marker(kind, x, y, color):
-    if kind == "predicted":
-        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="#ffffff" stroke="{color}" stroke-width="2"/>'
-    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{color}" stroke="#ffffff" stroke-width="2"/>'
+def measured_terms(g, model):
+    """Measured batch-1 CUDA-graph time, split by the kernel profile's shares into the estimate's three terms."""
+    ms = run(g["sweep"], model, "graph", 1)["median_ms"]
+    r = next(r for r in g["profile"]["configs"][model]["runs"] if r["batch"] == 1)
+    sh = r["share_by_category_pct"]
+    mm = sh.get("matmul", 0) + sh.get("conv", 0)          # patch embedding is an implicit GEMM
+    el = sh.get("elementwise", 0) + sh.get("norm", 0)     # the estimate counts LayerNorm as elementwise
+    return tuple(ms * v / 100 for v in (mm, sh.get("attention", 0), el))
 
 
 def fig_batch1(data):
-    """Dumbbell: estimate vs measured CUDA-graph latency at batch 1."""
-    gpus = list(data.values())
-    left, right, top, row_h, gap = 190, 40, 86, 26, 18
-    w = 900
+    """Clustered stacked bars: section 2.4 estimate above the measured time, per encoder and GPU, at batch 1."""
+    terms = KERNELS[:3]
+    left, right, top, bh, pair, gap, w = 230, 80, 70, 18, 4, 14, 900
+    pw = w - left - right
     longest = max(run(g["sweep"], k, "graph", 1)["median_ms"] for g in data.values() for k, _ in MODELS)
-    tick = 2 if longest <= 9 else 4
+    tick = 2
     xmax = int(-(-longest * 1.1 // tick) * tick)
-    plot_w = w - left - right
-    xs = lambda v: left + v / xmax * plot_w
-    n_rows = len(MODELS) * len(gpus)
-    h = top + n_rows * row_h + len(MODELS) * gap + 50
-    b = []
-    # legend
-    lx = left
-    for kind, lab in (("predicted", "Estimate"), ("graph", "Measured")):
-        b += [marker(kind, lx + 6, 24, MUTED), text(lx + 18, 28.5, lab, 13, MUTED)]
-        lx += 210
-    lx = left
-    for g in gpus:
-        b += [f'<rect x="{lx}" y="46" width="14" height="14" rx="3" fill="{g["color"]}"/>', text(lx + 20, 57.5, g["label"], 13, INK, 600)]
-        lx += 110
-    # grid
-    y0, y1 = top - 10, h - 40
+    xs = lambda v: left + v / xmax * pw
+    h = top + len(MODELS) * (len(data) * (2 * bh + pair + gap) + 24) + 40
+    b, lx = [], left
+    for _, lab, color in terms:
+        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
+        lx += 130
+    y0, y1 = top - 8, h - 40
     for v in range(0, xmax + 1, tick):
-        b += [line(xs(v), y0, xs(v), y1), text(xs(v), y1 + 18, f"{v}", 12, MUTED, anchor="middle")]
-    b.append(text(left + plot_w / 2, y1 + 36, "Batch-1 latency (ms)", 13, MUTED, anchor="middle"))
+        b += [line(xs(v), y0, xs(v), y1), text(xs(v), y1 + 18, str(v), 12, MUTED, anchor="middle")]
+    b.append(text(left + pw / 2, y1 + 36, "Encoder time per image at batch 1 (ms)", 13, MUTED, anchor="middle"))
     y = top
     for key, mlabel in MODELS:
         b.append(text(16, y + 4, mlabel, 13, INK, 700))
-        for g in gpus:
-            sw = g["sweep"]
-            gr = run(sw, key, "graph", 1)
-            if not gr:
-                continue
-            yc = y + row_h / 2 - 4
-            b.append(text(left - 14, yc + 4.5, g["label"], 13, MUTED, anchor="end"))
-            ref = estimate_ms(sw, key, 1)
-            lo, hi = min(ref, gr["median_ms"]), max(ref, gr["median_ms"])
-            b.append(line(xs(lo), yc, xs(hi), yc, g["color"], 2))
-            b += [marker("predicted", xs(ref), yc, g["color"]), marker("graph", xs(gr["median_ms"]), yc, g["color"])]
-            b.append(text(xs(hi) + 12, yc + 4.5, f'{gr["median_ms"]:.1f} ms', 12, INK))
-            y += row_h
-        y += gap
+        y += 14
+        for g in data.values():
+            b.append(text(left - 96, y + bh + pair / 2 + 4.5, g["label"], 13, INK, 600, "end"))
+            for lab, parts in (("Estimate", estimate_terms(g["sweep"], key, 1)), ("Measured", measured_terms(g, key))):
+                b.append(text(left - 12, y + bh / 2 + 4, lab, 12, MUTED, anchor="end"))
+                x = left
+                for (_, _, color), v in zip(terms, parts):
+                    seg = xs(v) - left
+                    b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1, 0.5):.1f}" height="{bh}" rx="2.5" fill="{color}"/>')
+                    x += seg
+                b.append(text(x + 8, y + bh / 2 + 4, f"{sum(parts):.1f} ms", 12, INK, 600))
+                y += bh + pair
+            y += gap - pair
+        y += 10
     return svg(w, h, b)
 
 
@@ -226,7 +225,8 @@ def fig_kernel_mix(data):
 def main():
     data = load()
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("batch1-latency.svg", fig_batch1), ("estimate-share-vs-batch.svg", fig_estimate_share), ("kernel-time-mix.svg", fig_kernel_mix)):
+    for name, fn in (("batch1-latency.svg", fig_batch1),
+                     ("estimate-share-vs-batch.svg", fig_estimate_share), ("kernel-time-mix.svg", fig_kernel_mix)):
         (OUT / name).write_text(fn(data))
         print("wrote", OUT / name)
 

@@ -30,7 +30,7 @@ $$
 
 The two bounds differ by at most a factor of 2, since $T_\text{math} + T_\text{mem} \le 2\max(T_\text{math}, T_\text{mem})$. The lower bound is the usual estimate. Whichever term is larger names the regime: **compute-bound** if $T_\text{math} > T_\text{mem}$, **memory-bound** if $T_\text{mem} > T_\text{math}$.
 
-### 1.2 Arithmetic intensity
+### 1.2 Intensity
 
 A kernel's **arithmetic intensity** is the work it does per byte it moves:
 
@@ -54,7 +54,7 @@ On a log-log plot of FLOPs/s against $I$, this is a rising line whose height is 
 
 ## 2. Ridge points
 
-### 2.1 Where the two limits meet
+### 2.1 The ridge point
 
 A kernel is compute-bound exactly when its intensity beats the hardware's:
 
@@ -87,7 +87,7 @@ Thor's ridge point is about 6× higher than the others: nearly the A100's FP16 c
   ![Log-log roofline for the A100, RTX 4090 and Thor: memory-bound slopes starting near 2, 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 312, 165 and 258 TFLOPS at ridge points 153, 164 and 945 FLOP/byte](../assets/roofline-batch-1/roofline-three-gpus.png){ width="760" }
 </figure>
 
-### 2.2 Example: linear layer
+### 2.2 A linear layer
 
 This example uses $N$ for the sequence length, $D$ for the model's hidden size and $F$ for the MLP's inner width. A linear layer multiplies activations $X$: fp16$[N, D]$ by weights $W$: fp16$[D, F]$, giving $Z$: fp16$[N, F]$. At 2 bytes per element:
 

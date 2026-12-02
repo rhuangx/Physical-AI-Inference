@@ -1,0 +1,189 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T05:39:01.954079+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "96",
+      "Model name": "AMD EPYC 7K62 48-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2600.0000"
+    },
+    "git": {
+      "commit": "82242d5e28326d4d38824fe7c0e730b9a666c1a2",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "11.00",
+    "power.limit": "450.00",
+    "temperature.gpu": "17"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 11.382783889770508,
+          "p95_ms": 11.385855674743652,
+          "min_ms": 11.376640319824219,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 14.66982364654541,
+          "p95_ms": 14.730239868164062,
+          "min_ms": 14.635135650634766,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 26.348543167114258,
+          "p95_ms": 26.54105567932129,
+          "min_ms": 26.27788734436035,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 27.208799362182617,
+          "p95_ms": 27.313152313232422,
+          "min_ms": 27.17081642150879,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 6.3447041511535645,
+          "p95_ms": 6.350848197937012,
+          "min_ms": 6.337535858154297,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 14.782464027404785,
+          "p95_ms": 14.861311912536621,
+          "min_ms": 14.76915168762207,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        }
+      ]
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 33.93119812011719,
+          "p95_ms": 33.93638229370117,
+          "min_ms": 33.909759521484375,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 35.0074577331543,
+          "p95_ms": 35.02284622192383,
+          "min_ms": 34.92972946166992,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 80.53759765625,
+          "p95_ms": 81.16429138183594,
+          "min_ms": 80.29481506347656,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 83.13958740234375,
+          "p95_ms": 83.40275573730469,
+          "min_ms": 82.28966522216797,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 16.0501766204834,
+          "p95_ms": 16.059328079223633,
+          "min_ms": 16.045055389404297,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 23.145471572875977,
+          "p95_ms": 23.205888748168945,
+          "min_ms": 23.0512638092041,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2670",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "315.86",
+    "power.limit": "450.00",
+    "temperature.gpu": "25"
+  }
+}

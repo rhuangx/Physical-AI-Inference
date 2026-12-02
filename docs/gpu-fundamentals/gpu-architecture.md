@@ -10,7 +10,7 @@ This series profiles the same models on three GPUs: a data-center **A100**, a de
 
 
 
-## 1. The three GPUs at a glance
+## 1. GPUs at a glance
 
 The three GPUs side by side:
 
@@ -37,7 +37,7 @@ The three span almost an order of magnitude in memory bandwidth but much less in
 
 ## 2. Inside a GPU
 
-### 2.1 Hierarchy: GPC → TPC → SM
+### 2.1 GPC, TPC and SM
 
 Every NVIDIA GPU is built from the same nested blocks:
 
@@ -60,7 +60,7 @@ SM count matters at batch size 1. A kernel with 40 thread blocks fills only 37% 
     - Thor: 20 × 128 × 2 × 1.575 GHz ≈ **8 TFLOPS**
     - SM fill: 40 ÷ 108 ≈ **37%**, 40 ÷ 128 ≈ **31%**
 
-### 2.2 Tensor Cores and peak FLOPs by precision
+### 2.2 Tensor Core peaks
 
 Each Tensor Core generation adds a lower floating-point precision: the A100 goes down to FP16/BF16, the 4090 adds FP8, and Thor adds FP4. All three also run INT8. Dense peaks (2:4 structured sparsity doubles each):
 
@@ -97,7 +97,7 @@ Two things to take away:
 
 ## 3. Memory
 
-### 3.1 Discrete vs unified memory
+### 3.1 Discrete vs unified
 
 The A100 and 4090 are **discrete** GPUs: they have their own memory, and input data must be copied from host RAM over PCIe Gen4 first. Thor is **unified**: CPU and GPU share one LPDDR5X pool, so there's no copy, but the CPU and GPU compete for the same 273 GB/s.
 
@@ -130,7 +130,7 @@ All SMs share one L2 cache in front of DRAM: **40 MB** on the A100, **72 MB** on
 
 
 
-## 4. Clocks and power settings
+## 4. Clocks and power
 
 The same GPU can run at different clocks, so every measurement records how the GPU was configured:
 

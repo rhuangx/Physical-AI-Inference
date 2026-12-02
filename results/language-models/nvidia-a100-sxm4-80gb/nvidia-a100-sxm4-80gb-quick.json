@@ -1,0 +1,189 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T05:37:06.481425+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7742 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2250.0000"
+    },
+    "git": {
+      "commit": "82242d5e28326d4d38824fe7c0e730b9a666c1a2",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "750",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "77.80",
+    "power.limit": "400.00",
+    "temperature.gpu": "39"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 12.216608047485352,
+          "p95_ms": 12.231743812561035,
+          "min_ms": 12.20860767364502,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 14.112319946289062,
+          "p95_ms": 14.25011157989502,
+          "min_ms": 14.038463592529297,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 22.11859130859375,
+          "p95_ms": 22.12169647216797,
+          "min_ms": 22.051424026489258,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 23.260223388671875,
+          "p95_ms": 23.544960021972656,
+          "min_ms": 23.252704620361328,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 5.207071781158447,
+          "p95_ms": 5.217152118682861,
+          "min_ms": 5.200928211212158,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 14.358464241027832,
+          "p95_ms": 14.564127922058105,
+          "min_ms": 14.342720031738281,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        }
+      ]
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 32.11123275756836,
+          "p95_ms": 32.12051010131836,
+          "min_ms": 32.10185623168945,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 34.26803207397461,
+          "p95_ms": 34.437889099121094,
+          "min_ms": 34.18851089477539,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 73.06348419189453,
+          "p95_ms": 73.1124496459961,
+          "min_ms": 73.03900909423828,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 75.23004913330078,
+          "p95_ms": 75.31497955322266,
+          "min_ms": 75.08668518066406,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 11.452672004699707,
+          "p95_ms": 11.459296226501465,
+          "min_ms": 11.44320011138916,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 22.94879913330078,
+          "p95_ms": 23.927839279174805,
+          "min_ms": 22.76140785217285,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "125.62",
+    "power.limit": "400.00",
+    "temperature.gpu": "48"
+  }
+}

@@ -36,7 +36,8 @@ except ImportError:
 
 CATEGORIES = [
     ("attention", ("flash", "fmha", "attention", "attn")),
-    ("conv", ("conv", "implicit_gemm", "implicit_convolve")),
+    # Not plain "conv": it would also match converting_copy, PyTorch's dtype-cast kernel.
+    ("conv", ("convolve", "implicit_gemm")),
     # nvjet_* are cuBLAS's matmul kernels on Blackwell (e.g. nvjet_sm110_tst_... on Thor).
     ("matmul", ("gemm", "xmma", "cutlass", "matmul", "cublas", "nvjet", "sm80_", "sm86_", "sm89_", "sm90_", "ampere_", "ada_")),
     ("norm", ("layer_norm", "layernorm", "norm")),

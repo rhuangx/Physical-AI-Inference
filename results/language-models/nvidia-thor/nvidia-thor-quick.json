@@ -1,0 +1,189 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T04:55:12.248414+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "82242d5e28326d4d38824fe7c0e730b9a666c1a2",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "3.96",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "33"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 24.93052864074707,
+          "p95_ms": 24.990144729614258,
+          "min_ms": 24.83193588256836,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 25.58780860900879,
+          "p95_ms": 25.907072067260742,
+          "min_ms": 25.519935607910156,
+          "iters": 5,
+          "flops": 1121373388800,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 59.02678298950195,
+          "p95_ms": 59.41513442993164,
+          "min_ms": 58.54447937011719,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 60.05817413330078,
+          "p95_ms": 60.684383392333984,
+          "min_ms": 59.63679885864258,
+          "iters": 5,
+          "flops": 3265265664000,
+          "weight_bytes": 3963617280
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 21.5196475982666,
+          "p95_ms": 21.611040115356445,
+          "min_ms": 21.244224548339844,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 22.36911964416504,
+          "p95_ms": 22.510047912597656,
+          "min_ms": 21.895679473876953,
+          "iters": 5,
+          "flops": 5053480960,
+          "bytes": 5017354240
+        }
+      ]
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 81.54137420654297,
+          "p95_ms": 81.72124481201172,
+          "min_ms": 81.28959655761719,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 82.76553344726562,
+          "p95_ms": 83.14220428466797,
+          "min_ms": 82.63782501220703,
+          "iters": 5,
+          "flops": 3667667189760,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "graph",
+          "n": 800,
+          "median_ms": 181.21151733398438,
+          "p95_ms": 181.73837280273438,
+          "min_ms": 180.66476440429688,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        },
+        {
+          "mode": "eager",
+          "n": 800,
+          "median_ms": 181.46681213378906,
+          "p95_ms": 181.61228942871094,
+          "min_ms": 177.9857635498047,
+          "iters": 5,
+          "flops": 10697152921600,
+          "weight_bytes": 12952010752
+        }
+      ],
+      "decode": [
+        {
+          "mode": "graph",
+          "n": 280,
+          "median_ms": 57.060768127441406,
+          "p95_ms": 57.358238220214844,
+          "min_ms": 56.490238189697266,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        },
+        {
+          "mode": "eager",
+          "n": 280,
+          "median_ms": 58.10073471069336,
+          "p95_ms": 59.41468811035156,
+          "min_ms": 57.50761413574219,
+          "iters": 5,
+          "flops": 13360955392,
+          "bytes": 13360955392
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "20.96",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "39"
+  }
+}

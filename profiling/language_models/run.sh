@@ -8,6 +8,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+pip install -q -r profiling/vision_encoders/requirements.txt   # bench.py reuses the vision bench, which imports timm
 GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 || true)
 [[ -z "$GPU" ]] && GPU=$(python -c "import torch; print(torch.cuda.get_device_name(0))")
 SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
