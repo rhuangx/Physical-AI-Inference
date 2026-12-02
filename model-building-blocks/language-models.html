@@ -649,17 +649,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#24-roofline-estimate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2.4 Roofline estimate
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -700,10 +689,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#33-prefill" class="md-nav__link">
+  <a href="#33-utilization-over-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.3 Prefill
+        3.3 Utilization over time
       
     </span>
   </a>
@@ -711,10 +700,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#34-decode" class="md-nav__link">
+  <a href="#34-prefill" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.4 Decode
+        3.4 Prefill
       
     </span>
   </a>
@@ -722,10 +711,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#35-where-the-time-goes" class="md-nav__link">
+  <a href="#35-decode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.5 Where the time goes
+        3.5 Decode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Where the time goes
       
     </span>
   </a>
@@ -734,17 +734,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-takeaways" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. Takeaways
-      
-    </span>
-  </a>
   
 </li>
       
@@ -772,6 +761,34 @@
     
   
     Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
   
 
     
@@ -946,17 +963,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#24-roofline-estimate" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2.4 Roofline estimate
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -997,10 +1003,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#33-prefill" class="md-nav__link">
+  <a href="#33-utilization-over-time" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.3 Prefill
+        3.3 Utilization over time
       
     </span>
   </a>
@@ -1008,10 +1014,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#34-decode" class="md-nav__link">
+  <a href="#34-prefill" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.4 Decode
+        3.4 Prefill
       
     </span>
   </a>
@@ -1019,10 +1025,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#35-where-the-time-goes" class="md-nav__link">
+  <a href="#35-decode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.5 Where the time goes
+        3.5 Decode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.6 Where the time goes
       
     </span>
   </a>
@@ -1031,17 +1048,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-takeaways" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4. Takeaways
-      
-    </span>
-  </a>
   
 </li>
       
@@ -1112,15 +1118,6 @@
 </tbody>
 </table>
 <p>Gemma's 256,000-word vocabulary puts 0.5B of its 2.5B parameters in the embedding table, which is a lookup, not a matmul.</p>
-<details class="note">
-<summary>Derivation: parameter counts</summary>
-<ul>
-<li>Gemma 2B, per layer: attention <span class="arithmatex">\(2048 \times (2048 + 256 + 256 + 2048) \approx 9.4\)</span>M (<span class="arithmatex">\(Q\)</span> and the output projection are <span class="arithmatex">\(8 \times 256 = 2048\)</span> wide, <span class="arithmatex">\(K\)</span> and <span class="arithmatex">\(V\)</span> have one head of 256), MLP <span class="arithmatex">\(3 \times 2048 \times 16384 \approx 100.7\)</span>M, total <span class="arithmatex">\(\approx 110.1\)</span>M</li>
-<li>Gemma 2B: <span class="arithmatex">\(18 \times 110.1\text{M} \approx 1{,}982\)</span>M in the blocks, plus the embedding table <span class="arithmatex">\(256{,}000 \times 2048 \approx 524\)</span>M, which the output head reuses, giving <span class="arithmatex">\(\approx 2.5\)</span>B</li>
-<li>Llama 2 7B, per layer: attention <span class="arithmatex">\(4 \times 4096^2 \approx 67.1\)</span>M, MLP <span class="arithmatex">\(3 \times 4096 \times 11008 \approx 135.3\)</span>M, total <span class="arithmatex">\(\approx 202.4\)</span>M</li>
-<li>Llama 2 7B: <span class="arithmatex">\(32 \times 202.4\text{M} \approx 6{,}476\)</span>M, plus the embedding table and a separate output head, <span class="arithmatex">\(2 \times 32{,}000 \times 4096 \approx 262\)</span>M, giving <span class="arithmatex">\(\approx 6.7\)</span>B</li>
-</ul>
-</details>
 <h3 id="12-tokens-in-a-vla">1.2 Tokens in a VLA</h3>
 <p>The language model's input is the image tokens followed by the prompt:</p>
 <div class="arithmatex">\[
@@ -1131,13 +1128,6 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
   <img alt="Left: a token sequence of image tokens (cameras × 256), prompt tokens and, when decoding, generated tokens. The image and prompt tokens form the prefix, processed in one pass. Right: an attention mask in which each prefix token sees every other prefix token, and each generated token sees only itself and the tokens before it" src="../assets/language-models/token-mask.svg" width="100%" />
 </figure>
 <p>Gemma in π0 lets the image and prompt tokens see each other both ways, and only generated tokens are causal. Llama 2 in OpenVLA is causal everywhere, including the prefix.</p>
-<details class="note">
-<summary>Derivation: tokens per VLA</summary>
-<ul>
-<li>π0: <span class="arithmatex">\(3 \times 256 = 768\)</span> image tokens, plus a prompt of up to about 48 tokens, so <span class="arithmatex">\(N \approx 800\)</span></li>
-<li>OpenVLA: <span class="arithmatex">\(1 \times 256 = 256\)</span> image tokens, plus a prompt of about 25 tokens, so <span class="arithmatex">\(N \approx 280\)</span></li>
-</ul>
-</details>
 <h3 id="13-prefill-and-decode">1.3 Prefill and decode</h3>
 <p>A language model runs in two phases:</p>
 <ul>
@@ -1175,15 +1165,7 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
 </tr>
 </tbody>
 </table>
-<p>Gemma shares one key and value head across all 8 query heads, so its cache is 28× smaller than Llama 2's.</p>
-<details class="note">
-<summary>Derivation: KV cache size</summary>
-<ul>
-<li>Gemma 2B: <span class="arithmatex">\(2 \times 18 \times 1 \times 256 \times 2 = 18{,}432\)</span> bytes <span class="arithmatex">\(\approx 18.4\)</span> KB per token, <span class="arithmatex">\(\times 800 \approx 14.7\)</span> MB</li>
-<li>Llama 2 7B: <span class="arithmatex">\(2 \times 32 \times 32 \times 128 \times 2 = 524{,}288\)</span> bytes <span class="arithmatex">\(\approx 524\)</span> KB per token, <span class="arithmatex">\(\times 800 \approx 419\)</span> MB</li>
-<li>Ratio: <span class="arithmatex">\(524{,}288 \div 18{,}432 \approx 28\times\)</span></li>
-</ul>
-</details>
+<p>Gemma shares one key and value head across all 8 query heads and has fewer layers, so even with wider heads its cache is 28× smaller than Llama 2's.</p>
 <h3 id="15-how-vlas-use-it">1.5 How VLAs use it</h3>
 <figure>
   <img alt="Image and prompt tokens branch into two pipelines, with the steps that run the language model highlighted. π0 and π0.5: prefill with Gemma 2B (highlighted) writes the prefix KV cache, an action expert reads it in each of 10 flow-matching steps, and outputs a 50-step action chunk. OpenVLA: prefill with Llama 2 7B gives token 1 and decode × 6 gives tokens 2 to 7 (both highlighted), and the 7 action tokens of 256 bins each become one 7-DoF action" src="../assets/language-models/vla-usage.svg" width="100%" />
@@ -1227,7 +1209,7 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
 <details class="note">
 <summary>Derivation: FLOPs</summary>
 <ul>
-<li><span class="arithmatex">\(P_\text{blocks}\)</span>: Gemma <span class="arithmatex">\(\approx 1.98\)</span>B, Llama 2 <span class="arithmatex">\(\approx 6.48\)</span>B (section 1.1). Llama 2's output head adds <span class="arithmatex">\(P_\text{head} = 4096 \times 32{,}000 \approx 131\)</span>M</li>
+<li><span class="arithmatex">\(P_\text{blocks}\)</span>: Gemma <span class="arithmatex">\(\approx 1.98\)</span>B, Llama 2 <span class="arithmatex">\(\approx 6.48\)</span>B (all parameters minus the embedding table and the output head). Llama 2's output head adds <span class="arithmatex">\(P_\text{head} = 4096 \times 32{,}000 \approx 131\)</span>M</li>
 <li>π0 prefill: <span class="arithmatex">\(2 \times 1.98\text{B} \times 800 \approx 3.17\)</span> T, plus attention <span class="arithmatex">\(4 \times 18 \times 800^2 \times 2048 \approx 94\)</span> G, giving <span class="arithmatex">\(\approx 3.27\)</span> TFLOPs</li>
 <li>OpenVLA prefill: <span class="arithmatex">\(2 \times 6.48\text{B} \times 280 \approx 3.63\)</span> T, plus attention <span class="arithmatex">\(4 \times 32 \times 280^2 \times 4096 \approx 41\)</span> G, giving <span class="arithmatex">\(\approx 3.67\)</span> TFLOPs</li>
 <li>OpenVLA decode: <span class="arithmatex">\(2 \times (6.48 + 0.13)\text{B} \approx 13.2\)</span> G. Attention over about 280 cached tokens adds 0.15 G</li>
@@ -1287,120 +1269,54 @@ I_\text{decode} \approx 1
 <p>Each decode step also reads the whole KV cache. At VLA prompt lengths that is small next to the weights:</p>
 <ul>
 <li><strong>OpenVLA:</strong> 147 MB of cache at 280 tokens, about 1% of the 13.2 GB of weights.</li>
-<li><strong>π0:</strong> 14.7 MB at 800 tokens, below 0.4% of Gemma's weights.</li>
+<li><strong>π0:</strong> it never decodes, and its 14.7 MB cache at 800 tokens is below 0.4% of Gemma's weights anyway.</li>
 </ul>
-<p>The cache would only match the weights at about 25,000 tokens for Llama 2 and 270,000 for Gemma, far beyond what a VLA reads.</p>
-<details class="note">
-<summary>Derivation: cache vs weights</summary>
-<ul>
-<li>OpenVLA: <span class="arithmatex">\(280 \times 524\)</span> KB <span class="arithmatex">\(\approx 147\)</span> MB, <span class="arithmatex">\(147\text{ MB} \div 13.2\text{ GB} \approx 1.1\%\)</span></li>
-<li>π0: <span class="arithmatex">\(800 \times 18.4\)</span> KB <span class="arithmatex">\(\approx 14.7\)</span> MB, <span class="arithmatex">\(14.7\text{ MB} \div 3.96\text{ GB} \approx 0.4\%\)</span></li>
-<li>Break-even: Llama 2 <span class="arithmatex">\(13.2\text{ GB} \div 524\text{ KB} \approx 25{,}000\)</span> tokens. Gemma, if it decoded with its output head, <span class="arithmatex">\(5.0\text{ GB} \div 18.4\text{ KB} \approx 270{,}000\)</span> tokens</li>
-</ul>
-</details>
-<h3 id="24-roofline-estimate">2.4 Roofline estimate</h3>
-<p>The same per-kernel estimate as the Vision Encoders note: matmuls, attention (including the KV cache in decode) and elementwise work, each limited by compute or bandwidth, added up. The gated feed forward adds 3 more <span class="arithmatex">\([N, F]\)</span> tensors to the elementwise traffic, for about 18 of <span class="arithmatex">\([N, D]\)</span> and 5 of <span class="arithmatex">\([N, F]\)</span> per block.</p>
-<p>On the A100, 4090 and Thor this gives π0's language model 12, 23 and 28 ms per action, and OpenVLA's 52, 104 and 352 ms. Section 3.2 sets these next to the measured time.</p>
-<ul>
-<li><strong>Decode dominates OpenVLA.</strong> Its 6 decode steps take 3 to 5× as long as its prefill, because each one reads all 13.2 GB of weights to make a single token.</li>
-<li><strong>π0 avoids decode entirely,</strong> so its language model costs only a compute-bound prefill on the A100 and 4090.</li>
-<li><strong>Thor pays most for reading weights.</strong> At 273 GB/s, each OpenVLA decode step takes about 49 ms, which caps OpenVLA's language model near 3 actions per second.</li>
-</ul>
-<details class="note">
-<summary>Derivation: roofline estimate</summary>
-<p>Elementwise bytes: <span class="arithmatex">\(L \times 2 \times (18ND + 5NF)\)</span>. π0 prefill <span class="arithmatex">\(\approx 3.42\)</span> GB, OpenVLA prefill <span class="arithmatex">\(\approx 2.31\)</span> GB, OpenVLA decode <span class="arithmatex">\(\approx 8\)</span> MB per token. Attention bytes: <span class="arithmatex">\(Q\)</span>, <span class="arithmatex">\(K\)</span>, <span class="arithmatex">\(V\)</span> and the output in prefill (π0 133 MB, OpenVLA 294 MB), the KV cache in decode (about 147 MB).</p>
-<p>Each term in ms (A100 / 4090 / Thor):</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Matmul</th>
-<th>Attention</th>
-<th>Elementwise</th>
-<th>Total</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>π0 prefill</td>
-<td>10.2 / 19.2 / 14.5</td>
-<td>0.3 / 0.6 / 0.5</td>
-<td>1.7 / 3.4 / 12.5</td>
-<td><strong>12.1 / 23.2 / 27.5</strong></td>
-</tr>
-<tr>
-<td>OpenVLA prefill</td>
-<td>11.6 / 22.0 / 48.4</td>
-<td>0.1 / 0.3 / 1.1</td>
-<td>1.1 / 2.3 / 8.5</td>
-<td><strong>12.9 / 24.5 / 57.9</strong></td>
-</tr>
-<tr>
-<td>OpenVLA decode, per token</td>
-<td>6.5 / 13.1 / 48.4</td>
-<td>0.1 / 0.1 / 0.5</td>
-<td>0.0 / 0.0 / 0.0</td>
-<td><strong>6.6 / 13.3 / 49.0</strong></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>OpenVLA total: prefill + 6 × decode = 52.2 / 104.1 / 351.8 ms</li>
-<li>Decode ÷ prefill: <span class="arithmatex">\(39.3 \div 12.9 \approx 3.0\times\)</span>, <span class="arithmatex">\(79.6 \div 24.5 \approx 3.2\times\)</span>, <span class="arithmatex">\(293.9 \div 57.9 \approx 5.1\times\)</span></li>
-<li>Thor: <span class="arithmatex">\(1{,}000 \div 352 \approx 2.8\)</span> actions per second</li>
-</ul>
-</details>
+<p>The cache would only match the weights at about 25,000 tokens for Llama 2 and over 200,000 for Gemma, far beyond what a VLA reads.</p>
 <h2 id="3-profiling">3. Profiling</h2>
-<p>Section 2 predicted how long each language model should take. This section measures both on the A100, RTX 4090 and Thor.</p>
+<p>This section measures both language models on the A100, RTX 4090 and Thor.</p>
 <h3 id="31-setup">3.1 Setup</h3>
 <ul>
 <li><strong>Models:</strong> Gemma 2B and Llama 2 7B rebuilt from their shapes in plain PyTorch, in BF16 with random weights. The values of the weights do not change the timing.</li>
 <li><strong>Prefill:</strong> prompt lengths from 64 to 2048 tokens, including each VLA's own 800 and 280.</li>
 <li><strong>Decode:</strong> one token, with 64 to 2048 tokens already in the KV cache.</li>
-<li><strong>Timing:</strong> batch 1, 20 warmup passes, then the median of 100, with CUDA graphs as in the Vision Encoders note.</li>
+<li><strong>Timing:</strong> batch 1, 20 warmup passes, then the median of 100, with CUDA graphs, which capture each pass once and replay it with a single launch.</li>
 </ul>
-<p>Without CUDA graphs, a Gemma decode step took 14.9 ms instead of 5.2 ms on the A100, almost all of it spent launching kernels.</p>
-<details class="note">
-<summary>Derivation: launch overhead</summary>
-<p>Gemma decode with 280 cached tokens on the A100: <span class="arithmatex">\(14.91 - 5.20 \approx 9.7\)</span> ms of the eager step is launch overhead.</p>
-</details>
+<p>Without CUDA graphs, a Gemma decode step took 14.9 ms instead of 5.2 ms on the A100, almost all of the difference spent launching kernels.</p>
 <h3 id="32-per-action">3.2 Per action</h3>
 <figure>
-  <img alt="Language model time per action at batch 1 on the A100, RTX 4090 and Thor, as pairs of stacked bars split into prefill and decode, with the section 2.4 estimate above the measurement. π0 with Gemma 2B, prefill only, estimate then measured: 12 and 22 ms, 23 and 27 ms, 28 and 59 ms. OpenVLA with Llama 2 7B, prefill plus 6 decode steps: 52 and 101 ms, 104 and 131 ms, 352 and 425 ms, with decode the larger part on every GPU" src="../assets/language-models/per-action.svg" width="100%" />
+  <img alt="Measured language model time per action at batch 1, as stacked bars split into prefill and decode. π0 with Gemma 2B, prefill only: 22 ms on A100, 27 ms on RTX 4090, 59 ms on Thor. OpenVLA with Llama 2 7B, prefill plus 6 decode steps: 101 ms on A100, 131 ms on RTX 4090, 425 ms on Thor, with decode the larger part on every GPU" src="../assets/language-models/per-action.svg" width="396" />
 </figure>
 <ul>
 <li><strong>π0's language model takes 22 to 27 ms</strong> on the A100 and 4090, and 59 ms on Thor.</li>
 <li><strong>OpenVLA's takes 101 to 131 ms, and 425 ms on Thor.</strong> Decode is 68 to 81% of it. On Thor that caps OpenVLA at about 2.4 actions per second.</li>
-<li><strong>The estimate explains 79 to 87% of the time on the 4090</strong> and 83% of OpenVLA on Thor, but only about half on the A100 and for π0 on Thor.</li>
 </ul>
-<details class="note">
-<summary>Derivation: time per action</summary>
+<h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
+<p>Each figure is one pass with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. White gaps are idle time.</p>
+<figure>
+  <img alt="One π0 prefill of 800 tokens per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Long matmul bars fill most of each pass, with short elementwise kernels between them. A100: 22.5 ms, 59% on average. RTX 4090: 25.9 ms, 87%. Thor: 61.0 ms, 63%" src="../assets/language-models/timeline-prefill.svg" width="100%" />
+</figure>
 <ul>
-<li>π0, Gemma prefill at <span class="arithmatex">\(N = 800\)</span>: 22.38, 26.74 and 58.76 ms on A100, 4090 and Thor. Estimate ÷ measured: <span class="arithmatex">\(12.1 \div 22.38 \approx 54\%\)</span>, <span class="arithmatex">\(23.2 \div 26.74 \approx 87\%\)</span>, <span class="arithmatex">\(27.5 \div 58.76 \approx 47\%\)</span></li>
-<li>OpenVLA, Llama prefill at <span class="arithmatex">\(N = 280\)</span> plus 6 decode steps: A100 <span class="arithmatex">\(32.39 + 6 \times 11.45 \approx 101.1\)</span> ms, 4090 <span class="arithmatex">\(34.79 + 6 \times 16.08 \approx 131.3\)</span> ms, Thor <span class="arithmatex">\(81.06 + 6 \times 57.25 \approx 424.6\)</span> ms. Estimate ÷ measured: <span class="arithmatex">\(52.2 \div 101.1 \approx 52\%\)</span>, <span class="arithmatex">\(104.1 \div 131.3 \approx 79\%\)</span>, <span class="arithmatex">\(351.8 \div 424.6 \approx 83\%\)</span></li>
-<li>Decode share: <span class="arithmatex">\(68.7 \div 101.1 \approx 68\%\)</span>, <span class="arithmatex">\(96.5 \div 131.3 \approx 73\%\)</span>, <span class="arithmatex">\(343.5 \div 424.6 \approx 81\%\)</span></li>
-<li>Thor: <span class="arithmatex">\(1{,}000 \div 424.6 \approx 2.4\)</span> actions per second</li>
-<li>The measured prefill leaves out OpenVLA's output head, which reads 0.26 GB, about 1 ms on Thor and less elsewhere</li>
+<li><strong>π0's prefill is a train of long matmuls.</strong> They average 130 µs on the A100 and 4090 and 320 µs on Thor, so the GPU stays near one limit for most of the pass: 87% on average on the 4090, 59% on the A100 and 63% on Thor.</li>
+<li><strong>The A100's matmuls reach 61% of peak FLOPS,</strong> against 89% on the 4090.</li>
 </ul>
-</details>
-<h3 id="33-prefill">3.3 Prefill</h3>
+<figure>
+  <img alt="One OpenVLA decode step with 280 cached tokens per GPU, drawn the same way. Tall matmul bars alternate with runs of tiny elementwise kernels near 0%. A100: 11.7 ms, matmuls at about 70 to 80%, 56% on average. RTX 4090: 16.1 ms, matmuls near 90%, 82%. Thor: 58.3 ms, 84%" src="../assets/language-models/timeline-decode.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>A decode step alternates.</strong> A matmul streams a weight matrix at 75 to 91% of peak bandwidth, then a run of tiny elementwise kernels does almost nothing. The low stretches between the tall bars are those runs.</li>
+<li><strong>The 4090 and Thor average 82 and 84%,</strong> and the A100 56%.</li>
+<li><strong>Neither pass leaves the GPU idle.</strong> Gaps between kernels take under 1% of the time on every GPU.</li>
+</ul>
+<h3 id="34-prefill">3.4 Prefill</h3>
 <figure>
   <img alt="Achieved prefill TFLOPS against prompt length from 64 to 2048, one panel per model. Throughput rises with prompt length and levels off. At 2048 tokens: A100 173 and 181 TFLOPS, RTX 4090 137 and 143, Thor 68 and 64 for Gemma 2B and Llama 2 7B. The A100 and 4090 drop or stall at 280 and 800 tokens" src="../assets/language-models/prefill-tflops.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>Throughput rises with prompt length and levels off.</strong> At 2048 tokens the 4090 reaches 83 to 87% of its peak, the A100 55 to 58% and Thor about 25%.</li>
 <li><strong>The VLA prompt lengths are slow spots.</strong> On the A100 and 4090, throughput drops or stalls at 280 and 800 tokens but climbs at 256, 512 and 1024. Matmul kernels work on tiles of rows, so 280 rows likely need 3 tiles of 128 where 256 fill exactly 2. Llama on the A100 takes 34% longer at 280 tokens than at 256, for 9% more tokens.</li>
-<li><strong>Thor's prefill is not memory-bound in practice.</strong> Section 2.2 put it below Thor's ridge point, but Gemma's matmuls take 39.5 ms, 2.7× as long as reading the weights. They run at about 80 TFLOPS, 59% of what a large matmul reaches on Thor.</li>
+<li><strong>Thor's prefill is not memory-bound in practice.</strong> Section 2.2 put it below Thor's ridge point, but Gemma's matmuls take 39.5 ms, 2.7× as long as reading the weights. They run at about 80 TFLOPS, 59% of the 136 TFLOPS a large matmul reaches on Thor.</li>
 </ul>
-<details class="note">
-<summary>Derivation: prefill</summary>
-<ul>
-<li>Share of peak at 2048 tokens (Gemma, Llama): 4090 <span class="arithmatex">\(137 \div 165 \approx 83\%\)</span>, <span class="arithmatex">\(143 \div 165 \approx 87\%\)</span>, A100 <span class="arithmatex">\(173 \div 312 \approx 55\%\)</span>, <span class="arithmatex">\(181 \div 312 \approx 58\%\)</span>, Thor <span class="arithmatex">\(68 \div 258 \approx 26\%\)</span>, <span class="arithmatex">\(64 \div 258 \approx 25\%\)</span></li>
-<li>Llama on the A100: <span class="arithmatex">\(32.39 \div 24.24 \approx 1.34\)</span>, <span class="arithmatex">\(280 \div 256 \approx 1.09\)</span></li>
-<li>Thor, Gemma at 800 tokens: weights <span class="arithmatex">\(3.96\text{ GB} \div 273\text{ GB/s} \approx 14.5\)</span> ms, matmul time from the kernel profile 39.5 ms, <span class="arithmatex">\(39.5 \div 14.5 \approx 2.7\times\)</span>. <span class="arithmatex">\(3.17\text{ TFLOPs} \div 39.5\text{ ms} \approx 80\)</span> TFLOPS, <span class="arithmatex">\(80 \div 136 \approx 59\%\)</span> of the large-matmul peak in the Vision Encoders note</li>
-</ul>
-</details>
-<h3 id="34-decode">3.4 Decode</h3>
+<h3 id="35-decode">3.5 Decode</h3>
 <figure>
   <img alt="Decode bandwidth as a share of peak against the number of tokens in the KV cache, from 64 to 2048, one panel per model. Every line is flat. Thor 84 to 86%, RTX 4090 78 to 83%, A100 46 to 58%" src="../assets/language-models/decode-bandwidth.svg" width="100%" />
 </figure>
@@ -1408,38 +1324,14 @@ I_\text{decode} \approx 1
 <li><strong>The KV cache barely matters.</strong> From 64 to 2048 cached tokens a decode step gets at most 7% slower, as section 2.3 predicted.</li>
 <li><strong>The 4090 and Thor read the weights at 78 to 86% of peak bandwidth.</strong> The A100 reaches only 46 to 58%, so Gemma decodes just 1.2× faster on it than on the 4090, despite twice the bandwidth.</li>
 </ul>
-<details class="note">
-<summary>Derivation: decode</summary>
-<ul>
-<li>Bandwidth = (weights + KV cache) ÷ time. Llama at 280 cached tokens on the A100: <span class="arithmatex">\((13.2 + 0.15)\text{ GB} \div 11.45\text{ ms} \approx 1{,}167\)</span> GB/s <span class="arithmatex">\(\approx 57\%\)</span> of 2,039</li>
-<li>64 to 2048 cached tokens, Llama: A100 <span class="arithmatex">\(12.10 \div 11.40 \approx 1.06\)</span>, 4090 <span class="arithmatex">\(17.12 \div 15.95 \approx 1.07\)</span>, Thor <span class="arithmatex">\(60.63 \div 56.83 \approx 1.07\)</span>. Gemma changes by 3% or less</li>
-<li>Gemma at 280 cached tokens: <span class="arithmatex">\(6.34 \div 5.20 \approx 1.2\times\)</span></li>
-</ul>
-</details>
-<h3 id="35-where-the-time-goes">3.5 Where the time goes</h3>
+<h3 id="36-where-the-time-goes">3.6 Where the time goes</h3>
 <figure>
   <img alt="Share of GPU time by kernel type for the three VLA passes. π0 prefill: A100 matmul 74%, elementwise 21%, RTX 4090 84% and 12%, Thor 65% and 31%. OpenVLA prefill: A100 75% and 22%, 4090 86% and 12%, Thor 74% and 24%. OpenVLA decode per token: A100 70% and 26%, 4090 88% and 9%, Thor 94% and 5%. Attention is 1 to 5% everywhere" src="../assets/language-models/lm-kernel-mix.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>A decode step launches 800 to 1,600 kernels.</strong> Most are elementwise kernels that move almost no data, which the estimate counts as free. They still take 3.2 ms per Llama token on the A100 and 1.5 ms on the 4090.</li>
+<li><strong>A decode step launches 800 to 1,600 kernels.</strong> Most are elementwise kernels that move almost no data, yet they take 2.6 ms per Llama token on the A100 and 1.3 ms on the 4090.</li>
 <li><strong>The A100's matmuls are slower too.</strong> In Llama's decode they read the weights at 75% of peak bandwidth, against 91% on the 4090 and 88% on Thor.</li>
-<li><strong>Thor spends a quarter to a third of prefill on elementwise work,</strong> as it did in its vision encoders.</li>
-</ul>
-<details class="note">
-<summary>Derivation: decode kernels</summary>
-<ul>
-<li>Kernels per decode step: 787 to 877 for Gemma, 1,387 to 1,580 for Llama</li>
-<li>Llama decode matmul time from the kernel profile, against 13.2 GB of weights: A100 <span class="arithmatex">\(13.2 \div 8.62\text{ ms} \approx 1.53\)</span> TB/s <span class="arithmatex">\(\approx 75\%\)</span>, 4090 <span class="arithmatex">\(13.2 \div 14.43 \approx 915\)</span> GB/s <span class="arithmatex">\(\approx 91\%\)</span>, Thor <span class="arithmatex">\(13.2 \div 54.82 \approx 241\)</span> GB/s <span class="arithmatex">\(\approx 88\%\)</span></li>
-</ul>
-</details>
-<h2 id="4-takeaways">4. Takeaways</h2>
-<ul>
-<li><strong>π0's language model takes 22 to 27 ms</strong> on the A100 and RTX 4090, and 59 ms on Thor.</li>
-<li><strong>OpenVLA's takes 101 to 425 ms, mostly in decode.</strong> Each of its 6 decode steps reads all 13.2 GB of weights, which caps Thor at about 2.4 actions per second.</li>
-<li><strong>The KV cache does not matter at VLA prompt lengths.</strong> Decode time is set by the weights, not the context.</li>
-<li><strong>Prompt length matters in steps.</strong> On the A100 and 4090, 280 and 800 tokens run slower per token than the lengths around them.</li>
-<li><strong>Use CUDA graphs.</strong> Without them a Gemma decode step on the A100 took 14.9 ms instead of 5.2 ms.</li>
-<li><strong>The A100 reaches only about half its peak at batch 1,</strong> losing time to slower matmuls and hundreds of tiny elementwise kernels per token. Fusing those kernels is the same fix as for the vision encoders, and the topic of the next post.</li>
+<li><strong>Thor spends a quarter to a third of prefill on elementwise work,</strong> as it did on the vision encoders.</li>
 </ul>
 
 
@@ -1500,6 +1392,8 @@ I_\text{decode} \approx 1
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../javascripts/katex.js"></script>
+      
+        <script src="../javascripts/new-tab.js"></script>
       
         <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
       
