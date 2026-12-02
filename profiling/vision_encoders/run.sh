@@ -6,6 +6,7 @@
 #   bash profiling/vision_encoders/run.sh            # quick smoke test, then full sweep
 #   bash profiling/vision_encoders/run.sh --no-quick # full sweep only
 #   bash profiling/vision_encoders/run.sh profile    # kernel-level profile only
+#   bash profiling/vision_encoders/run.sh timeline   # kernel-by-kernel timeline only
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -14,6 +15,7 @@ GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 ||
 SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 OUT=results/vision-encoders/$SLUG
 [[ "${1:-}" == "profile" ]] && OUT=$OUT/profile   # keep the sweep's env files intact
+[[ "${1:-}" == "timeline" ]] && OUT=$OUT/timeline
 mkdir -p "$OUT"
 
 echo "== $GPU -> $OUT"
@@ -41,6 +43,12 @@ fi
 
 pip install -q -r profiling/vision_encoders/requirements.txt
 pip freeze > "$OUT/pip-freeze.txt"
+
+if [[ "${1:-}" == "timeline" ]]; then
+  python profiling/vision_encoders/timeline.py --out "$OUT" 2>&1 | tee "$OUT/timeline.log"
+  echo "== done: $OUT"
+  exit 0
+fi
 
 if [[ "${1:-}" == "profile" ]]; then
   python profiling/vision_encoders/kernel_profile.py --out "$OUT" 2>&1 | tee "$OUT/profile.log"

@@ -8,12 +8,15 @@ Measures, with CUDA-graph replay (and eager for reference):
   - prefill latency vs prompt length N (blocks only, no output head)
   - decode latency per token vs context length n (blocks, output head, KV cache read)
 Optionally (--profile) records torch.profiler traces of one prefill and one decode step and
-summarizes them with ../vision_encoders/kernel_profile.py.
+summarizes them with ../vision_encoders/kernel_profile.py. --timeline records a kernel-by-kernel
+timeline of π0's prefill (Gemma, 800 tokens) and one OpenVLA decode step (Llama, 280 cached tokens)
+with ../vision_encoders/timeline.py.
 
 Usage (from the repo root):
     python profiling/language_models/bench.py --quick
     python profiling/language_models/bench.py
     python profiling/language_models/bench.py --profile
+    python profiling/language_models/bench.py --timeline
 """
 
 import argparse
@@ -162,6 +165,7 @@ def main():
     ap.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
     ap.add_argument("--quick", action="store_true", help="smoke test: few sizes, 3 warmup and 5 timed runs")
     ap.add_argument("--profile", action="store_true", help="kernel profile of one prefill and one decode step instead")
+    ap.add_argument("--timeline", action="store_true", help="kernel timeline of π0 prefill and one OpenVLA decode step instead")
     ap.add_argument("--modes", nargs="+", default=["graph", "eager"], choices=["graph", "eager"])
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--iters", type=int, default=100)
@@ -194,7 +198,18 @@ def main():
         print(f"\n{c['label']}: {params / 1e9:.2f}B params")
         res = {"label": c["label"], "params": params, "prefill": [], "decode": []}
 
-        if args.profile:
+        if args.timeline:
+            tl = importlib.import_module("timeline")
+            kind, n = ("prefill", 800) if key == "gemma2b" else ("decode", 280)
+            with torch.inference_mode():
+                if kind == "prefill":
+                    ids = torch.randint(0, c["vocab"], (1, n), device=dev)
+                    fn = lambda: model.run(ids, 0, not c["prefix_bidirectional"], False)
+                else:
+                    ids = torch.randint(0, c["vocab"], (1, 1), device=dev)
+                    fn = lambda: model.run(ids, n, True, True)
+            res["timeline"] = tl.capture(fn, runner(fn, "graph"), f"{key}-{kind}-{n}", out, gpu, peaks)
+        elif args.profile:
             kp = importlib.import_module("kernel_profile")
             from torch.profiler import ProfilerActivity, profile, record_function
             cases = [("prefill", 800 if key == "gemma2b" else 280), ("decode", 280)]
@@ -246,7 +261,7 @@ def main():
         torch.cuda.empty_cache()
 
     record["nvidia_smi_after"] = ve.nvidia_smi()
-    name = "profile-summary" if args.profile else f"{slug}{'-quick' if args.quick else ''}"
+    name = "timeline-summary" if args.timeline else "profile-summary" if args.profile else f"{slug}{'-quick' if args.quick else ''}"
     (out / f"{name}.json").write_text(json.dumps(record, indent=2))
     print(f"\nSaved {out / (name + '.json')}")
 

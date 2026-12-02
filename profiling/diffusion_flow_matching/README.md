@@ -17,6 +17,7 @@ cd Physical-AI-Inference
 git checkout <commit>                                    # the commit recorded in run-info.txt
 bash profiling/diffusion_flow_matching/run.sh            # quick smoke test, then full sweep
 bash profiling/diffusion_flow_matching/run.sh profile    # kernel profile of one 10-step sample
+bash profiling/diffusion_flow_matching/run.sh timeline   # kernel-by-kernel timeline of one denoising step
 ```
 
 ## Output
@@ -32,3 +33,4 @@ bash profiling/diffusion_flow_matching/run.sh profile    # kernel profile of one
 | `lscpu.txt`, `nvidia-smi.txt`, `pip-freeze.txt` | Host CPU, full GPU state, exact package versions |
 | `profile/` | Same env files, plus `profile-summary.json` and `profile.log`: GPU busy time, time by kernel type and the slowest kernels for 10 steps at 50 actions |
 | `profile/trace-*.json` | Raw Chrome traces, not committed |
+| `timeline/` | `timeline-expert-1step-50actions.json`: every kernel of one CUDA-graph step with its start, duration, type, FLOPs and bytes (see `../vision_encoders/timeline.py`), plus `timeline-summary.json` and `timeline.log` |

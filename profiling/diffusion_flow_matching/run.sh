@@ -5,6 +5,7 @@
 # Usage (from the repo root):
 #   bash profiling/diffusion_flow_matching/run.sh            # quick smoke test, then full sweep
 #   bash profiling/diffusion_flow_matching/run.sh profile    # kernel-level profile only
+#   bash profiling/diffusion_flow_matching/run.sh timeline   # kernel-by-kernel timeline only
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -14,6 +15,7 @@ GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 ||
 SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 OUT=results/diffusion-flow-matching/$SLUG
 [[ "${1:-}" == "profile" ]] && OUT=$OUT/profile
+[[ "${1:-}" == "timeline" ]] && OUT=$OUT/timeline
 mkdir -p "$OUT"
 
 echo "== $GPU -> $OUT"
@@ -33,7 +35,9 @@ if [[ -f /etc/nv_tegra_release ]]; then
   } > "$OUT/jetson.txt"
 fi
 
-if [[ "${1:-}" == "profile" ]]; then
+if [[ "${1:-}" == "timeline" ]]; then
+  python -u profiling/diffusion_flow_matching/bench.py --timeline --out "$OUT" 2>&1 | tee "$OUT/timeline.log"
+elif [[ "${1:-}" == "profile" ]]; then
   python -u profiling/diffusion_flow_matching/bench.py --profile --out "$OUT" 2>&1 | tee "$OUT/profile.log"
 else
   python -u profiling/diffusion_flow_matching/bench.py --quick --out "$OUT" 2>&1 | tee "$OUT/quick.log"

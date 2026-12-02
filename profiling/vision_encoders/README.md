@@ -35,6 +35,7 @@ cd Physical-AI-Inference
 git checkout <commit>                      # the commit recorded in run-info.txt
 bash profiling/vision_encoders/run.sh      # quick smoke test, then full sweep
 bash profiling/vision_encoders/run.sh profile   # kernel-level profile (kernel_profile.py)
+bash profiling/vision_encoders/run.sh timeline  # kernel-by-kernel timeline of SigLIP 224 at batch 1 (timeline.py)
 python profiling/vision_encoders/peak_check.py  # attainable BF16 TFLOPS and GB/s
 ```
 
@@ -52,3 +53,4 @@ python profiling/vision_encoders/peak_check.py  # attainable BF16 TFLOPS and GB/
 | `profile/` | Same env files as above, plus `profile-summary.json` and `profile.log`. Per pass: GPU busy vs wall time, time by kernel type, matmul blocks vs SM count, slowest kernels |
 | `peak-check.json` | Attainable BF16 matmul TFLOPS and copy/add GB/s, with SM count and clocks |
 | `profile/trace-<config>-b<batch>.json` | Raw Chrome traces (open in Perfetto or chrome://tracing) |
+| `timeline/` | `timeline-siglip224-b1.json`: every kernel of one CUDA-graph pass with its start, duration, type, FLOPs and bytes, plus `timeline-summary.json` and `timeline.log` |

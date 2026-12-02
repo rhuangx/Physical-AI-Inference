@@ -11,12 +11,14 @@ takes an Euler step. All K steps are timed together, with CUDA-graph replay (and
   - steps K = 1..10 at a 50-action chunk
   - chunk length H = 10..200 at 10 steps
 Optionally (--profile) records a torch.profiler trace of one 10-step sample and summarizes it with
-../vision_encoders/kernel_profile.py.
+../vision_encoders/kernel_profile.py. --timeline records a kernel-by-kernel timeline of one
+denoising step (50 actions) with ../vision_encoders/timeline.py.
 
 Usage (from the repo root):
     python profiling/diffusion_flow_matching/bench.py --quick
     python profiling/diffusion_flow_matching/bench.py
     python profiling/diffusion_flow_matching/bench.py --profile
+    python profiling/diffusion_flow_matching/bench.py --timeline
 """
 
 import argparse
@@ -121,6 +123,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quick", action="store_true", help="smoke test: 1 and 10 steps at 50 actions, 3 warmup and 5 timed runs")
     ap.add_argument("--profile", action="store_true", help="kernel profile of one 10-step, 50-action sample instead")
+    ap.add_argument("--timeline", action="store_true", help="kernel timeline of one 50-action denoising step instead")
     ap.add_argument("--modes", nargs="+", default=["graph", "eager"], choices=["graph", "eager"])
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--iters", type=int, default=100)
@@ -149,7 +152,11 @@ def main():
     record["expert"] = {"label": EXPERT["label"], "params": params, "runs": []}
     print(f"{EXPERT['label']}: {params / 1e6:.1f}M params, {PREFIX}-token prefix")
 
-    if args.profile:
+    if args.timeline:
+        tl = importlib.import_module("timeline")
+        fn = expert.sampler(1, 50)
+        record["timeline"] = tl.capture(fn, lm.runner(fn, "graph"), "expert-1step-50actions", out, gpu, peaks)
+    elif args.profile:
         kp = importlib.import_module("kernel_profile")
         from torch.profiler import ProfilerActivity, profile, record_function
         steps, chunk = 10, 50
@@ -185,7 +192,7 @@ def main():
                       f"{by / t['median_ms'] / 1e6:7.1f} GB/s" + (f" ({bw:.0f}% of peak)" if bw else ""))
 
     record["nvidia_smi_after"] = ve.nvidia_smi()
-    name = "profile-summary" if args.profile else f"{slug}{'-quick' if args.quick else ''}"
+    name = "timeline-summary" if args.timeline else "profile-summary" if args.profile else f"{slug}{'-quick' if args.quick else ''}"
     (out / f"{name}.json").write_text(json.dumps(record, indent=2))
     print(f"\nSaved {out / (name + '.json')}")
 

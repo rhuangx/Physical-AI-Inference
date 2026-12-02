@@ -17,6 +17,7 @@ cd Physical-AI-Inference
 git checkout <commit>                            # the commit recorded in run-info.txt
 bash profiling/language_models/run.sh            # quick smoke test, then full sweep
 bash profiling/language_models/run.sh profile    # kernel profile of one prefill and one decode step
+bash profiling/language_models/run.sh timeline   # kernel-by-kernel timeline of π0 prefill and one OpenVLA decode step
 ```
 
 Then, on any machine with the results:
@@ -38,3 +39,4 @@ python profiling/language_models/plot_results.py
 | `lscpu.txt`, `nvidia-smi.txt`, `pip-freeze.txt` | Host CPU, full GPU state, exact package versions |
 | `profile/` | Same env files, plus `profile-summary.json` and `profile.log`: GPU busy time, time by kernel type and the slowest kernels for Gemma prefill at 800 tokens, Llama prefill at 280 and decode at 280 for both |
 | `profile/trace-*.json` | Raw Chrome traces, not committed |
+| `timeline/` | `timeline-gemma2b-prefill-800.json` and `timeline-llama2_7b-decode-280.json`: every kernel of one CUDA-graph pass with its start, duration, type, FLOPs and bytes (see `../vision_encoders/timeline.py`), plus `timeline-summary.json` and `timeline.log` |
