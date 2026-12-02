@@ -3,4 +3,5 @@ nav:
   - vision-encoders.md
   - language-models.md
   - diffusion-flow-matching.md
+  - putting-it-together.md
   - ...

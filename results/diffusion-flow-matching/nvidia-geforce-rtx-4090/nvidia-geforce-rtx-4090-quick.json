@@ -1,0 +1,106 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:06:15.160946+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "96",
+      "Model name": "AMD EPYC 7K62 48-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2600.0000"
+    },
+    "git": {
+      "commit": "14e6303411d9497752344d42d0fe36d6c92dcdb5",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published config",
+    "prefix_tokens": 800
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "13.28",
+    "power.limit": "450.00",
+    "temperature.gpu": "33"
+  },
+  "expert": {
+    "label": "\u03c00 action expert",
+    "params": 314713120,
+    "runs": [
+      {
+        "mode": "graph",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 2.3398399353027344,
+        "p95_ms": 2.3408639430999756,
+        "min_ms": 2.3367679119110107,
+        "iters": 5,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 27.351953732045896
+      },
+      {
+        "mode": "eager",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 14.754752159118652,
+        "p95_ms": 14.87667179107666,
+        "min_ms": 14.724096298217773,
+        "iters": 5,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 4.3375309161829065
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 23.336959838867188,
+        "p95_ms": 23.382015228271484,
+        "min_ms": 22.163455963134766,
+        "iters": 5,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 27.423963572240638
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 152.78697204589844,
+        "p95_ms": 154.63629150390625,
+        "min_ms": 147.21023559570312,
+        "iters": 5,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 4.188786045944269
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2715",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "92.22",
+    "power.limit": "450.00",
+    "temperature.gpu": "39"
+  }
+}

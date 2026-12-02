@@ -1,0 +1,298 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:06:22.629199+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "96",
+      "Model name": "AMD EPYC 7K62 48-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2600.0000"
+    },
+    "git": {
+      "commit": "14e6303411d9497752344d42d0fe36d6c92dcdb5",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published config",
+    "prefix_tokens": 800
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "360",
+    "clocks.mem": "810",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "24.42",
+    "power.limit": "450.00",
+    "temperature.gpu": "34"
+  },
+  "expert": {
+    "label": "\u03c00 action expert",
+    "params": 314713120,
+    "runs": [
+      {
+        "mode": "graph",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 2.2220799922943115,
+        "p95_ms": 2.337791919708252,
+        "min_ms": 2.219007968902588,
+        "iters": 100,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 28.801480537482398
+      },
+      {
+        "mode": "eager",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 14.792704105377197,
+        "p95_ms": 15.455231666564941,
+        "min_ms": 14.47116756439209,
+        "iters": 100,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 4.326402610022446
+      },
+      {
+        "mode": "graph",
+        "steps": 2,
+        "chunk": 50,
+        "median_ms": 4.443136215209961,
+        "p95_ms": 4.669439792633057,
+        "min_ms": 4.428800106048584,
+        "iters": 100,
+        "flops": 76330598400,
+        "bytes": 1290223744,
+        "bandwidth_pct": 28.808116857506405
+      },
+      {
+        "mode": "eager",
+        "steps": 2,
+        "chunk": 50,
+        "median_ms": 29.366239547729492,
+        "p95_ms": 30.748672485351562,
+        "min_ms": 28.997631072998047,
+        "iters": 100,
+        "flops": 76330598400,
+        "bytes": 1290223744,
+        "bandwidth_pct": 4.358691792782973
+      },
+      {
+        "mode": "graph",
+        "steps": 4,
+        "chunk": 50,
+        "median_ms": 8.886272430419922,
+        "p95_ms": 8.89139175415039,
+        "min_ms": 8.861696243286133,
+        "iters": 100,
+        "flops": 152661196800,
+        "bytes": 2580447488,
+        "bandwidth_pct": 28.808116857506405
+      },
+      {
+        "mode": "eager",
+        "steps": 4,
+        "chunk": 50,
+        "median_ms": 58.84665489196777,
+        "p95_ms": 61.662208557128906,
+        "min_ms": 58.045440673828125,
+        "iters": 100,
+        "flops": 152661196800,
+        "bytes": 2580447488,
+        "bandwidth_pct": 4.350234946627641
+      },
+      {
+        "mode": "graph",
+        "steps": 6,
+        "chunk": 50,
+        "median_ms": 13.332351684570312,
+        "p95_ms": 13.336576461791992,
+        "min_ms": 13.324288368225098,
+        "iters": 100,
+        "flops": 228991795200,
+        "bytes": 3870671232,
+        "bandwidth_pct": 28.801757633588682
+      },
+      {
+        "mode": "eager",
+        "steps": 6,
+        "chunk": 50,
+        "median_ms": 88.03479766845703,
+        "p95_ms": 91.49644470214844,
+        "min_ms": 87.05436706542969,
+        "iters": 100,
+        "flops": 228991795200,
+        "bytes": 3870671232,
+        "bandwidth_pct": 4.361856584834838
+      },
+      {
+        "mode": "graph",
+        "steps": 8,
+        "chunk": 50,
+        "median_ms": 17.778143882751465,
+        "p95_ms": 17.812480926513672,
+        "min_ms": 17.766399383544922,
+        "iters": 100,
+        "flops": 305322393600,
+        "bytes": 5160894976,
+        "bandwidth_pct": 28.79904407248557
+      },
+      {
+        "mode": "eager",
+        "steps": 8,
+        "chunk": 50,
+        "median_ms": 119.14708709716797,
+        "p95_ms": 123.08787536621094,
+        "min_ms": 116.29875183105469,
+        "iters": 100,
+        "flops": 305322393600,
+        "bytes": 5160894976,
+        "bandwidth_pct": 4.297155404133409
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 10,
+        "median_ms": 20.732927322387695,
+        "p95_ms": 20.740095138549805,
+        "min_ms": 20.724672317504883,
+        "iters": 100,
+        "flops": 81668505600,
+        "bytes": 6443745920,
+        "bandwidth_pct": 30.833104172714958
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 10,
+        "median_ms": 143.76907348632812,
+        "p95_ms": 150.74508666992188,
+        "min_ms": 141.3201904296875,
+        "iters": 100,
+        "flops": 81668505600,
+        "bytes": 6443745920,
+        "bandwidth_pct": 4.44643964403999
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 25,
+        "median_ms": 21.643264770507812,
+        "p95_ms": 21.651456832885742,
+        "min_ms": 21.632959365844727,
+        "iters": 100,
+        "flops": 193609728000,
+        "bytes": 6446510720,
+        "bandwidth_pct": 29.548905880514642
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 25,
+        "median_ms": 145.6373291015625,
+        "p95_ms": 148.77389526367188,
+        "min_ms": 144.5129852294922,
+        "iters": 100,
+        "flops": 193609728000,
+        "bytes": 6446510720,
+        "bandwidth_pct": 4.3912834545654436
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 22.254592895507812,
+        "p95_ms": 22.2607364654541,
+        "min_ms": 22.245376586914062,
+        "iters": 100,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 28.75774630041072
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 149.00784301757812,
+        "p95_ms": 152.77142333984375,
+        "min_ms": 145.3568572998047,
+        "iters": 100,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 4.295021815948561
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 100,
+        "median_ms": 24.205296516418457,
+        "p95_ms": 24.214431762695312,
+        "min_ms": 24.164352416992188,
+        "iters": 100,
+        "flops": 763269120000,
+        "bytes": 6460334720,
+        "bandwidth_pct": 26.47793311631177
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 100,
+        "median_ms": 148.71807861328125,
+        "p95_ms": 153.86312866210938,
+        "min_ms": 142.8837127685547,
+        "iters": 100,
+        "flops": 763269120000,
+        "bytes": 6460334720,
+        "bandwidth_pct": 4.309538074982809
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 200,
+        "median_ms": 29.641632080078125,
+        "p95_ms": 29.648895263671875,
+        "min_ms": 29.57516860961914,
+        "iters": 100,
+        "flops": 1548619776000,
+        "bytes": 6478766720,
+        "bandwidth_pct": 21.68351566858459
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 200,
+        "median_ms": 144.78949737548828,
+        "p95_ms": 149.86341857910156,
+        "min_ms": 142.71078491210938,
+        "iters": 100,
+        "flops": 1548619776000,
+        "bytes": 6478766720,
+        "bandwidth_pct": 4.439098175636071
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2520",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "97.94",
+    "power.limit": "450.00",
+    "temperature.gpu": "50"
+  }
+}

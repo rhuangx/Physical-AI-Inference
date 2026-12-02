@@ -19,7 +19,8 @@ This series documents my learning journey into Physical AI inference. After read
 | Model Building Blocks | [Vision Encoders](model-building-blocks/vision-encoders.md) | How ViT encoders turn images into tokens, and what they cost on A100, RTX 4090 and Thor |
 |  | [Language Models](model-building-blocks/language-models.md) | Prefill, decode and the KV cache, and the weight reads behind every decoded token |
 |  | [Diffusion & Flow Matching](model-building-blocks/diffusion-flow-matching.md) | From DDPM to flow matching, and how the number of denoising steps sets latency |
-| VLA Basics | Anatomy of a VLA | Cost of the vision encoder, backbone and action head |
+|  | [Putting It Together](model-building-blocks/putting-it-together.md) | How the three blocks compare, and where one π0 action spends its time |
+| VLA Basics | Anatomy of a VLA | How VLAs are built and trained, the background for the inference notes |
 
 </div>
 

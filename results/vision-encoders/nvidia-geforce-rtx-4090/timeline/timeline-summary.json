@@ -1,0 +1,45 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "timestamp": "2026-12-02T21:18:51.927056+00:00"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3165",
+    "clocks.max.mem": "10501",
+    "power.draw": "22.49",
+    "power.limit": "450.00",
+    "temperature.gpu": "30"
+  },
+  "cases": {
+    "siglip224-b1": {
+      "eager_kernels": 356,
+      "graph_kernels": 356,
+      "matched": 356,
+      "kernel_sum_ms": 2.879993,
+      "span_ms": 3.05699609375,
+      "timed_graph_median_ms": 2.985840082168579,
+      "kernel_sum_vs_timed_pct": 96.45503177478602
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2820",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3165",
+    "clocks.max.mem": "10501",
+    "power.draw": "135.53",
+    "power.limit": "450.00",
+    "temperature.gpu": "40"
+  }
+}

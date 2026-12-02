@@ -1,0 +1,83 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:19:37.481774+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7742 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2250.0000"
+    },
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "65.86",
+    "power.limit": "400.00",
+    "temperature.gpu": "41"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 776,
+        "graph_kernels": 812,
+        "matched": 776,
+        "kernel_sum_ms": 22.291283,
+        "span_ms": 22.4734716796875,
+        "timed_graph_median_ms": 22.391743659973145,
+        "kernel_sum_vs_timed_pct": 99.55134954428436
+      }
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 1388,
+        "graph_kernels": 1388,
+        "matched": 1388,
+        "kernel_sum_ms": 11.657934,
+        "span_ms": 11.6736162109375,
+        "timed_graph_median_ms": 12.0098557472229,
+        "kernel_sum_vs_timed_pct": 97.06972544358598
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "122.61",
+    "power.limit": "400.00",
+    "temperature.gpu": "51"
+  }
+}

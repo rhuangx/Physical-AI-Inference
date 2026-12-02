@@ -1,0 +1,83 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:24:03.540980+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "41"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 758,
+        "graph_kernels": 794,
+        "matched": 758,
+        "kernel_sum_ms": 61.048224000000005,
+        "span_ms": 60.99449609375,
+        "timed_graph_median_ms": 59.548912048339844,
+        "kernel_sum_vs_timed_pct": 102.51778227357548
+      }
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 1580,
+        "graph_kernels": 1580,
+        "matched": 1580,
+        "kernel_sum_ms": 58.814803999999995,
+        "span_ms": 58.310353515625,
+        "timed_graph_median_ms": 57.9193115234375,
+        "kernel_sum_vs_timed_pct": 101.54610345497655
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "16.22",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "45"
+  }
+}

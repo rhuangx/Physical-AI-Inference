@@ -13,13 +13,12 @@ GPU clocks are not locked (RunPod containers cannot). Each run records clocks, p
 
 ### Jetson AGX Thor
 
-Run inside an NGC PyTorch container that supports Thor, with the board in its maximum power mode and clocks pinned:
+Run on the host, in a venv with PyTorch for Thor (the results so far used `torch 2.13.0+cu132`, recorded in `pip-freeze.txt`), with the board in its maximum power mode and clocks pinned:
 
 ```bash
 sudo nvpmodel -m 0 && sudo jetson_clocks           # MAXN power mode, clocks pinned
-sudo docker run --rm -it --runtime nvidia --ipc=host \
-  -v /etc/nv_tegra_release:/etc/nv_tegra_release:ro \
-  -v "$PWD":/work -w /work nvcr.io/nvidia/pytorch:<tag>-py3
+source .venv/bin/activate
+python -c "import torch; print(torch.__version__, torch.cuda.get_device_properties(0).multi_processor_count, 'SMs')"   # 20 SMs in MAXN
 ```
 
 `run.sh` then also saves `jetson.txt`: the L4T release, power mode, clock state and 5 s of `tegrastats`.

@@ -1,0 +1,45 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "timestamp": "2026-12-02T21:18:38.827183+00:00"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "65.60",
+    "power.limit": "400.00",
+    "temperature.gpu": "40"
+  },
+  "cases": {
+    "siglip224-b1": {
+      "eager_kernels": 359,
+      "graph_kernels": 359,
+      "matched": 359,
+      "kernel_sum_ms": 3.845694,
+      "span_ms": 3.8789365234375,
+      "timed_graph_median_ms": 3.573359966278076,
+      "kernel_sum_vs_timed_pct": 107.62123145420416
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "146.00",
+    "power.limit": "400.00",
+    "temperature.gpu": "47"
+  }
+}

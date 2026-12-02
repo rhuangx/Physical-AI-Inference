@@ -86,9 +86,9 @@ At inference all three are a plain ViT. The text encoder and the teacher are use
 
 ## 2. Theoretical cost
 
-### 2.1 FLOPs per block
+### 2.1 FLOPs
 
-Multiplying an $[N, D]$ matrix by a $[D, F]$ matrix costs $2NDF$ FLOPs, as in the roofline note. With $N$ tokens, width $D$ and MLP width $F$, one encoder block does five matrix multiplies:
+Multiplying an $[N, D]$ matrix by a $[D, F]$ matrix costs $2NDF$ FLOPs (see the roofline note). With $N$ tokens, width $D$ and MLP width $F$, one encoder block does five matrix multiplies:
 
 | Step | Shapes | FLOPs |
 |---|---|---|
@@ -120,24 +120,24 @@ For ViT-B/16 at 224 × 224 ($N = 197$, $D = 768$, $F = 3072$, 12 blocks), that i
     - Per block: $929.6 + 1{,}859.1 + 119.2 \approx$ **2,908M**, so the shares are 64%, 32% and 4%
     - 12 blocks: $12 \times 2.908 \approx 34.9$G, plus the patch projection $2 \times 196 \times 768 \times 768 \approx 0.2$G, giving **≈ 35 GFLOPs**
 
-### 2.2 Bytes per pass
+### 2.2 Bytes and intensity
 
 Each block holds $4D^2$ attention weights and $2DF$ MLP weights, about 7.1M for ViT-B/16. Across 12 blocks, ViT-B/16 has about **86M parameters**, or **172 MB** in FP16, and every one is read once per image.
 
-Each activation is much smaller: a $[197, 768]$ tensor is 0.3 MB and the $[197, 3072]$ MLP hidden layer is 1.2 MB. They are read and written many times per block, so 2.4 counts that traffic separately. For the weights alone:
+Each activation is much smaller: a $[197, 768]$ tensor is 0.3 MB and the $[197, 3072]$ MLP hidden layer is 1.2 MB. They are read and written many times per block, which adds traffic on top of the weights. For the weights alone:
 
 $$
 \text{Bytes} \approx 2 \cdot \text{Params}
 $$
 
-That gives an arithmetic intensity of about **205 FLOP/byte**: above the A100 and 4090 ridge points, below Thor's.
+That gives an arithmetic intensity of about **204 FLOP/byte**: above the A100 and 4090 ridge points, below Thor's.
 
 ??? note "Derivation: ViT-B/16 bytes and intensity"
     - Per block: $4D^2 + 2DF = 4 \times 768^2 + 2 \times 768 \times 3072 \approx 7.08$M parameters
     - 12 blocks: $\approx 84.9$M, plus the patch projection ($768 \times 768 \approx 0.6$M), biases and position table, giving **≈ 86M**
     - FP16: $86\text{M} \times 2$ bytes $\approx$ **172 MB**
     - Activations: $197 \times 768 \times 2$ bytes $\approx 0.3$ MB and $197 \times 3072 \times 2$ bytes $\approx 1.2$ MB
-    - Intensity: $35.1\text{G} \div 171\text{MB} \approx$ **205 FLOP/byte**, against ridge points of 153, 164 and 945
+    - Intensity: $35.1\text{G} \div 172\text{MB} \approx$ **204 FLOP/byte**, against ridge points of 153, 164 and 945
 
 ### 2.3 Resolution scaling
 
@@ -153,14 +153,9 @@ $$
 | 448 | 785 | 157 | 15% |
 | 896 | 3,137 | 899 | 41% |
 
-??? note "Derivation: resolution scaling"
-    - Tokens: $(448 / 16)^2 + 1 = 785$ and $(896 / 16)^2 + 1 = 3{,}137$
-    - Attention share: $N / (6 \times 768 + N)$ gives $197 / 4{,}805 \approx 4\%$, $785 / 5{,}393 \approx 15\%$ and $3{,}137 / 7{,}745 \approx 41\%$
-    - GFLOPs: $12 \times (24ND^2 + 4N^2D)$ plus the patch projection gives ≈ **35**, **157** and **899**
+### 2.4 VLA encoders
 
-### 2.4 Roofline estimate
-
-ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this note uses those. Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:
+ViT-B/16 was the teaching example. VLAs run larger encoders, and recent ones have moved from CLIP to SigLIP and DINOv2, so section 3 profiles those, all with 14-pixel patches:
 
 | Model | Resolution | GFLOPs | Weights (BF16) |
 |---|---|---|---|
@@ -170,50 +165,12 @@ ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this
 
 SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs DINOv2 next to it. The 384 checkpoint, common in open VLMs, tests the resolution scaling from 2.3 on a real released encoder.
 
-The GPU runs an encoder one kernel after another, and each kernel is limited by its own compute or bandwidth. So the estimate applies the roofline to each kind of work and adds the results:
-
-- **Matmuls** are limited by their FLOPs or by reading the weights once.
-- **Attention** reads $Q$, $K$ and $V$ and writes the output: 4 activations of $[N, D]$ per block.
-- **Elementwise work** (two LayerNorms, the copies that reshape $Q$, $K$, $V$ and the attention output, two residual adds and GELU) does almost no math but reads and writes whole activations: about 18 tensors of $[N, D]$ and 2 of $[N, F]$ per block. DINOv2's layer scale adds 4 more of $[N, D]$.
-
-$$
-T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{weights}}{B}\right)}_{\text{matmul}}
-+ \underbrace{\max\!\left(\frac{\text{attention FLOPs}}{P},\, \frac{\text{attention bytes}}{B}\right)}_{\text{attention}}
-+ \underbrace{\frac{\text{elementwise bytes}}{B}}_{\text{elementwise}}
-$$
-
-On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3.2 sets it next to the measured time.
-
-??? note "Derivation: estimates"
-    Model shapes:
-
-    | Model | $D$ | $F$ | Blocks | $N$ | Params |
-    |---|---|---|---|---|---|
-    | SigLIP So400m/14, 224 | 1152 | 4304 | 27 | 256 | 412M |
-    | SigLIP So400m/14, 384 | 1152 | 4304 | 27 | 729 | 413M |
-    | DINOv2 ViT-L/14, 224 | 1024 | 4096 | 24 | 257 | 304M |
-
-    - Tokens: $(224 / 14)^2 = 256$, $\lfloor 384 / 14 \rfloor^2 = 27^2 = 729$ (the patch grid covers 378 × 378, and the last 6 pixel rows and columns are dropped), and DINOv2 adds 1 class token for 257
-    - FLOPs: $L \times (8ND^2 + 4NDF + 4N^2D)$ plus the patch projection: 219, 666 and 162 GFLOPs. The attention part, $4LN^2D$, is 8, 66 and 6 GFLOPs
-    - Bytes per block in BF16: elementwise $2 \times (18ND + 2NF)$, plus $2 \times 4ND$ for DINOv2's layer scale. Attention $2 \times 4ND$
-    - Totals: elementwise 406, 1,155 and 379 MB. Attention 64, 181 and 51 MB. Weights 0.82, 0.83 and 0.61 GB
-
-    Each term, in ms (A100 / 4090 / Thor):
-
-    | | Matmul | Attention | Elementwise | Total |
-    |---|---|---|---|---|
-    | SigLIP, 224 | 0.68 / 1.28 / 3.02 | 0.03 / 0.06 / 0.23 | 0.20 / 0.40 / 1.49 | **0.91 / 1.74 / 4.74** |
-    | SigLIP, 384 | 1.92 / 3.63 / 3.03 | 0.21 / 0.40 / 0.66 | 0.57 / 1.15 / 4.23 | **2.70 / 5.18 / 7.92** |
-    | DINOv2, 224 | 0.50 / 0.94 / 2.22 | 0.02 / 0.05 / 0.19 | 0.19 / 0.38 / 1.39 | **0.71 / 1.37 / 3.79** |
-
-    For example, the 4090's SigLIP 224 terms: matmul $\max(211\text{ G} \div 165\text{ T},\ 0.82\text{ GB} \div 1{,}008\text{ GB/s}) \approx 1.28$ ms, attention $\max(8\text{ G} \div 165\text{ T},\ 64\text{ MB} \div 1{,}008\text{ GB/s}) \approx 0.06$ ms, elementwise $406\text{ MB} \div 1{,}008\text{ GB/s} \approx 0.40$ ms.
-
 
 
 
 ## 3. Profiling
 
-Section 2 predicted how fast each encoder should run. This section measures them on the A100, RTX 4090 and Thor.
+This section measures the three encoders on the A100, RTX 4090 and Thor.
 
 ### 3.1 Setup
 
@@ -222,76 +179,43 @@ Section 2 predicted how fast each encoder should run. This section measures them
 - **CUDA graphs:** each pass is recorded once and replayed, so the timings measure the GPU, not the host CPU.
 - **Batch sizes:** 1 to 64. Batch 1 is the robot case, and batch 3 is three cameras.
 
-The estimates from 2.4 assume every kernel runs at peak compute or peak bandwidth, so they are usually faster than the measurement.
-
 ### 3.2 Batch 1
 
-Every encoder runs well behind its estimate:
-
 <figure markdown="span">
-  ![Batch-1 time per image for each encoder on the A100, RTX 4090 and Thor, as pairs of stacked bars split into matmul, attention and elementwise. In each pair the estimate from 2.4 sits above the measurement, and is shorter for every model and GPU. Estimate then measured on A100, 4090 and Thor: SigLIP 224 0.9 and 3.4, 1.7 and 3.0, 4.7 and 7.4 ms. SigLIP 384 2.7 and 7.2, 5.2 and 9.2, 7.9 and 13.6 ms. DINOv2 0.7 and 2.9, 1.4 and 2.5, 3.8 and 4.8 ms. Matmul and attention take longer than estimated everywhere](../assets/vision-encoders/batch1-latency.svg){ width="100%" }
+  ![Measured batch-1 time per image for each encoder, as stacked bars split into matmul, attention and elementwise. A100, RTX 4090 and Thor: SigLIP 224 3.4, 3.0 and 7.4 ms, SigLIP 384 7.2, 9.2 and 13.6 ms, DINOv2 2.9, 2.5 and 4.8 ms. Matmuls take the largest share everywhere, and elementwise work takes its largest share on Thor](../assets/vision-encoders/batch1-latency.svg){ width="576" }
 </figure>
 
-- **The estimate accounts for part of the measured time:** 54 to 57% on the 4090, 25 to 38% on the A100 and 58 to 79% on Thor.
 - **At batch 1 the A100 and 4090 are close.** The A100's 1.9× higher compute peak shows only at 384, where there is more work per pass.
 - **Thor is 1.5 to 2.4× slower than the 4090.** SigLIP 224 takes 7.4 ms against 3.0 ms.
 
 Without CUDA graphs, launching about 350 kernels per pass from Python added up to 5.6 ms on a machine with a slow host CPU, more than the GPU work itself. That is why every timing here uses CUDA graphs.
 
-??? note "Derivation: batch-1 shares and launch overhead"
-    Estimate ÷ measured time (SigLIP 224, SigLIP 384, DINOv2):
+### 3.3 Utilization over time
 
-    - 4090 $1.74 \div 3.05 \approx 57\%$, $5.18 \div 9.21 \approx 56\%$, $1.37 \div 2.55 \approx 54\%$
-    - A100 $0.91 \div 3.41 \approx 27\%$, $2.70 \div 7.16 \approx 38\%$, $0.71 \div 2.86 \approx 25\%$
-    - Thor $4.74 \div 7.37 \approx 64\%$, $7.92 \div 13.62 \approx 58\%$, $3.79 \div 4.83 \approx 79\%$
-    - Thor vs 4090: $7.37 \div 3.05 \approx 2.4\times$, $13.62 \div 9.21 \approx 1.5\times$, $4.83 \div 2.55 \approx 1.9\times$
-
-    Launch overhead = time without CUDA graphs − time with them, SigLIP 224 on the A100: $8.98 - 3.41 \approx 5.6$ ms.
-
-    The measured bars split the CUDA-graph time by each kernel type's share of GPU time in the batch-1 kernel profile, with LayerNorm counted as elementwise and the patch embedding as matmul, as in the estimate. SigLIP 224 on the A100: matmul $(57.4 + 1.2)\% \times 3.41 \approx 2.0$ ms, attention $14.0\% \times 3.41 \approx 0.5$ ms, elementwise $(18.5 + 8.9)\% \times 3.41 \approx 0.9$ ms.
-
-### 3.3 Larger batches
+One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. White gaps are idle time.
 
 <figure markdown="span">
-  ![Estimate divided by measured time against batch size, one panel per encoder. On the RTX 4090 the estimate rises from about 55% at batch 1 to 86 to 103% at batch 64. On the A100 it rises from 25 to 38% to 57 to 70%. On Thor it stays between 52 and 90%](../assets/vision-encoders/estimate-share-vs-batch.svg){ width="100%" }
+  ![One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by kernel type, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, matmul bars at 45 to 75%, 53% on average. Thor: 7.5 ms, matmul bars near 90%, 70% on average. There are few idle gaps](../assets/vision-encoders/timeline.svg){ width="100%" }
+</figure>
+
+- **The GPU is almost never idle.** Gaps between kernels take 6% of the pass on the 4090 and under 1% on the A100 and Thor. The time is lost inside the kernels.
+- **The A100 averages 23% of its limit.** Its matmuls reach 29% of peak FLOPS, and 46% of the pass runs below 20%.
+- **The 4090 and Thor run fuller,** at 53% and 70% on average. Thor's matmuls read their data at 88% of its peak bandwidth.
+
+### 3.4 Larger batches
+
+<figure markdown="span">
+  ![Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The A100 climbs from 57 to 93 TFLOPS at batch 1 to 141 to 160 at batch 64. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8](../assets/vision-encoders/tflops-vs-batch.svg){ width="100%" }
 </figure>
 
 - **At batch 64** the 4090 uses 67 to 74% of its peak compute, the A100 45 to 51% and Thor about 20%.
 - **Three cameras are not free.** Batch 3 costs 2.6× batch 1 on the 4090, 1.9× on the A100 and 1.7× on Thor.
 
-??? note "Derivation: peak compute and camera cost"
-    - Share of peak = FLOPs ÷ (peak × time). SigLIP 224 at batch 64: 4090 $64 \times 219\text{ G} \div 124.9\text{ ms} \approx 112$ TFLOPS $\approx 68\%$ of 165, A100 $\approx 144$ TFLOPS $\approx 46\%$ of 312, Thor $\approx 49$ TFLOPS $\approx 19\%$ of 258
-    - Batch 3 ÷ batch 1 (SigLIP 224): 4090 $8.00 \div 3.05 \approx 2.6\times$, A100 $6.61 \div 3.41 \approx 1.9\times$, Thor $12.74 \div 7.37 \approx 1.7\times$
-
-### 3.4 Where the time goes
+### 3.5 Where the time goes
 
 <figure markdown="span">
-  ![Share of GPU time by kernel type for SigLIP 224 at batch 1. A100: matmul 59%, attention 14%, elementwise 18%, norm 9%, 4.5 ms busy. RTX 4090: matmul 72%, attention 9%, elementwise 13%, norm 6%, 3.3 ms busy. Thor: matmul 57%, attention 7%, elementwise 28%, norm 8%, 7.1 ms busy](../assets/vision-encoders/kernel-time-mix.svg){ width="100%" }
+  ![Share of GPU time by kernel type for SigLIP 224 at batch 1. A100: matmul 59%, attention 14%, elementwise 18%, norm 9%. RTX 4090: matmul 72%, attention 9%, elementwise 13%, norm 6%. Thor: matmul 57%, attention 7%, elementwise 28%, norm 8%](../assets/vision-encoders/kernel-time-mix.svg){ width="100%" }
 </figure>
 
 - **Idle SMs.** At 256 tokens the main matmuls launch fewer thread blocks than the GPU has SMs.
-- **Kernels below peak.** Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the copy bandwidth, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.
-- **The byte count holds up.** On the 4090 at batch 8, the elementwise kernels would need 928 GB/s, 92% of peak, to move the estimated bytes in the measured time, so the count cannot be much too high. The A100 and Thor run these kernels further below their bandwidth.
-
-??? note "Derivation: Thor bandwidth and matmul peak"
-    - Elementwise and norm time, SigLIP 224 at batch 1: $(28\% + 8\%) \times 7.12\text{ ms} \approx 2.57$ ms, so $406\text{ MB} \div 2.57\text{ ms} \approx 158$ GB/s, $158 \div 257 \approx 62\%$ of a plain copy
-    - BF16 matmul: $2 \times 4096^3 \div 1.009\text{ ms} \approx 136$ TFLOPS
-
-??? note "Derivation: checking the elementwise byte count"
-    SigLIP 224 at batch 8 moves $8 \times 406\text{ MB} \approx 3.25$ GB of elementwise traffic. Implied bandwidth = bytes ÷ measured elementwise and norm time:
-
-    | | Estimated time | Measured time | Implied bandwidth |
-    |---|---|---|---|
-    | RTX 4090 | $3.25\text{ GB} \div 1{,}008\text{ GB/s} \approx 3.22$ ms | 3.50 ms | $3.25 \div 3.50 \approx 928$ GB/s, 92% of 1,008 |
-    | A100 | $3.25 \div 2{,}039 \approx 1.59$ ms | 4.58 ms | $\approx 710$ GB/s, 35% of 2,039 |
-    | Thor | $3.25 \div 273 \approx 11.90$ ms | 15.94 ms | $\approx 204$ GB/s, 79% of the measured 257 |
-
-
-
-## 4. Takeaways
-
-- **One camera at 224 px** takes 2.5 to 3.4 ms on the A100 and RTX 4090, and 4.8 to 7.4 ms on Thor. At 384 px SigLIP takes 7.2 to 13.6 ms.
-- **Three cameras cost 1.7 to 2.6× one**, not 3× and not 1×.
-- **Use CUDA graphs** at batch 1. Without them, a slow host CPU added 5.6 ms per pass.
-- **On Thor, peak FLOPS is not the limit.** Elementwise traffic and how well the matmul kernels use the Tensor Cores decide its speed.
-- **The gap is fixable.** Fusing the elementwise kernels into the matmuls around them, for example with `torch.compile`, targets exactly the traffic this note measures. That is the next post.
+- **Kernels below peak.** Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the bandwidth a plain copy reaches, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.

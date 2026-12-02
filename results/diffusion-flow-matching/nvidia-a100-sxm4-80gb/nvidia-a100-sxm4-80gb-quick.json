@@ -1,0 +1,106 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:06:00.120876+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "256",
+      "Model name": "AMD EPYC 7763 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "3530.4929"
+    },
+    "git": {
+      "commit": "14e6303411d9497752344d42d0fe36d6c92dcdb5",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published config",
+    "prefix_tokens": 800
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "795",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "76.16",
+    "power.limit": "400.00",
+    "temperature.gpu": "29"
+  },
+  "expert": {
+    "label": "\u03c00 action expert",
+    "params": 314713120,
+    "runs": [
+      {
+        "mode": "graph",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 3.7431039810180664,
+        "p95_ms": 3.744863986968994,
+        "min_ms": 3.7400639057159424,
+        "iters": 5,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 8.45251435123091
+      },
+      {
+        "mode": "eager",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 14.35968017578125,
+        "p95_ms": 14.47321605682373,
+        "min_ms": 14.284192085266113,
+        "iters": 5,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 2.2032969906297675
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 30.93270492553711,
+        "p95_ms": 30.96291160583496,
+        "min_ms": 30.929216384887695,
+        "iters": 5,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 10.2282164440087
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 141.70431518554688,
+        "p95_ms": 142.73983764648438,
+        "min_ms": 135.8376922607422,
+        "iters": 5,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 2.2327224175408698
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "131.77",
+    "power.limit": "400.00",
+    "temperature.gpu": "33"
+  }
+}

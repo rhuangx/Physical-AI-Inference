@@ -1,0 +1,45 @@
+{
+  "gpu": "NVIDIA Thor",
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "timestamp": "2026-12-02T21:23:49.225754+00:00"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "41"
+  },
+  "cases": {
+    "siglip224-b1": {
+      "eager_kernels": 330,
+      "graph_kernels": 330,
+      "matched": 330,
+      "kernel_sum_ms": 7.5018769999999995,
+      "span_ms": 7.545205078125,
+      "timed_graph_median_ms": 7.538399934768677,
+      "kernel_sum_vs_timed_pct": 99.51550813057521
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "37.15",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "43"
+  }
+}

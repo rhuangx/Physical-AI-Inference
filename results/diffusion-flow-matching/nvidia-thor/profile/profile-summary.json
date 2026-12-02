@@ -1,0 +1,201 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:23:30.428443+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published config",
+    "prefix_tokens": 800
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "43"
+  },
+  "expert": {
+    "label": "\u03c00 action expert",
+    "params": 314713120,
+    "runs": []
+  },
+  "profile": {
+    "batch": 1,
+    "iters_profiled": 10,
+    "kernels_per_pass": 8120.0,
+    "gpu_busy_ms": 52.362933000000005,
+    "wall_ms": 168.7218837890625,
+    "gpu_busy_pct": 31.048292080439424,
+    "time_by_category_ms": {
+      "matmul": 32.464220699999665,
+      "elementwise": 15.466647599998934,
+      "attention": 4.402798300000037
+    },
+    "share_by_category_pct": {
+      "matmul": 62.03314770228713,
+      "elementwise": 29.55391549041461,
+      "attention": 8.412936807298252
+    },
+    "matmul_weighted_blocks": 25.011787102593225,
+    "matmul_time_below_sm_count_pct": 41.206892423572626,
+    "top_kernels": [
+      {
+        "name": "nvjet_sm110_tst_224x64_64x6_2x1_v_bz_TNN",
+        "category": "matmul",
+        "ms_per_pass": 13.302359300000012,
+        "calls_per_pass": 360.0,
+        "blocks": 20,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "nvjet_sm110_tst_192x56_64x7_2x1_v_bz_splitK_TNT",
+        "category": "matmul",
+        "ms_per_pass": 8.134509500000004,
+        "calls_per_pass": 180.0,
+        "blocks": 18,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "nvjet_sm110_tst_112x64_64x9_2x1_v_bz_TNN",
+        "category": "matmul",
+        "ms_per_pass": 3.7958709999999964,
+        "calls_per_pass": 180.0,
+        "blocks": 20,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "nvjet_sm110_tst_64x56_64x14_4x1_v_bz_TNT",
+        "category": "matmul",
+        "ms_per_pass": 3.3458776000000023,
+        "calls_per_pass": 180.0,
+        "blocks": 16,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false, false, cutlass::bfloat16_t, ",
+        "category": "attention",
+        "ms_per_pass": 3.3415454000000064,
+        "calls_per_pass": 180.0,
+        "blocks": 40,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}:",
+        "category": "elementwise",
+        "ms_per_pass": 2.5617131000000604,
+        "calls_per_pass": 740.0,
+        "blocks": 2,
+        "occupancy_pct": 1
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned ",
+        "category": "elementwise",
+        "ms_per_pass": 1.929368499999997,
+        "calls_per_pass": 360.0,
+        "blocks": 80,
+        "occupancy_pct": 100
+      },
+      {
+        "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16, false, float, __nv_bfloat16,",
+        "category": "matmul",
+        "ms_per_pass": 1.8540965999999972,
+        "calls_per_pass": 180.0,
+        "blocks": 128,
+        "occupancy_pct": 67
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, f",
+        "category": "elementwise",
+        "ms_per_pass": 1.7069173000000242,
+        "calls_per_pass": 740.0,
+        "blocks": 204,
+        "occupancy_pct": 85
+      },
+      {
+        "name": "nvjet_sm110_tst_64x16_64x16_1x4_h_bz_TNT",
+        "category": "matmul",
+        "ms_per_pass": 1.6363749999999797,
+        "calls_per_pass": 360.0,
+        "blocks": 16,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, ",
+        "category": "elementwise",
+        "ms_per_pass": 1.4045232000000012,
+        "calls_per_pass": 360.0,
+        "blocks": 204,
+        "occupancy_pct": 85
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsi",
+        "category": "elementwise",
+        "ms_per_pass": 1.3969402000000002,
+        "calls_per_pass": 370.0,
+        "blocks": 4,
+        "occupancy_pct": 7
+      },
+      {
+        "name": "void pytorch_flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false, false, cutlass::bflo",
+        "category": "attention",
+        "ms_per_pass": 1.0612529000000002,
+        "calls_per_pass": 180.0,
+        "blocks": 102,
+        "occupancy_pct": 42
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int",
+        "category": "elementwise",
+        "ms_per_pass": 0.9219038,
+        "calls_per_pass": 740.0,
+        "blocks": 1,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::neg_kernel_cuda(at::TensorIte",
+        "category": "elementwise",
+        "ms_per_pass": 0.9034012999999839,
+        "calls_per_pass": 360.0,
+        "blocks": 13,
+        "occupancy_pct": 5
+      }
+    ],
+    "steps": 10,
+    "chunk": 50
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "42"
+  }
+}

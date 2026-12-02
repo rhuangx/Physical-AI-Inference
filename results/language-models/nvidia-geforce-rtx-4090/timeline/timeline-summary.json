@@ -1,0 +1,83 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:19:00.280319+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "32",
+      "Model name": "AMD Ryzen 9 7950X 16-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "5881.0000"
+    },
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published configs"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "270",
+    "clocks.mem": "810",
+    "clocks.max.sm": "3165",
+    "clocks.max.mem": "10501",
+    "power.draw": "29.90",
+    "power.limit": "450.00",
+    "temperature.gpu": "31"
+  },
+  "models": {
+    "gemma2b": {
+      "label": "Gemma 2B",
+      "params": 2506172416,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 812,
+        "graph_kernels": 848,
+        "matched": 812,
+        "kernel_sum_ms": 25.693496,
+        "span_ms": 25.9098994140625,
+        "timed_graph_median_ms": 25.93921661376953,
+        "kernel_sum_vs_timed_pct": 99.05270611125898
+      }
+    },
+    "llama2_7b": {
+      "label": "Llama 2 7B",
+      "params": 6738415616,
+      "prefill": [],
+      "decode": [],
+      "timeline": {
+        "eager_kernels": 1387,
+        "graph_kernels": 1387,
+        "matched": 1387,
+        "kernel_sum_ms": 16.048356,
+        "span_ms": 16.1092236328125,
+        "timed_graph_median_ms": 16.255807876586914,
+        "kernel_sum_vs_timed_pct": 98.72382918054966
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2820",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3165",
+    "clocks.max.mem": "10501",
+    "power.draw": "257.10",
+    "power.limit": "450.00",
+    "temperature.gpu": "38"
+  }
+}

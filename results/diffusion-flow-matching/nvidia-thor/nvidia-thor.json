@@ -1,0 +1,298 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-02T21:21:23.917393+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "3bc404180a94661930643e55d26a28cea087463e",
+      "profiling_dirty": false
+    },
+    "weights": "random, shapes from the published config",
+    "prefix_tokens": 800
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "3.96",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "36"
+  },
+  "expert": {
+    "label": "\u03c00 action expert",
+    "params": 314713120,
+    "runs": [
+      {
+        "mode": "graph",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 4.9338719844818115,
+        "p95_ms": 4.982719898223877,
+        "min_ms": 4.886816024780273,
+        "iters": 100,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 47.89437499828714
+      },
+      {
+        "mode": "eager",
+        "steps": 1,
+        "chunk": 50,
+        "median_ms": 8.28279972076416,
+        "p95_ms": 8.52297592163086,
+        "min_ms": 8.183584213256836,
+        "iters": 100,
+        "flops": 38165299200,
+        "bytes": 645111872,
+        "bandwidth_pct": 28.529570071086283
+      },
+      {
+        "mode": "graph",
+        "steps": 2,
+        "chunk": 50,
+        "median_ms": 9.89084768295288,
+        "p95_ms": 9.976544380187988,
+        "min_ms": 9.80726432800293,
+        "iters": 100,
+        "flops": 76330598400,
+        "bytes": 1290223744,
+        "bandwidth_pct": 47.78250006328416
+      },
+      {
+        "mode": "eager",
+        "steps": 2,
+        "chunk": 50,
+        "median_ms": 16.488335609436035,
+        "p95_ms": 16.89900779724121,
+        "min_ms": 16.299999237060547,
+        "iters": 100,
+        "flops": 76330598400,
+        "bytes": 1290223744,
+        "bandwidth_pct": 28.66325875646069
+      },
+      {
+        "mode": "graph",
+        "steps": 4,
+        "chunk": 50,
+        "median_ms": 19.809216499328613,
+        "p95_ms": 19.960735321044922,
+        "min_ms": 19.73961639404297,
+        "iters": 100,
+        "flops": 152661196800,
+        "bytes": 2580447488,
+        "bandwidth_pct": 47.71611538019668
+      },
+      {
+        "mode": "eager",
+        "steps": 4,
+        "chunk": 50,
+        "median_ms": 33.24936103820801,
+        "p95_ms": 33.93123245239258,
+        "min_ms": 32.611263275146484,
+        "iters": 100,
+        "flops": 152661196800,
+        "bytes": 2580447488,
+        "bandwidth_pct": 28.42818119082276
+      },
+      {
+        "mode": "graph",
+        "steps": 6,
+        "chunk": 50,
+        "median_ms": 29.600831985473633,
+        "p95_ms": 29.930496215820312,
+        "min_ms": 29.532960891723633,
+        "iters": 100,
+        "flops": 228991795200,
+        "bytes": 3870671232,
+        "bandwidth_pct": 47.89825808969416
+      },
+      {
+        "mode": "eager",
+        "steps": 6,
+        "chunk": 50,
+        "median_ms": 49.64204788208008,
+        "p95_ms": 50.222015380859375,
+        "min_ms": 48.675071716308594,
+        "iters": 100,
+        "flops": 228991795200,
+        "bytes": 3870671232,
+        "bandwidth_pct": 28.561035464890676
+      },
+      {
+        "mode": "graph",
+        "steps": 8,
+        "chunk": 50,
+        "median_ms": 39.6353759765625,
+        "p95_ms": 40.04655838012695,
+        "min_ms": 39.54383850097656,
+        "iters": 100,
+        "flops": 305322393600,
+        "bytes": 5160894976,
+        "bandwidth_pct": 47.69571811970167
+      },
+      {
+        "mode": "eager",
+        "steps": 8,
+        "chunk": 50,
+        "median_ms": 65.97792053222656,
+        "p95_ms": 66.97090911865234,
+        "min_ms": 64.67225646972656,
+        "iters": 100,
+        "flops": 305322393600,
+        "bytes": 5160894976,
+        "bandwidth_pct": 28.652581119514764
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 10,
+        "median_ms": 42.51508712768555,
+        "p95_ms": 42.98710250854492,
+        "min_ms": 42.42256164550781,
+        "iters": 100,
+        "flops": 81668505600,
+        "bytes": 6443745920,
+        "bandwidth_pct": 55.51785613783791
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 10,
+        "median_ms": 81.62071990966797,
+        "p95_ms": 83.13833618164062,
+        "min_ms": 81.22156524658203,
+        "iters": 100,
+        "flops": 81668505600,
+        "bytes": 6443745920,
+        "bandwidth_pct": 28.91847184703535
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 25,
+        "median_ms": 45.174095153808594,
+        "p95_ms": 45.66371154785156,
+        "min_ms": 45.05839920043945,
+        "iters": 100,
+        "flops": 193609728000,
+        "bytes": 6446510720,
+        "bandwidth_pct": 52.27241918305813
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 25,
+        "median_ms": 81.97542190551758,
+        "p95_ms": 82.91827392578125,
+        "min_ms": 80.86988830566406,
+        "iters": 100,
+        "flops": 193609728000,
+        "bytes": 6446510720,
+        "bandwidth_pct": 28.80569789341091
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 49.430768966674805,
+        "p95_ms": 49.82582473754883,
+        "min_ms": 49.35939025878906,
+        "iters": 100,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 47.80518692266891
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 50,
+        "median_ms": 82.46510696411133,
+        "p95_ms": 83.13206481933594,
+        "min_ms": 81.106689453125,
+        "iters": 100,
+        "flops": 381652992000,
+        "bytes": 6451118720,
+        "bandwidth_pct": 28.655115323036494
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 100,
+        "median_ms": 59.52950477600098,
+        "p95_ms": 59.935264587402344,
+        "min_ms": 59.4552001953125,
+        "iters": 100,
+        "flops": 763269120000,
+        "bytes": 6460334720,
+        "bandwidth_pct": 39.752102478651665
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 100,
+        "median_ms": 82.76673889160156,
+        "p95_ms": 84.678466796875,
+        "min_ms": 81.91603088378906,
+        "iters": 100,
+        "flops": 763269120000,
+        "bytes": 6460334720,
+        "bandwidth_pct": 28.59147292801092
+      },
+      {
+        "mode": "graph",
+        "steps": 10,
+        "chunk": 200,
+        "median_ms": 71.60825729370117,
+        "p95_ms": 71.93030548095703,
+        "min_ms": 71.51676940917969,
+        "iters": 100,
+        "flops": 1548619776000,
+        "bytes": 6478766720,
+        "bandwidth_pct": 33.141074959792
+      },
+      {
+        "mode": "eager",
+        "steps": 10,
+        "chunk": 200,
+        "median_ms": 81.34390258789062,
+        "p95_ms": 83.42208099365234,
+        "min_ms": 80.10384368896484,
+        "iters": 100,
+        "flops": 1548619776000,
+        "bytes": 6478766720,
+        "bandwidth_pct": 29.174585275724265
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "37.56",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "48"
+  }
+}
