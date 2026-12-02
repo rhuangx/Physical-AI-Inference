@@ -1,8 +1,9 @@
-// Open every link in the page content in a new tab, except jumps within the same page.
+// Open links to other websites in a new tab. Links within this site stay in the same tab.
 document$.subscribe(({ body }) => {
   body.querySelectorAll(".md-content a[href]").forEach((a) => {
-    if (a.getAttribute("href").startsWith("#")) return;
-    a.target = "_blank";
-    a.rel = "noopener";
+    if (a.host && a.host !== location.host) {
+      a.target = "_blank";
+      a.rel = "noopener";
+    }
   });
 });

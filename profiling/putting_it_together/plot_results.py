@@ -1,11 +1,13 @@
 """Draw the figures of the Putting It Together page from the three notes' results.
 
 Reads results/vision-encoders/, results/language-models/ and results/diffusion-flow-matching/ (sweeps and
-timelines) and writes SVGs to docs/assets/putting-it-together/. No new measurements.
+timelines) and writes SVGs to docs/assets/putting-it-together/. No new measurements. The π0 diagram embeds
+the camera images camera-1.jpg to camera-3.jpg from that folder.
 
 Usage (from the repo root):  python profiling/putting_it_together/plot_results.py
 """
 
+import base64
 import importlib.util
 import json
 from pathlib import Path
@@ -59,13 +61,23 @@ def fig_utilization():
     return ve.fig_vbars(groups, [], "Share of the GPU's limit (%)", 20)
 
 
+def camera_view(i, x, y, w, h):
+    """Camera image i (camera-1.jpg to camera-3.jpg next to the figure), embedded so the SVG stands alone."""
+    data = base64.b64encode((OUT / f"camera-{i + 1}.jpg").read_bytes()).decode()
+    cid = f"cam{i}"
+    return (f'<clipPath id="{cid}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/></clipPath>'
+            f'<image href="data:image/jpeg;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}" '
+            f'preserveAspectRatio="xMidYMid slice" clip-path="url(#{cid})"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#cbd5e1" stroke-width="1.4"/>')
+
+
 def fig_architecture():
     """π0 in the layout of its paper's figure: camera images through SigLIP into Gemma's token columns with the prompt,
     then the action expert over the state and noisy actions, looping 10 times, with the action chunk on top."""
     (_, VIS), (_, LM), (_, EXP) = BLOCKS
     tint = {VIS: "#ebe8fb", LM: "#fdf1d6", EXP: "#fce8f0"}
     EDGE = "#94a3b8"
-    W, H, oy = 1000, 432, 62
+    W, H, oy = 1000, 440, 62
     b = []
 
     def up(x, y1, y2):
@@ -93,8 +105,7 @@ def fig_architecture():
         b.append(f'<polygon points="{cx - 70},{oy + 245} {cx + 70},{oy + 245} {cx + 50},{oy + 185} {cx - 50},{oy + 185}" '
                  f'fill="{tint[VIS]}" stroke="{VIS}" stroke-width="1.8"/>')
         b.append(text(cx, oy + 222, "SigLIP", 16, INK, 700, "middle"))
-        b.append(f'<rect x="{cx - 70}" y="{oy + 258}" width="140" height="80" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4"/>')
-        b.append(text(cx, oy + 303, f"Camera {i + 1}", 14, MUTED, anchor="middle"))
+        b.append(camera_view(i, cx - 70, oy + 258, 140, 92))
     group(490, 170, 4, LM)
     b.append(text(575, oy + 222, "“fold shirt”", 16, INK, anchor="middle"))
     up(575, oy + 205, oy + 162)
