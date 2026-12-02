@@ -505,22 +505,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-vit-background" class="md-nav__link">
+  <a href="#1-background" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. ViT background
+        1. Background
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. ViT background">
+    <nav class="md-nav" aria-label="1. Background">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#11-why-transformers-for-images" class="md-nav__link">
+  <a href="#11-vit-vs-cnn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.1 Why transformers for images
+        1.1 ViT vs CNN
       
     </span>
   </a>
@@ -561,10 +561,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-how-vision-encoders-learn" class="md-nav__link">
+  <a href="#15-how-they-learn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.5 How vision encoders learn
+        1.5 How they learn
       
     </span>
   </a>
@@ -611,10 +611,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#23-scaling-with-resolution" class="md-nav__link">
+  <a href="#23-resolution-scaling" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.3 Scaling with resolution
+        2.3 Resolution scaling
       
     </span>
   </a>
@@ -622,10 +622,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#24-vision-encoder-roofline" class="md-nav__link">
+  <a href="#24-roofline-estimate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.4 Vision encoder roofline
+        2.4 Roofline estimate
       
     </span>
   </a>
@@ -819,22 +819,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-vit-background" class="md-nav__link">
+  <a href="#1-background" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. ViT background
+        1. Background
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. ViT background">
+    <nav class="md-nav" aria-label="1. Background">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#11-why-transformers-for-images" class="md-nav__link">
+  <a href="#11-vit-vs-cnn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.1 Why transformers for images
+        1.1 ViT vs CNN
       
     </span>
   </a>
@@ -875,10 +875,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-how-vision-encoders-learn" class="md-nav__link">
+  <a href="#15-how-they-learn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.5 How vision encoders learn
+        1.5 How they learn
       
     </span>
   </a>
@@ -925,10 +925,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#23-scaling-with-resolution" class="md-nav__link">
+  <a href="#23-resolution-scaling" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.3 Scaling with resolution
+        2.3 Resolution scaling
       
     </span>
   </a>
@@ -936,10 +936,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#24-vision-encoder-roofline" class="md-nav__link">
+  <a href="#24-roofline-estimate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.4 Vision encoder roofline
+        2.4 Roofline estimate
       
     </span>
   </a>
@@ -1046,9 +1046,9 @@
 <h1 class="note-title" id="vision-encoders">Vision Encoders</h1>
 <h2 id="foreword">Foreword</h2>
 <p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.</p>
-<h2 id="1-vit-background">1. ViT background</h2>
-<h3 id="11-why-transformers-for-images">1.1 Why transformers for images</h3>
-<p>A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A vision transformer (ViT) lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.</p>
+<h2 id="1-background">1. Background</h2>
+<h3 id="11-vit-vs-cnn">1.1 ViT vs CNN</h3>
+<p>A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A <a href="https://cameronrwolfe.substack.com/p/vision-transformers" target="_blank">vision transformer (ViT)</a> lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.</p>
 <figure>
   <img alt="Left: a CNN passes the image through Conv 1, 2 and 3, each looking at a small window, then an MLP. Right: a Vision Transformer cuts the image into patches, projects each to a token, adds a summary token, runs L transformer blocks (LayerNorm, multi-head attention, LayerNorm, MLP, each with a skip connection), and an MLP head outputs the class" src="../assets/vision-encoders/cnn-vs-vit.svg" width="85%" />
 </figure>
@@ -1079,7 +1079,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
   <img alt="The [197, 768] encoder output splits two ways. An image classifier takes the [1, 768] class token and passes it through an MLP head to get a class label. A VLA drops the class token, projects the [196, 768] patch tokens to [196, D_LM] image tokens, and puts them in front of the M prompt tokens, giving a [196 + M, D_LM] language model input" src="../assets/vision-encoders/to-language-model.svg" width="100%" />
 </figure>
 <p><span class="arithmatex">\(M\)</span> is the number of prompt tokens. The language model then reads the image tokens like any other tokens.</p>
-<h3 id="15-how-vision-encoders-learn">1.5 How vision encoders learn</h3>
+<h3 id="15-how-they-learn">1.5 How they learn</h3>
 <p><a href="https://openai.com/index/clip/" target="_blank">CLIP</a> and <a href="https://arxiv.org/pdf/2303.15343" target="_blank">SigLIP</a> learn from image–caption pairs. <a href="https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/" target="_blank">DINOv2</a> learns from images alone.</p>
 <figure>
   <img alt="CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: the full image goes to a teacher and a crop of it goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's" src="../assets/vision-encoders/training-objectives.svg" width="100%" />
@@ -1211,7 +1211,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <li>Intensity: <span class="arithmatex">\(35.1\text{G} \div 171\text{MB} \approx\)</span> <strong>205 FLOP/byte</strong>, against ridge points of 153, 164 and 945</li>
 </ul>
 </details>
-<h3 id="23-scaling-with-resolution">2.3 Scaling with resolution</h3>
+<h3 id="23-resolution-scaling">2.3 Resolution scaling</h3>
 <p>Doubling the resolution quadruples <span class="arithmatex">\(N\)</span>. The linear layers grow with <span class="arithmatex">\(N\)</span> but attention grows with <span class="arithmatex">\(N^2\)</span>, so its share rises with resolution. With <span class="arithmatex">\(F = 4D\)</span>:</p>
 <div class="arithmatex">\[
 \text{Attention share} = \frac{4N^2D}{24ND^2 + 4N^2D} = \frac{N}{6D + N}
@@ -1254,7 +1254,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <li>GFLOPs: <span class="arithmatex">\(12 \times (24ND^2 + 4N^2D)\)</span> plus the patch projection gives ≈ <strong>35</strong>, <strong>157</strong> and <strong>899</strong></li>
 </ul>
 </details>
-<h3 id="24-vision-encoder-roofline">2.4 Vision encoder roofline</h3>
+<h3 id="24-roofline-estimate">2.4 Roofline estimate</h3>
 <p>ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this note uses those. Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:</p>
 <table>
 <thead>
@@ -1298,38 +1298,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 + \underbrace{\max\!\left(\frac{\text{attention FLOPs}}{P},\, \frac{\text{attention bytes}}{B}\right)}_{\text{attention}}
 + \underbrace{\frac{\text{elementwise bytes}}{B}}_{\text{elementwise}}
 \]</div>
-<p>At batch 1:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>A100</th>
-<th>RTX 4090</th>
-<th>Thor</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SigLIP, 224</td>
-<td>0.91 ms</td>
-<td>1.74 ms</td>
-<td>4.74 ms</td>
-</tr>
-<tr>
-<td>SigLIP, 384</td>
-<td>2.70 ms</td>
-<td>5.18 ms</td>
-<td>7.92 ms</td>
-</tr>
-<tr>
-<td>DINOv2, 224</td>
-<td>0.71 ms</td>
-<td>1.37 ms</td>
-<td>3.79 ms</td>
-</tr>
-</tbody>
-</table>
-<p>On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3 measures how far below them each GPU actually runs.</p>
+<p>On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3.2 sets it next to the measured time.</p>
 <details class="note">
 <summary>Derivation: estimates</summary>
 <p>Model shapes:</p>
@@ -1427,7 +1396,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 <h3 id="32-batch-1">3.2 Batch 1</h3>
 <p>Every encoder runs well behind its estimate:</p>
 <figure>
-  <img alt="Batch-1 latency for each encoder on the A100, RTX 4090 and Thor. For every model and GPU the estimate (hollow circle) is faster than the measurement (filled circle). Measured on A100, 4090 and Thor: SigLIP 224 3.4, 3.0 and 7.4 ms, SigLIP 384 7.2, 9.2 and 13.6 ms, DINOv2 2.9, 2.5 and 4.8 ms" src="../assets/vision-encoders/batch1-latency.svg" width="100%" />
+  <img alt="Batch-1 time per image for each encoder on the A100, RTX 4090 and Thor, as pairs of stacked bars split into matmul, attention and elementwise. In each pair the estimate from 2.4 sits above the measurement, and is shorter for every model and GPU. Estimate then measured on A100, 4090 and Thor: SigLIP 224 0.9 and 3.4, 1.7 and 3.0, 4.7 and 7.4 ms. SigLIP 384 2.7 and 7.2, 5.2 and 9.2, 7.9 and 13.6 ms. DINOv2 0.7 and 2.9, 1.4 and 2.5, 3.8 and 4.8 ms. Matmul and attention take longer than estimated everywhere" src="../assets/vision-encoders/batch1-latency.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>The estimate accounts for part of the measured time:</strong> 54 to 57% on the 4090, 25 to 38% on the A100 and 58 to 79% on Thor.</li>
@@ -1445,6 +1414,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 <li>Thor vs 4090: <span class="arithmatex">\(7.37 \div 3.05 \approx 2.4\times\)</span>, <span class="arithmatex">\(13.62 \div 9.21 \approx 1.5\times\)</span>, <span class="arithmatex">\(4.83 \div 2.55 \approx 1.9\times\)</span></li>
 </ul>
 <p>Launch overhead = time without CUDA graphs − time with them, SigLIP 224 on the A100: <span class="arithmatex">\(8.98 - 3.41 \approx 5.6\)</span> ms.</p>
+<p>The measured bars split the CUDA-graph time by each kernel type's share of GPU time in the batch-1 kernel profile, with LayerNorm counted as elementwise and the patch embedding as matmul, as in the estimate. SigLIP 224 on the A100: matmul <span class="arithmatex">\((57.4 + 1.2)\% \times 3.41 \approx 2.0\)</span> ms, attention <span class="arithmatex">\(14.0\% \times 3.41 \approx 0.5\)</span> ms, elementwise <span class="arithmatex">\((18.5 + 8.9)\% \times 3.41 \approx 0.9\)</span> ms.</p>
 </details>
 <h3 id="33-larger-batches">3.3 Larger batches</h3>
 <figure>

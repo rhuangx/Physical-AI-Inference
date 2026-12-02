@@ -388,10 +388,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-the-three-gpus-at-a-glance" class="md-nav__link">
+  <a href="#1-gpus-at-a-glance" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. The three GPUs at a glance
+        1. GPUs at a glance
       
     </span>
   </a>
@@ -411,10 +411,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#21-hierarchy-gpc-tpc-sm" class="md-nav__link">
+  <a href="#21-gpc-tpc-and-sm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.1 Hierarchy: GPC → TPC → SM
+        2.1 GPC, TPC and SM
       
     </span>
   </a>
@@ -422,10 +422,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#22-tensor-cores-and-peak-flops-by-precision" class="md-nav__link">
+  <a href="#22-tensor-core-peaks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.2 Tensor Cores and peak FLOPs by precision
+        2.2 Tensor Core peaks
       
     </span>
   </a>
@@ -450,10 +450,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#31-discrete-vs-unified-memory" class="md-nav__link">
+  <a href="#31-discrete-vs-unified" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.1 Discrete vs unified memory
+        3.1 Discrete vs unified
       
     </span>
   </a>
@@ -477,10 +477,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-clocks-and-power-settings" class="md-nav__link">
+  <a href="#4-clocks-and-power" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Clocks and power settings
+        4. Clocks and power
       
     </span>
   </a>
@@ -714,10 +714,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-the-three-gpus-at-a-glance" class="md-nav__link">
+  <a href="#1-gpus-at-a-glance" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. The three GPUs at a glance
+        1. GPUs at a glance
       
     </span>
   </a>
@@ -737,10 +737,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#21-hierarchy-gpc-tpc-sm" class="md-nav__link">
+  <a href="#21-gpc-tpc-and-sm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.1 Hierarchy: GPC → TPC → SM
+        2.1 GPC, TPC and SM
       
     </span>
   </a>
@@ -748,10 +748,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#22-tensor-cores-and-peak-flops-by-precision" class="md-nav__link">
+  <a href="#22-tensor-core-peaks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.2 Tensor Cores and peak FLOPs by precision
+        2.2 Tensor Core peaks
       
     </span>
   </a>
@@ -776,10 +776,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#31-discrete-vs-unified-memory" class="md-nav__link">
+  <a href="#31-discrete-vs-unified" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.1 Discrete vs unified memory
+        3.1 Discrete vs unified
       
     </span>
   </a>
@@ -803,10 +803,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-clocks-and-power-settings" class="md-nav__link">
+  <a href="#4-clocks-and-power" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Clocks and power settings
+        4. Clocks and power
       
     </span>
   </a>
@@ -836,7 +836,7 @@
 <h1 class="note-title" id="gpu-architecture">GPU Architecture</h1>
 <h2 id="foreword">Foreword</h2>
 <p>This series profiles the same models on three GPUs: a data-center <strong>A100</strong>, a desktop <strong>RTX 4090</strong>, and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.</p>
-<h2 id="1-the-three-gpus-at-a-glance">1. The three GPUs at a glance</h2>
+<h2 id="1-gpus-at-a-glance">1. GPUs at a glance</h2>
 <p>The three GPUs side by side:</p>
 <table>
 <thead>
@@ -919,7 +919,7 @@
 </ul>
 </details>
 <h2 id="2-inside-a-gpu">2. Inside a GPU</h2>
-<h3 id="21-hierarchy-gpc-tpc-sm">2.1 Hierarchy: GPC → TPC → SM</h3>
+<h3 id="21-gpc-tpc-and-sm">2.1 GPC, TPC and SM</h3>
 <p>Every NVIDIA GPU is built from the same nested blocks:</p>
 <table>
 <thead>
@@ -980,7 +980,7 @@
 <li>SM fill: 40 ÷ 108 ≈ <strong>37%</strong>, 40 ÷ 128 ≈ <strong>31%</strong></li>
 </ul>
 </details>
-<h3 id="22-tensor-cores-and-peak-flops-by-precision">2.2 Tensor Cores and peak FLOPs by precision</h3>
+<h3 id="22-tensor-core-peaks">2.2 Tensor Core peaks</h3>
 <p>Each Tensor Core generation adds a lower floating-point precision: the A100 goes down to FP16/BF16, the 4090 adds FP8, and Thor adds FP4. All three also run INT8. Dense peaks (2:4 structured sparsity doubles each):</p>
 <table>
 <thead>
@@ -1062,7 +1062,7 @@
 <p>Headline vs dense BF16: 2,070 ÷ 258 ≈ <strong>8×</strong>.</p>
 </details>
 <h2 id="3-memory">3. Memory</h2>
-<h3 id="31-discrete-vs-unified-memory">3.1 Discrete vs unified memory</h3>
+<h3 id="31-discrete-vs-unified">3.1 Discrete vs unified</h3>
 <p>The A100 and 4090 are <strong>discrete</strong> GPUs: they have their own memory, and input data must be copied from host RAM over PCIe Gen4 first. Thor is <strong>unified</strong>: CPU and GPU share one LPDDR5X pool, so there's no copy, but the CPU and GPU compete for the same 273 GB/s.</p>
 <table>
 <thead>
@@ -1118,7 +1118,7 @@
 </details>
 <h3 id="32-l2-cache">3.2 L2 cache</h3>
 <p>All SMs share one L2 cache in front of DRAM: <strong>40 MB</strong> on the A100, <strong>72 MB</strong> on the 4090 and <strong>32 MB</strong> on Thor. Small models, or individual layers of a VLA action head, may fit entirely in L2 and stop being limited by DRAM bandwidth. Watch for this in later profiles: a kernel that "beats" peak DRAM bandwidth is reading from L2.</p>
-<h2 id="4-clocks-and-power-settings">4. Clocks and power settings</h2>
+<h2 id="4-clocks-and-power">4. Clocks and power</h2>
 <p>The same GPU can run at different clocks, so every measurement records how the GPU was configured:</p>
 <ul>
 <li><strong>A100 and 4090:</strong> clocks boost up and down with temperature and power. Lock them with <code>nvidia-smi --lock-gpu-clocks</code> so runs are comparable.</li>
