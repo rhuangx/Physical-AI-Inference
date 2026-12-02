@@ -1255,7 +1255,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 </ul>
 </details>
 <h3 id="24-vision-encoder-roofline">2.4 Vision encoder roofline</h3>
-<p>Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:</p>
+<p>ViT-B/16 was the teaching example. VLAs run larger encoders, so the rest of this note uses those. Recent VLAs have moved away from CLIP to SigLIP and DINOv2, so section 3 profiles the encoders they actually run, all with 14-pixel patches:</p>
 <table>
 <thead>
 <tr>
@@ -1329,7 +1329,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 </tr>
 </tbody>
 </table>
-<p>On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth.</p>
+<p>On the A100 and 4090 the matmuls are compute-bound and take most of the time. On Thor the matmul term is set by reading the weights, and the elementwise traffic adds a third to a half, because it meets the lowest bandwidth. The estimate uses the spec peaks. Section 3 measures how far below them each GPU actually runs.</p>
 <details class="note">
 <summary>Derivation: estimates</summary>
 <p>Model shapes:</p>
@@ -1468,6 +1468,7 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 <ul>
 <li><strong>Idle SMs.</strong> At 256 tokens the main matmuls launch fewer thread blocks than the GPU has SMs.</li>
 <li><strong>Kernels below peak.</strong> Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the copy bandwidth, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.</li>
+<li><strong>The byte count holds up.</strong> On the 4090 at batch 8, the elementwise kernels would need 928 GB/s, 92% of peak, to move the estimated bytes in the measured time, so the count cannot be much too high. The A100 and Thor run these kernels further below their bandwidth.</li>
 </ul>
 <details class="note">
 <summary>Derivation: Thor bandwidth and matmul peak</summary>
@@ -1476,12 +1477,47 @@ T \approx \underbrace{\max\!\left(\frac{\text{matmul FLOPs}}{P},\, \frac{\text{w
 <li>BF16 matmul: <span class="arithmatex">\(2 \times 4096^3 \div 1.009\text{ ms} \approx 136\)</span> TFLOPS</li>
 </ul>
 </details>
+<details class="note">
+<summary>Derivation: checking the elementwise byte count</summary>
+<p>SigLIP 224 at batch 8 moves <span class="arithmatex">\(8 \times 406\text{ MB} \approx 3.25\)</span> GB of elementwise traffic. Implied bandwidth = bytes ÷ measured elementwise and norm time:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Estimated time</th>
+<th>Measured time</th>
+<th>Implied bandwidth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTX 4090</td>
+<td><span class="arithmatex">\(3.25\text{ GB} \div 1{,}008\text{ GB/s} \approx 3.22\)</span> ms</td>
+<td>3.50 ms</td>
+<td><span class="arithmatex">\(3.25 \div 3.50 \approx 928\)</span> GB/s, 92% of 1,008</td>
+</tr>
+<tr>
+<td>A100</td>
+<td><span class="arithmatex">\(3.25 \div 2{,}039 \approx 1.59\)</span> ms</td>
+<td>4.58 ms</td>
+<td><span class="arithmatex">\(\approx 710\)</span> GB/s, 35% of 2,039</td>
+</tr>
+<tr>
+<td>Thor</td>
+<td><span class="arithmatex">\(3.25 \div 273 \approx 11.90\)</span> ms</td>
+<td>15.94 ms</td>
+<td><span class="arithmatex">\(\approx 204\)</span> GB/s, 79% of the measured 257</td>
+</tr>
+</tbody>
+</table>
+</details>
 <h2 id="4-takeaways">4. Takeaways</h2>
 <ul>
 <li><strong>One camera at 224 px</strong> takes 2.5 to 3.4 ms on the A100 and RTX 4090, and 4.8 to 7.4 ms on Thor. At 384 px SigLIP takes 7.2 to 13.6 ms.</li>
 <li><strong>Three cameras cost 1.7 to 2.6× one</strong>, not 3× and not 1×.</li>
 <li><strong>Use CUDA graphs</strong> at batch 1. Without them, a slow host CPU added 5.6 ms per pass.</li>
 <li><strong>On Thor, peak FLOPS is not the limit.</strong> Elementwise traffic and how well the matmul kernels use the Tensor Cores decide its speed.</li>
+<li><strong>The gap is fixable.</strong> Fusing the elementwise kernels into the matmuls around them, for example with <code>torch.compile</code>, targets exactly the traffic this note measures. That is the next post.</li>
 </ul>
 
 
