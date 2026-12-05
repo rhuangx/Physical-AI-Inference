@@ -99,8 +99,8 @@ def main():
                       "checkpoint": str(args.checkpoint), "timestamp": datetime.now(timezone.utc).isoformat()},
               "nvidia_smi_before": nvidia_smi(), "runs": []}
     for b in batches:
-        step = tensor_spec.zero_spec_nest(py_policy.time_step_spec, outer_dims=(b,))
-        obs = dict(step.observation)
+        step = tensor_spec.zero_spec_nest(tensor_spec.from_spec(py_policy.time_step_spec), outer_dims=(b,))
+        obs = step.observation.copy()
         obs["image"] = tf.constant(rng.integers(0, 256, (b, 256, 320, 3), dtype=np.uint8))
         obs["natural_language_embedding"] = tf.constant(rng.standard_normal((b, 512), dtype=np.float32))
         step = step._replace(observation=obs, step_type=tf.ones((b,), tf.int32))   # MID steps
