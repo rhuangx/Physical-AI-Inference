@@ -1,0 +1,8 @@
+# PyTorch RT-1 (maruya24/pytorch_robotics_transformer) and the shared profiling helpers. Python 3.10.
+torch==2.5.1
+torchvision==0.20.1
+timm==1.0.12
+gym==0.26.2
+numpy==1.26.4
+scikit-image==0.22.0
+matplotlib==3.8.2
