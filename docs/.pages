@@ -2,4 +2,5 @@ nav:
   - Home: index.md
   - gpu-fundamentals
   - model-building-blocks
+  - vla-profiling
   - ...
