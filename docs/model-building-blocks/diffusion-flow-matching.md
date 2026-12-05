@@ -8,6 +8,9 @@ title: "Diffusion & Flow Matching"
 
 A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
 
+- **Result:** π0's 0.3B action expert takes 22 to 31 ms per action on the A100 and RTX 4090 and 49 ms on Thor, as long as its 2.5B language model, because each of its 10 steps is about 900 tiny kernels, and the A100 runs them at 11% of its limit.
+- **What to do:** time grows linearly with the steps, so fewer steps is the biggest lever. Without CUDA graphs it runs 4.4 to 6.7× slower on the A100 and 4090. At batch 1 the 4090 beats the A100, 22 against 31 ms. Fusing the elementwise kernels targets 30 to 52% of the expert's time.
+
 
 
 ## 1. Background

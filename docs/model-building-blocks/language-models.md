@@ -8,6 +8,9 @@ title: "Language Models"
 
 The [language model](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison){ target="_blank" } reads the image tokens from the vision encoder together with the text prompt. Some VLAs hand its state to a separate action head, others decode the actions as tokens. This note covers how a language model runs, using the two that VLAs use most: Gemma 2B in π0 and π0.5, and Llama 2 7B in OpenVLA.
 
+- **Result:** π0's prefill takes 22 to 27 ms on the A100 and RTX 4090 and 59 ms on Thor, but OpenVLA's six decode steps push its language model to 101 to 425 ms, with each step streaming every weight at 75 to 91% of peak bandwidth.
+- **What to do:** for VLAs that decode, memory bandwidth sets the speed, so pick the GPU with the most of it and keep the decode steps few. CUDA graphs cut a Gemma decode step from 14.9 to 5.2 ms on the A100, and fusing the elementwise kernels would save up to 2.6 ms per token there.
+
 
 
 ## 1. Background
