@@ -71,8 +71,7 @@ def time_steps(policy, step, state, warmup, iters):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--checkpoint", required=True, type=Path)
-    ap.add_argument("--batches", nargs="+", type=int, default=[1, 2, 4, 8])
-    ap.add_argument("--quick", action="store_true", help="smoke test: batch 1, 3 warmup and 5 timed steps")
+    ap.add_argument("--quick", action="store_true", help="smoke test: 3 warmup and 5 timed steps")
     ap.add_argument("--warmup", type=int, default=20)
     ap.add_argument("--iters", type=int, default=100)
     ap.add_argument("--out", type=Path, required=True)
@@ -84,7 +83,7 @@ def main():
     slug = re.sub(r"[^a-z0-9]+", "-", gpu.lower()).strip("-")
     mode = "xla-auto" if "auto_jit=2" in os.environ.get("TF_XLA_FLAGS", "") else "default"
     warmup, iters = (3, 5) if args.quick else (args.warmup, args.iters)
-    batches = [1] if args.quick else args.batches
+    batches = [1]                                   # the SavedModel was exported with batch size 1 baked in
     print(f"GPU: {gpu}  TensorFlow {tf.__version__}  mode {mode}")
 
     py_policy = py_tf_eager_policy.SavedModelPyTFEagerPolicy(str(args.checkpoint), load_specs_from_pbtxt=True,

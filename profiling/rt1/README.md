@@ -2,7 +2,7 @@
 
 Times the released RT-1 checkpoint as Google shipped it: `rt1main` from
 [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer) (RT-1 trained on
-700 tasks), a TF-Agents SavedModel with FP32 weights, run in TensorFlow 2.15 at batch 1 to 8. Each timed step feeds
+700 tasks), a TF-Agents SavedModel with FP32 weights, run in TensorFlow 2.15 at batch 1, the only batch size the SavedModel accepts. Each timed step feeds
 the policy state (the 6-frame history and the action tokens) returned by the step before. `plot_results.py` draws
 the RT-1 note's figures.
 
@@ -29,7 +29,7 @@ bash profiling/rt1/run.sh             # downloads the pinned checkpoint, builds 
 
 | File | Contents |
 |---|---|
-| `<gpu>-default.json`, `<gpu>-xla-auto.json` | Median, p95 and min time per step for batch 1, 2, 4 and 8, versions, git commit, clocks before and after |
+| `<gpu>-default.json`, `<gpu>-xla-auto.json` | Median, p95 and min time per step at batch 1, versions, git commit, clocks before and after |
 | `<gpu>-default-quick.json` | The smoke test |
 | `quick.log`, `full.log`, `xla.log` | Console output |
 | `run-info.txt` | Date, commit, pinned checkpoint, pod |
