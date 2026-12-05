@@ -7,6 +7,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
+export HF_HUB_ENABLE_HF_TRANSFER=0          # the pod image turns on hf_transfer, which this venv lacks
 GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
 SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 OUT=results/octo/$SLUG
@@ -28,7 +29,7 @@ python -m pip install -q uv
 python -m uv pip install -q --python $VENV/bin/python -r profiling/octo/requirements.txt
 python -m uv pip install -q --python $VENV/bin/python --no-deps -e $SRC
 
-HF_HUB_ENABLE_HF_TRANSFER=0 $VENV/bin/python - <<EOF    # the pod image turns on hf_transfer, which this venv lacks
+$VENV/bin/python - <<EOF
 from huggingface_hub import snapshot_download
 for name, rev in (("octo-small-1.5", "$SMALL_REV"), ("octo-base-1.5", "$BASE_REV")):
     snapshot_download(f"rail-berkeley/{name}", revision=rev, local_dir=f"$CKPT/{name}")
