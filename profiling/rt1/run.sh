@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Time the released RT-1 checkpoint (TensorFlow) and save everything needed to reproduce it
-# under results/rt-1/<gpu>/.
+# Time the released RT-1 checkpoint (TensorFlow, XLA auto-clustering), then rebuild the network from
+# Google's code with the same weights to time and trace three schedules. Saves everything needed to
+# reproduce it under results/rt-1/<gpu>/.
 #
 # Usage (from the repo root, on the pod):
-#   bash profiling/rt1/run.sh          # quick smoke test, then default executor and XLA auto-clustering
+#   bash profiling/rt1/run.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -30,6 +31,14 @@ python -m pip install -q uv
 [[ -x $VENV/bin/python ]] || python -m uv venv -q -p 3.11 $VENV
 python -m uv pip install -q --python $VENV/bin/python -r profiling/rt1/requirements.txt
 
+# Google's network code, pinned to the same commit as the checkpoint, for the rebuild.
+SRC=/workspace/rt1-src
+if [[ ! -d $SRC/robotics_transformer/.git ]]; then
+  mkdir -p $SRC
+  git clone -q https://github.com/google-research/robotics_transformer.git $SRC/robotics_transformer
+fi
+git -C $SRC/robotics_transformer checkout -q $SHA
+
 echo "== $GPU -> $OUT"
 {
   echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -42,7 +51,9 @@ lscpu > "$OUT/lscpu.txt"
 nvidia-smi -q > "$OUT/nvidia-smi.txt" 2>&1 || true
 $VENV/bin/python -m pip freeze > "$OUT/pip-freeze.txt" 2>/dev/null || python -m uv pip freeze --python $VENV/bin/python > "$OUT/pip-freeze.txt"
 
+export TF_XLA_FLAGS=--tf_xla_auto_jit=2
 $VENV/bin/python -u profiling/rt1/bench.py --checkpoint $CKPT --quick --out "$OUT" 2>&1 | tee "$OUT/quick.log"
-$VENV/bin/python -u profiling/rt1/bench.py --checkpoint $CKPT --out "$OUT" 2>&1 | tee "$OUT/full.log"
-TF_XLA_FLAGS=--tf_xla_auto_jit=2 $VENV/bin/python -u profiling/rt1/bench.py --checkpoint $CKPT --out "$OUT" 2>&1 | tee "$OUT/xla.log"
+$VENV/bin/python -u profiling/rt1/bench.py --checkpoint $CKPT --out "$OUT" 2>&1 | tee "$OUT/xla.log"
+unset TF_XLA_FLAGS
+PYTHONPATH=$SRC $VENV/bin/python -u profiling/rt1/rebuild.py --checkpoint $CKPT --out "$OUT" 2>&1 | tee "$OUT/rebuild.log"
 echo "== done: $OUT"
