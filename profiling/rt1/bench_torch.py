@@ -110,6 +110,7 @@ def make_step(net, dev):
     with torch.inference_mode():
         for i in range(T):                              # fill the history with the port's own forward()
             _, state = net({"image": preprocess(frames[i]), "natural_language_embedding": emb}, network_state=state)
+            state["seq_idx"] = state["seq_idx"].reshape(1)   # forward() returns it 0-dim, which its next call cannot index
         full = {k: v.clone() for k, v in state.items()}
         ours = steady_step(net, frames[T], emb, full)
         _, after = net({"image": preprocess(frames[T]), "natural_language_embedding": emb}, network_state=state)
