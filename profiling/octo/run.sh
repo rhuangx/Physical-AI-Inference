@@ -28,7 +28,7 @@ python -m pip install -q uv
 python -m uv pip install -q --python $VENV/bin/python -r profiling/octo/requirements.txt
 python -m uv pip install -q --python $VENV/bin/python --no-deps -e $SRC
 
-$VENV/bin/python - <<EOF
+HF_HUB_ENABLE_HF_TRANSFER=0 $VENV/bin/python - <<EOF    # the pod image turns on hf_transfer, which this venv lacks
 from huggingface_hub import snapshot_download
 for name, rev in (("octo-small-1.5", "$SMALL_REV"), ("octo-base-1.5", "$BASE_REV")):
     snapshot_download(f"rail-berkeley/{name}", revision=rev, local_dir=f"$CKPT/{name}")
