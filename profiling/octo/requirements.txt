@@ -17,6 +17,7 @@ tqdm
 tensorflow==2.15.0
 tensorflow_probability==0.23.0
 tensorflow_datasets==4.9.2
+tensorflow_metadata==1.14.0
 transformers==4.36.2
 huggingface_hub==0.20.3
 dlimp @ git+https://github.com/kvablack/dlimp@5edaa4691567873d495633f2708982b42edf1972
