@@ -98,21 +98,20 @@ def build(checkpoint):
     obs = {"image": tf.zeros((1, 256, 320, 3), tf.uint8), "natural_language_embedding": tf.zeros((1, 512))}
     net(obs, network_state=state, training=False)
 
-    src = list(py_policy._policy.model_variables)
+    # The checkpoint's network was the second one built in its process, so its scope is transformer_network_1.
+    # Its one extra variable, the scalar Variable:0, is the training step counter.
+    src = {v.name.replace("transformer_network_1/", "transformer_network/"): v
+           for v in py_policy._policy.model_variables if v.name != "Variable:0"}
     dst = list(net.variables)
-    by_name = {v.name: v for v in src}
-    if all(v.name in by_name for v in dst) and len(src) == len(dst):
-        pairs, how = [(by_name[v.name], v) for v in dst], "name"
-    else:
-        pairs, how = list(zip(src, dst)), "order"
-    assert len(src) == len(dst), f"{len(src)} checkpoint variables vs {len(dst)} in the rebuilt network"
-    bad = [(s.name, d.name, s.shape, d.shape) for s, d in pairs if s.shape != d.shape]
-    assert not bad, f"shape mismatches ({how}): {bad[:5]}"
-    for s, d in pairs:
-        d.assign(s)
-    n_params = int(sum(np.prod(v.shape) for v in dst))
-    print(f"Copied {len(dst)} variables by {how}, {n_params / 1e6:.1f}M parameters")
-    return py_policy, net, {"variables": len(dst), "matched_by": how, "parameters": n_params}
+    missing = [v.name for v in dst if v.name not in src]
+    assert not missing and len(src) == len(dst), f"unmatched variables: {missing[:5]}, {len(src)} vs {len(dst)}"
+    bad = [(v.name, src[v.name].shape, v.shape) for v in dst if src[v.name].shape != v.shape]
+    assert not bad, f"shape mismatches: {bad[:5]}"
+    for v in dst:
+        v.assign(src[v.name])
+    n_params = int(sum(np.prod(v.shape) for v in net.trainable_variables))   # BatchNorm statistics excluded
+    print(f"Copied {len(dst)} variables by name, {n_params / 1e6:.1f}M parameters")
+    return py_policy, net, {"variables": len(dst), "parameters": n_params}
 
 
 def schedules(net):
