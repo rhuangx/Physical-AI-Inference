@@ -1191,6 +1191,10 @@
 <h1 class="note-title" id="language-models">Language Models</h1>
 <h2 id="foreword">Foreword</h2>
 <p>The <a href="https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison" target="_blank">language model</a> reads the image tokens from the vision encoder together with the text prompt. Some VLAs hand its state to a separate action head, others decode the actions as tokens. This note covers how a language model runs, using the two that VLAs use most: Gemma 2B in π0 and π0.5, and Llama 2 7B in OpenVLA.</p>
+<ul>
+<li><strong>Result:</strong> π0's prefill takes 22 to 27 ms on the A100 and RTX 4090 and 59 ms on Thor, but OpenVLA's six decode steps push its language model to 101 to 425 ms, with each step streaming every weight at 75 to 91% of peak bandwidth.</li>
+<li><strong>What to do:</strong> for VLAs that decode, memory bandwidth sets the speed, so pick the GPU with the most of it and keep the decode steps few. CUDA graphs cut a Gemma decode step from 14.9 to 5.2 ms on the A100, and fusing the elementwise kernels would save up to 2.6 ms per token there.</li>
+</ul>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-encoder-to-decoder">1.1 Encoder to decoder</h3>
 <p>The original <a href="https://jalammar.github.io/illustrated-transformer/" target="_blank">Transformer</a> has two halves. The <strong>encoder</strong> reads the whole input at once, and every token sees every other token. A ViT is exactly this half. The <strong>decoder</strong> writes the output one token at a time. Its masked attention lets each token see only the tokens before it, and its cross-attention reads the encoder's output.</p>

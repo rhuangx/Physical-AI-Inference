@@ -1191,6 +1191,10 @@
 <h1 class="note-title" id="vision-encoders">Vision Encoders</h1>
 <h2 id="foreword">Foreword</h2>
 <p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<ul>
+<li><strong>Result:</strong> at batch 1, one camera at 224 px takes 3.0 to 3.4 ms on the A100 and RTX 4090 and 7.4 ms on Thor, and the A100 uses only 23% of its limit, because its matmuls are too small to fill it.</li>
+<li><strong>What to do:</strong> use CUDA graphs and batch the cameras into one pass, so three cost 1.7 to 2.6× one, not 3×. At 224 px the 4090 is as fast as the A100. Fusing the elementwise and norm kernels targets 19 to 36% of the GPU time.</li>
+</ul>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-vit-vs-cnn">1.1 ViT vs CNN</h3>
 <p>A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A <a href="https://cameronrwolfe.substack.com/p/vision-transformers" target="_blank">vision transformer (ViT)</a> lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.</p>
