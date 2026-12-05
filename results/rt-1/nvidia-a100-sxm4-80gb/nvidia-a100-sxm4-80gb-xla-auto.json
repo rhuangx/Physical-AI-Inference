@@ -1,0 +1,51 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "mode": "xla-auto",
+  "env": {
+    "tensorflow": "2.15.1",
+    "python": "3.11.18",
+    "tf32": true,
+    "tf_xla_flags": "--tf_xla_auto_jit=2",
+    "quick": false,
+    "warmup": 20,
+    "iters": 100,
+    "git": {
+      "commit": "df602a47451c8a9ca0dcf50320ea3e189b97d418",
+      "profiling_dirty": false
+    },
+    "checkpoint": "/workspace/rt1main",
+    "timestamp": "2026-12-05T21:53:40.662042+00:00"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1140",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "87.54",
+    "power.limit": "400.00",
+    "temperature.gpu": "30"
+  },
+  "runs": [
+    {
+      "batch": 1,
+      "median_ms": 26.828705449588597,
+      "p95_ms": 42.220708914101124,
+      "min_ms": 19.794530933722854,
+      "iters": 100,
+      "steps_per_s": 37.27350922238905
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "164.31",
+    "power.limit": "400.00",
+    "temperature.gpu": "34"
+  }
+}

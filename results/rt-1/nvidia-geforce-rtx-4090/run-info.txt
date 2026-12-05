@@ -1,0 +1,5 @@
+date_utc: 2026-12-05T21:48:04Z
+git_commit: df602a47451c8a9ca0dcf50320ea3e189b97d418
+git_dirty_profiling: 0
+checkpoint: google-research/robotics_transformer@4569641b8111f3f402c32d8e24becd2a6e952ecc trained_checkpoints/rt1main
+pod_id: ejo98r6wjj03ok
