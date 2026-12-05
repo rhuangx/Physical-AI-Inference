@@ -54,8 +54,9 @@ def _tensors(dims, types):
     return out
 
 
-def op_cost(name, dims, types):
-    """Estimated (FLOPs, bytes) of one PyTorch op from its input shapes."""
+def op_cost(name, dims, types, concrete=None):
+    """Estimated (FLOPs, bytes) of one PyTorch op from its input shapes (and, for convolutions, its stride and
+    padding from the trace's concrete inputs, when recorded)."""
     ts = _tensors(dims, types)
     shapes = [d for d in dims if isinstance(d, list) and d and not isinstance(d[0], list)]
     size = ts[0][1] if ts else 2
@@ -70,8 +71,18 @@ def op_cost(name, dims, types):
         q, k = shapes[0], shapes[1]
         return 4 * math.prod(q) * max(k[1:]), inputs + math.prod(q) * size
     if "convolution" in short and len(shapes) >= 2:
+        # 2 x batch x output pixels x C_out x (C_in per group x kernel). Without a recorded stride and padding,
+        # stride = kernel and no padding, as in a patch embedding.
         x, w = shapes[0], shapes[1]
-        return 2 * x[0] * w[0] * math.prod(x[1:]), inputs + x[0] * w[0] * math.prod(x[2:]) // math.prod(w[2:]) * size
+        k = w[2:]
+        stride, pad = list(k), [0] * len(k)
+        try:
+            stride = [int(v) for v in concrete[3].strip("[]").split(",")]
+            pad = [int(v) for v in concrete[4].strip("[]").split(",")]
+        except (TypeError, IndexError, ValueError):
+            pass
+        out = [(n + 2 * p - kk) // s + 1 for n, kk, s, p in zip(x[2:], k, stride, pad)]
+        return 2 * x[0] * w[0] * math.prod(w[1:]) * math.prod(out), inputs + x[0] * w[0] * math.prod(out) * size
     if short in ("cat", "stack"):
         return 0, 2 * inputs
     if short.endswith("_"):
@@ -127,7 +138,8 @@ def capture(eager_fn, graph_fn, case, out_dir, gpu, peaks, warmup=20, replays=5)
         if op is None:
             costs.append((None, None))
             continue
-        fl, by = op_cost(op["name"], op["args"].get("Input Dims", []), op["args"].get("Input type", []))
+        fl, by = op_cost(op["name"], op["args"].get("Input Dims", []), op["args"].get("Input type", []),
+                         op["args"].get("Concrete Inputs"))
         share = k["dur"] / op_time[k["args"]["External id"]] if op_time[k["args"]["External id"]] else 1.0
         costs.append((fl * share, by * share))
 
