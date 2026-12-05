@@ -1,0 +1,22 @@
+# Octo pins JAX 0.4.20, Flax 0.7.5 and TensorFlow 2.15. The rest are the versions from late 2023 that its model
+# code needs: Flax T5 left transformers in v5, and newer Orbax needs a newer JAX. Python 3.10.
+--find-links https://storage.googleapis.com/jax-releases/jax_cuda_releases.html
+jax[cuda12_pip]==0.4.20
+jaxlib==0.4.20+cuda12.cudnn89
+flax==0.7.5
+orbax-checkpoint==0.4.4
+optax==0.1.5
+chex==0.1.85
+distrax==0.1.5
+numpy==1.24.3
+ml_dtypes==0.2.0
+ml_collections==0.1.1
+scipy==1.11.4
+einops==0.7.0
+tqdm
+tensorflow==2.15.0
+tensorflow_probability==0.23.0
+tensorflow_datasets==4.9.2
+transformers==4.36.2
+huggingface_hub==0.20.3
+dlimp @ git+https://github.com/kvablack/dlimp@5edaa4691567873d495633f2708982b42edf1972
