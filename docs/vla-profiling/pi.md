@@ -107,21 +107,14 @@ The released code encodes all three cameras, runs Gemma 2B once over the padded 
 
 ### 2.2 Bytes and intensity
 
-Both run in BF16. SigLIP reads its 0.8 GB of weights once per camera, and Gemma reads its 4.0 GB once. The action expert reads its 0.62 GB in every denoising step, 6.2 GB per action chunk. π0.5's norm layers stay in FP32 in the released code, so they add another 0.47 GB to every step. The activations cost more than the weights. Gemma's 816 or 968 tokens move 8.4 or 10.6 GB through its MLP, its residual stream and its attention scores, which the released code computes without a fused kernel.
+Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
 
-$$
-I_{\pi_0} \approx \frac{4.38\text{ TFLOPs}}{29.0\text{ GB}} \approx 151 \text{ FLOP/byte} \qquad I_{\pi_{0.5}} \approx \frac{5.02\text{ TFLOPs}}{36.6\text{ GB}} \approx 137 \text{ FLOP/byte}
-$$
-
-Over the whole step, both are just below the BF16 ridge point of the A100 (153) and the RTX 4090 (164), and far below Thor's (945). But that average hides three very different blocks:
-
-| | π0 | π0.5 |
-|---|---|---|
-| SigLIP and projector | 4.3 GB, 155 FLOP/byte | 4.3 GB, 155 FLOP/byte |
-| Gemma 2B, prefill | 12.4 GB, 270 FLOP/byte | 14.5 GB, 274 FLOP/byte |
-| Action expert, 10 steps | 12.4 GB, 31 FLOP/byte | 17.8 GB, 22 FLOP/byte |
-
-**The prefill is compute-bound on the A100 and 4090, and the action expert is memory-bound on every GPU.** The vision encoder sits right at the ridge point of both. On Thor all three are memory-bound. The expert does 8 to 9% of the FLOPs but moves 43% of π0's bytes and 49% of π0.5's, so π0.5's extra cost is mostly in its denoising steps: 1.4× the bytes of π0's for the same FLOPs.
+| | π0 AI | π0.5 AI | A100 (153) | RTX 4090 (164) | Thor (945) |
+|---|---|---|---|---|---|
+| Vision encoder | 155 | 155 | compute-bound | memory-bound | memory-bound |
+| Language model | 270 | 274 | compute-bound | compute-bound | memory-bound |
+| Action | 31 | 22 | memory-bound | memory-bound | memory-bound |
+| **Whole step** | **151** | **137** | **memory-bound** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights in BF16: SigLIP and projector $414.8\text{M} \times 2 \approx 0.83$ GB, Gemma's layers $1.98\text{B} \times 2 \approx 3.96$ GB, action expert $311.4\text{M} \times 2 \approx 0.62$ GB. The action, state and step layers stay in FP32, 0.01 GB, and so do π0.5's norm layers, $116.5\text{M} \times 4 \approx 0.47$ GB. Gemma's embedding table is only read one row per token
@@ -165,7 +158,9 @@ One step's roofline time from section 2.2, against its measured time. The vision
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of π0 and the second one step of π0.5, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+
+**One π0 step:** SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.
 
 <figure markdown="span">
   ![One π0 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then Gemma's prefill with the tallest bars, then 10 identical denoising steps of short kernels. A100: 83.7 ms, 12,471 kernels, vision encoder 22%, language model 61%, action 13%, 28% on average. RTX 4090: 67.0 ms, 13,056 kernels, 49%, 91% and 42%, 62% on average. Thor: 158.0 ms, 11,823 kernels, 69%, 74% and 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
@@ -173,6 +168,8 @@ One step with CUDA graphs. Each bar is a kernel or a run of very short ones: wid
 
 - **Gemma's prefill is well used.** Its long prompt gives the GPU plenty to do at once.
 - **The action expert's kernels are too small.** It has few tokens, so it leaves most of the A100 empty. Thor is small enough to come close to its memory limit instead.
+
+**One π0.5 step:** the same stages, with a longer prompt and adaptive norms.
 
 <figure markdown="span">
   ![One π0.5 step per GPU, drawn the same way. A100: 90.3 ms, 13,881 kernels, vision encoder 22%, language model 66%, action 18%, 32% on average. RTX 4090: 76.7 ms, 14,516 kernels, 49%, 96% and 50%, 68% on average. Thor: 195.7 ms, 13,253 kernels, 69%, 75% and 70%, 68% on average](../assets/pi/timeline-pi05.svg){ width="100%" }

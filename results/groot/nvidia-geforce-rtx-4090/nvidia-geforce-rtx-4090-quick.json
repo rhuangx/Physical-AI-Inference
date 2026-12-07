@@ -1,0 +1,208 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.9.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "transformers": "4.57.3",
+    "timestamp": "2026-12-07T23:05:04.925084+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7B13 64-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "3541.3679"
+    },
+    "git": {
+      "commit": "788b400a7e08de622914345b9f1d10627c9d4a0b",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "27.37",
+    "power.limit": "450.00",
+    "temperature.gpu": "35"
+  },
+  "models": {
+    "groot": {
+      "params": 3144016000,
+      "tokens": 141,
+      "embodiment_id": 2,
+      "actions_shape": [
+        1,
+        40,
+        132
+      ],
+      "max_abs_diff_vs_get_action": 0.0,
+      "max_abs_action": 3.578125,
+      "runs": [
+        {
+          "mode": "graph",
+          "batch": 1,
+          "median_ms": 28.000064849853516,
+          "p95_ms": 29.259775161743164,
+          "p99_ms": 29.259775161743164,
+          "min_ms": 27.93155288696289,
+          "iters": 5,
+          "warmup": 3,
+          "times_ms": [
+            29.2598,
+            28.8696,
+            27.9316,
+            27.9962,
+            28.0001
+          ],
+          "samples": {
+            "source": "nvml",
+            "note": null,
+            "n": 2,
+            "interval_ms": 100.0,
+            "sm_clock_mhz": {
+              "mean": 2520,
+              "min": 2520,
+              "max": 2520
+            },
+            "mem_clock_mhz": {
+              "mean": 10251,
+              "min": 10251,
+              "max": 10251
+            },
+            "power_w": {
+              "mean": 94.414,
+              "min": 94.414,
+              "max": 94.414
+            }
+          },
+          "samples_raw": [
+            [
+              0.007,
+              2520,
+              10251,
+              94.414
+            ],
+            [
+              0.107,
+              2520,
+              10251,
+              94.414
+            ]
+          ],
+          "energy_per_step_mj": 2643.59812273407,
+          "peak_allocated_bytes": 6339355648,
+          "reserved_bytes": 6528434176
+        },
+        {
+          "mode": "eager",
+          "batch": 1,
+          "median_ms": 135.91244506835938,
+          "p95_ms": 139.84576416015625,
+          "p99_ms": 139.84576416015625,
+          "min_ms": 132.73391723632812,
+          "iters": 5,
+          "warmup": 3,
+          "times_ms": [
+            135.9124,
+            139.8458,
+            135.8867,
+            132.7339,
+            139.0531
+          ],
+          "samples": {
+            "source": "nvml",
+            "note": null,
+            "n": 7,
+            "interval_ms": 100.0,
+            "sm_clock_mhz": {
+              "mean": 2715,
+              "min": 2715,
+              "max": 2715
+            },
+            "mem_clock_mhz": {
+              "mean": 10251,
+              "min": 10251,
+              "max": 10251
+            },
+            "power_w": {
+              "mean": 146.53085714285714,
+              "min": 138.413,
+              "max": 149.778
+            }
+          },
+          "samples_raw": [
+            [
+              0.0,
+              2715,
+              10251,
+              138.413
+            ],
+            [
+              0.1,
+              2715,
+              10251,
+              138.413
+            ],
+            [
+              0.2,
+              2715,
+              10251,
+              149.778
+            ],
+            [
+              0.301,
+              2715,
+              10251,
+              149.778
+            ],
+            [
+              0.401,
+              2715,
+              10251,
+              149.778
+            ],
+            [
+              0.501,
+              2715,
+              10251,
+              149.778
+            ],
+            [
+              0.601,
+              2715,
+              10251,
+              149.778
+            ]
+          ],
+          "energy_per_step_mj": 19915.367072248187,
+          "peak_allocated_bytes": 6385453056,
+          "reserved_bytes": 6603931648
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2715",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "132.32",
+    "power.limit": "450.00",
+    "temperature.gpu": "39"
+  }
+}

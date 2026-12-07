@@ -85,13 +85,12 @@ The released code runs T5 and both cameras' CNNs on both frames every step, then
 
 ### 2.2 Bytes and intensity
 
-The released checkpoints store and run Octo in FP32, and JAX does the matrix math in TF32 on the A100 and RTX 4090. The weights are read once per step: 0.37 GB for Octo-Base or 0.11 GB for Octo-Small, plus 0.34 GB for T5's layers. In Octo-Small, T5 is three quarters of the weight bytes. The activations cost more than the weights. The transformer's 690 tokens make every layer's attention scores large: 690 × 690 per head, which in Octo-Base comes to 1.1 GB a step, more than all the weights. All the transformer's activations come to 2.06 GB in Octo-Base and 1.03 GB in Octo-Small, against 0.1 GB for the CNNs and T5.
+Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is for BF16.
 
-$$
-I_{\text{Base}} \approx \frac{140.7\text{ GFLOPs}}{2.87\text{ GB}} \approx 49 \text{ FLOP/byte} \qquad I_{\text{Small}} \approx \frac{43.8\text{ GFLOPs}}{1.58\text{ GB}} \approx 28 \text{ FLOP/byte}
-$$
-
-Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), and below Thor's BF16 ridge point (945), so **a step is memory-bound**. It is the activations that make it so. The weight traffic alone gives about 198 FLOP/byte for Octo-Base and 97 for Octo-Small, both above the ridge on the A100 and 4090.
+| | AI | A100 (77) | RTX 4090 (82) | Thor (945) |
+|---|---|---|---|---|
+| **Octo-Base, whole step** | **49** | **memory-bound** | **memory-bound** | **memory-bound** |
+| **Octo-Small, whole step** | **28** | **memory-bound** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights: Octo-Base $93\text{M} \times 4 \approx 0.37$ GB, Octo-Small $27\text{M} \times 4 \approx 0.11$ GB, T5 layers $84.9\text{M} \times 4 \approx 0.34$ GB. Only 16 rows of T5's embedding table are read

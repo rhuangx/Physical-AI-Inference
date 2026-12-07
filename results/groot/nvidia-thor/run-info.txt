@@ -1,0 +1,7 @@
+date_utc: 2026-12-07T23:12:52Z
+git_commit: 788b400a7e08de622914345b9f1d10627c9d4a0b
+git_dirty_profiling: 0
+code: NVIDIA/Isaac-GR00T@708617f5716c63fc0a327391492ea2b91977ae90
+checkpoint: nvidia/GR00T-N1.7-LIBERO@658540327860f93dd2cb9c1ed3e3b10fb792a0eb, libero_10
+config and tokenizer: Qwen/Qwen3-VL-2B-Instruct@89644892e4d85e24eaac8bacfd4f463576704203
+pod_id: none

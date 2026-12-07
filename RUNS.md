@@ -70,7 +70,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 
 ## GR00T N1.7 (docs/vla-profiling/groot.md)
 
-Run on the A100, the RTX 4090 and Thor.
+Done on the A100, the RTX 4090 and Thor.
 
 | Command | Writes | Feeds |
 |---|---|---|

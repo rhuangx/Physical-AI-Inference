@@ -1,6 +1,6 @@
 """Draw the figures of the GR00T N1.7 note.
 
-Writes SVGs to docs/assets/groot/. The diagrams embed pi0-workspace.jpg, pi0-wrist.jpg and rt1-robot.jpg from
+Writes SVGs to docs/assets/groot/. Section 3's charts read results/groot/. The diagrams embed pi0-workspace.jpg, pi0-wrist.jpg and rt1-robot.jpg from
 docs/assets/history-of-vlas/. The drawing helpers and colours come from the OpenVLA note's script.
 
 Usage (from the repo root):  python profiling/groot/plot_results.py
@@ -160,11 +160,31 @@ def fig_robots():
     return svg(W, 204, b)
 
 
+# ---------------------------------------------------------------- section 3
+
+RESULTS = ROOT / "results" / "groot"
+
+
+def one_denoising_step(tl):
+    """Zoom window: the second of the 4 denoising steps. Each step computes two sine encodings near its start."""
+    ks = tl["kernels"]
+    idx = [i for i, (k, b) in enumerate(zip(ks, tl["blocks"])) if b == "action" and "sin_kernel" in k[5]]
+    assert len(idx) == 8, f"expected 2 sines in each of 4 steps, found {len(idx)}"
+    return ks[idx[2]][0], ks[idx[4]][0], "one denoising step"
+
+
+# Section 2's FLOPs and bytes per block: the ViT, the language model, and the refining layers with the 4 denoising steps.
+MODELS = [("groot", "GR00T N1.7, 40 actions", [(349.5e9, 1.784e9), (317.45e9, 2.776e9), (450.8e9, 10.22e9)], one_denoising_step)]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in (("architecture.svg", fig_architecture), ("tokens.svg", fig_tokens), ("backbone.svg", fig_backbone),
                      ("diffusion-transformer.svg", fig_dit), ("robots.svg", fig_robots)):
         (OUT / name).write_text(fn())
+        print("wrote", OUT / name)
+    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS):
+        (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 
 

@@ -84,13 +84,11 @@ The released code, whose schedule section 3 measures, encodes only the newest fr
 
 ### 2.2 Bytes and intensity
 
-The released checkpoint stores and runs RT-1 in FP32, and on the A100 and RTX 4090 its matrix math runs in TF32. The weights are small, 35M parameters or 140 MB, but the transformer's 77 MB is read again on every pass, so a step reads about 0.9 GB of weights. The activations add about 1 GB. The new frame's EfficientNet keeps large feature maps in its early layers, such as 144 channels at 150 × 150, 13 MB for a single tensor, and reading and writing every layer's input and output moves 0.27 GB. The 11 transformer passes move another 0.76 GB.
+RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is for BF16.
 
-$$
-I \approx \frac{56.7\text{ GFLOPs}}{1.94\text{ GB}} \approx 29 \text{ FLOP/byte}
-$$
-
-That is far below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), and below Thor's BF16 ridge point (945), so **a step is memory-bound**. Even the weight traffic alone, at about 62 FLOP/byte, would keep it below the ridge.
+| | AI | A100 (77) | RTX 4090 (82) | Thor (945) |
+|---|---|---|---|---|
+| **Whole step** | **29** | **memory-bound** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights: $35.0\text{M} \times 4$ bytes $\approx 140$ MB, 62 MB on the image side and 77 MB in the transformer

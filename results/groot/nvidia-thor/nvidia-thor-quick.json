@@ -1,0 +1,176 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "transformers": "4.57.3",
+    "timestamp": "2026-12-07T23:12:59.249815+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "788b400a7e08de622914345b9f1d10627c9d4a0b",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "40"
+  },
+  "models": {
+    "groot": {
+      "params": 3144016000,
+      "tokens": 141,
+      "embodiment_id": 2,
+      "actions_shape": [
+        1,
+        40,
+        132
+      ],
+      "max_abs_diff_vs_get_action": 0.0,
+      "max_abs_action": 3.578125,
+      "runs": [
+        {
+          "mode": "graph",
+          "batch": 1,
+          "median_ms": 74.32351684570312,
+          "p95_ms": 76.68450927734375,
+          "p99_ms": 76.68450927734375,
+          "min_ms": 74.12921905517578,
+          "iters": 5,
+          "warmup": 3,
+          "times_ms": [
+            74.3235,
+            74.1292,
+            74.2953,
+            74.3491,
+            76.6845
+          ],
+          "samples": {
+            "source": "nvml",
+            "note": "the GPU reported no clocks",
+            "n": 4,
+            "interval_ms": 100.0
+          },
+          "samples_raw": [
+            [
+              0.001,
+              null,
+              null,
+              null
+            ],
+            [
+              0.101,
+              null,
+              null,
+              null
+            ],
+            [
+              0.201,
+              null,
+              null,
+              null
+            ],
+            [
+              0.301,
+              null,
+              null,
+              null
+            ]
+          ],
+          "peak_allocated_bytes": 6336209920,
+          "reserved_bytes": 6522142720
+        },
+        {
+          "mode": "eager",
+          "batch": 1,
+          "median_ms": 79.88796997070312,
+          "p95_ms": 81.04287719726562,
+          "p99_ms": 81.04287719726562,
+          "min_ms": 79.60588836669922,
+          "iters": 5,
+          "warmup": 3,
+          "times_ms": [
+            81.0429,
+            80.2176,
+            79.8125,
+            79.888,
+            79.6059
+          ],
+          "samples": {
+            "source": "nvml",
+            "note": "the GPU reported no clocks",
+            "n": 5,
+            "interval_ms": 100.0
+          },
+          "samples_raw": [
+            [
+              0.0,
+              null,
+              null,
+              null
+            ],
+            [
+              0.1,
+              null,
+              null,
+              null
+            ],
+            [
+              0.2,
+              null,
+              null,
+              null
+            ],
+            [
+              0.3,
+              null,
+              null,
+              null
+            ],
+            [
+              0.4,
+              null,
+              null,
+              null
+            ]
+          ],
+          "peak_allocated_bytes": 6373787648,
+          "reserved_bytes": 6582960128
+        }
+      ]
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "23.72",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "41"
+  }
+}

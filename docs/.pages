@@ -3,4 +3,5 @@ nav:
   - gpu-fundamentals
   - model-building-blocks
   - vla-profiling
+  - wam-profiling
   - ...

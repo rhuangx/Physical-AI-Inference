@@ -1,0 +1,77 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.9.0+cu128",
+    "cuda": "12.8",
+    "python": "3.12.3",
+    "transformers": "4.57.3",
+    "timestamp": "2026-12-07T23:11:32.313581+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 1000,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7B13 64-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "3541.3679"
+    },
+    "git": {
+      "commit": "788b400a7e08de622914345b9f1d10627c9d4a0b",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "28.61",
+    "power.limit": "450.00",
+    "temperature.gpu": "41"
+  },
+  "models": {
+    "groot": {
+      "params": 3144016000,
+      "tokens": 141,
+      "embodiment_id": 2,
+      "actions_shape": [
+        1,
+        40,
+        132
+      ],
+      "max_abs_diff_vs_get_action": 0.0,
+      "max_abs_action": 3.578125,
+      "runs": [],
+      "timeline": {
+        "eager_kernels": 5233,
+        "graph_kernels": 5241,
+        "matched": 5233,
+        "kernel_sum_ms": 27.918698,
+        "span_ms": 28.9968193359375,
+        "timed_graph_median_ms": 28.088383674621582,
+        "kernel_sum_vs_timed_pct": 99.39588665340364,
+        "kernels_with_block": 5233
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2715",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "176.05",
+    "power.limit": "450.00",
+    "temperature.gpu": "41"
+  }
+}

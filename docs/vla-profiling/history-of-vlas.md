@@ -131,7 +131,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 - **[π0.6 and π*0.6](https://arxiv.org/pdf/2511.14759) (2025):** π0.6 improves π0.5 with a Gemma 3 4B VLM and an 860M action expert. π*0.6 adapts it to learn from its own experience and corrections with reinforcement learning.
 - **[π0.6-MEM](https://arxiv.org/pdf/2603.03596) (2026):** adds memory to π0.6, a short-term video memory and a long-term text memory, for tasks up to fifteen minutes long.
 - **[π0.7](https://arxiv.org/pdf/2604.15483) (2026):** a 5B model built on π0.6-MEM that can be prompted with goal images as well as language. A lightweight world model produces those goal images at run time.
-- **GR00T [N1.5](https://research.nvidia.com/labs/gear/gr00t-n1_5/index.html), [N1.6](https://research.nvidia.com/labs/gear/gr00t-n1_6/index.html) and [N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) (2025 to 2026):** N1.5 freezes its VLM and follows language better, N1.6 doubles the diffusion transformer and adds data for moving and manipulating with the whole body, and N1.7 adds finger-level control, trained on 20,854 hours of human egocentric video.
+- **GR00T [N1.5](https://research.nvidia.com/labs/gear/gr00t-n1_5/index.html), [N1.6](https://research.nvidia.com/labs/gear/gr00t-n1_6/index.html) and [N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) (2025 to 2026):** N1.5 freezes its VLM and follows language better, N1.6 doubles the diffusion transformer and adds data for moving and manipulating with the whole body, and N1.7 adds finger-level control, trained on [20,854 hours of human egocentric video](https://arxiv.org/pdf/2602.16710).
 
 
 
