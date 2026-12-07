@@ -15,6 +15,8 @@ Modes (like the other notes' benches):
     python profiling/octo/bench.py --checkpoint DIR [--quick]     # eager and CUDA-graph timing
     python profiling/octo/bench.py --checkpoint DIR --profile     # kernel profile of one step (../vision_encoders/kernel_profile.py)
     python profiling/octo/bench.py --checkpoint DIR --timeline    # kernel timeline of one step (../vision_encoders/timeline.py)
+
+Add --random-weights to build the model from config.json alone (Thor), or --dry-run to run one step on the CPU.
 """
 
 import argparse
@@ -27,11 +29,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import tensorflow as tf
-
-tf.config.set_visible_devices([], "GPU")      # TensorFlow and JAX are only used on the CPU, to read the checkpoint
-import torch                                   # noqa: E402
-from einops import rearrange                   # noqa: E402
+import torch
+from einops import rearrange
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "profiling" / "vision_encoders"))
@@ -43,7 +42,8 @@ lm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(lm)
 
 # Dense TF32 Tensor Core peak (FLOP/s) and DRAM bandwidth (bytes/s): FP32 weights with TF32 matrix math.
-TF32_PEAKS = {"A100": (156e12, 2039e9), "RTX 4090": (82.6e12, 1008e9)}
+# Thor has no published TF32 peak, so it uses the series' BF16 one, as in the RT-1 bench.
+TF32_PEAKS = {"A100": (156e12, 2039e9), "RTX 4090": (82.6e12, 1008e9), "Thor": (258e12, 273e9)}
 
 
 def sample_head(head, transformer_outputs):
@@ -66,7 +66,40 @@ def sample_head(head, transformer_outputs):
     return rearrange(x, "... (h a) -> ... h a", h=head.action_horizon, a=head.action_dim)[..., -1, :, :]
 
 
-def load(checkpoint, dev):
+class FromConfig(torch.nn.Module):
+    """Octo-Base built from the released config alone, with random weights and the real T5: the JAX and TensorFlow
+    versions that read the checkpoint do not install on Thor. Same modules and shapes as OctoModelPt."""
+
+    def __init__(self, checkpoint):
+        super().__init__()
+        import jax
+        if not hasattr(jax.random, "KeyArray"):       # the port's type hints use a name newer JAX versions dropped
+            jax.random.KeyArray = jax.Array
+        from octo.model.octo_module_pt import OctoModulePt
+        from octo.utils.train_utils_pt import _jax_config_to_pt_config
+        self.config = json.loads((checkpoint / "config.json").read_text())
+        self.module = OctoModulePt.create(**_jax_config_to_pt_config(self.config["model"]))
+
+    def create_tasks(self, texts, device):
+        from transformers import AutoTokenizer
+        text = self.config["text_processor"]["kwargs"]
+        ids = AutoTokenizer.from_pretrained("google-t5/t5-base")(texts, **{**text["tokenizer_kwargs"], "return_tensors": "pt"})
+        n, no = len(texts), torch.zeros(len(texts), dtype=torch.bool, device=device)
+        return {"image_primary": torch.zeros((n, 3, 256, 256), dtype=torch.uint8, device=device),       # no goal image
+                "image_wrist": torch.zeros((n, 3, 128, 128), dtype=torch.uint8, device=device),
+                "language_instruction": {k: v.to(device) for k, v in ids.items()},
+                "pad_mask_dict": {"image_primary": no, "image_wrist": no, "language_instruction": ~no}}
+
+    def forward(self, *args, **kw):
+        return self.module(*args, **kw)
+
+
+def load(checkpoint, dev, random_weights):
+    if random_weights:
+        torch.manual_seed(0)
+        return FromConfig(checkpoint).to(dev).eval(), {"missing_keys": 0, "skipped_keys": 0, "weights": "random, T5 released"}
+    import tensorflow as tf
+    tf.config.set_visible_devices([], "GPU")      # TensorFlow and JAX are only used on the CPU, to read the checkpoint
     from octo.model.octo_model_pt import OctoModelPt
     loaded = OctoModelPt.load_pretrained_from_jax(str(checkpoint), skip_keys_regex=".*hf_model")
     model = loaded["octo_model"].to(dev).eval()
@@ -101,6 +134,8 @@ def make_step(model, dev):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--checkpoint", required=True, type=Path, help="local octo-base-1.5 JAX checkpoint")
+    ap.add_argument("--random-weights", action="store_true", help="build the model from the config, without reading the JAX weights")
+    ap.add_argument("--dry-run", action="store_true", help="run one step on the CPU and check it, no timing")
     ap.add_argument("--quick", action="store_true", help="smoke test: 3 warmup and 5 timed runs")
     ap.add_argument("--profile", action="store_true", help="kernel profile of one step instead")
     ap.add_argument("--timeline", action="store_true", help="kernel timeline of one step instead")
@@ -110,6 +145,10 @@ def main():
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
+    if args.dry_run:
+        model, info = load(args.checkpoint, torch.device("cpu"), args.random_weights)
+        print(sum(p.numel() for p in model.parameters()), "parameters", info, make_step(model, torch.device("cpu"))[1])
+        return
     assert torch.cuda.is_available(), "This benchmark needs a CUDA GPU."
     torch.backends.cuda.matmul.allow_tf32 = True      # FP32 weights, TF32 matrix math
     torch.backends.cudnn.allow_tf32 = True
@@ -129,7 +168,7 @@ def main():
               "nvidia_smi_before": ve.nvidia_smi()}
     print(f"GPU: {gpu}  torch {torch.__version__}")
 
-    model, info = load(args.checkpoint, dev)
+    model, info = load(args.checkpoint, dev, args.random_weights)
     params = sum(p.numel() for p in model.parameters())
     t5 = sum(p.numel() for n, p in model.named_parameters() if "hf_model" in n)
     step, check = make_step(model, dev)

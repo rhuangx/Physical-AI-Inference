@@ -1,0 +1,229 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16, the series' Thor entry (TF32 is lower)"
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-07T20:57:39.372550+00:00",
+    "quick": true,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "11ec5342285e276737f8e02b9f722e3cb2a896ab",
+      "profiling_dirty": false
+    },
+    "weights": "random, rt1main's shapes"
+  },
+  "blocks": {
+    "description": {
+      "vision_encoder": "resize of the new frame, FiLM EfficientNet-B3 and TokenLearner",
+      "language_model": "the 8-layer transformer over 114 tokens in all 11 passes, with its token, position and action-slot embeddings",
+      "diffusion": "none: RT-1 has no diffusion or flow-matching action head",
+      "other": "the 512 -> 256 output layer, argmax and slicing, state shifting and detokenizing"
+    },
+    "flops": {
+      "vision_encoder": 3390000000.0,
+      "language_model": 53000000000.0,
+      "diffusion": 0.0,
+      "other": 330000000.0
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "10.29",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "34"
+  },
+  "model": {
+    "params": 35324320,
+    "weight_bytes": {
+      "vision_encoder": 63326448,
+      "language_model": 77795328,
+      "other": 525312,
+      "total": 141647088
+    },
+    "check": {
+      "tokens_match_forward": 11,
+      "tokens": 11,
+      "single_pass_equals_11_passes": true,
+      "seq_idx_before": 6
+    },
+    "runs": [
+      {
+        "schedule": "released",
+        "mode": "graph",
+        "batch": 1,
+        "median_ms": 13.496800422668457,
+        "p95_ms": 13.533599853515625,
+        "p99_ms": 13.533599853515625,
+        "min_ms": 13.467103958129883,
+        "iters": 5,
+        "warmup": 3,
+        "times_ms": [
+          13.5336,
+          13.4684,
+          13.5024,
+          13.4968,
+          13.4671
+        ],
+        "samples": {
+          "source": "nvml",
+          "note": "the GPU reported no clocks",
+          "n": 1,
+          "interval_ms": 100.0
+        },
+        "samples_raw": [
+          [
+            0.001,
+            null,
+            null,
+            null
+          ]
+        ],
+        "peak_allocated_bytes": 171699200,
+        "reserved_bytes": 251658240,
+        "device_used_bytes": 50317070336
+      },
+      {
+        "schedule": "released",
+        "mode": "eager",
+        "batch": 1,
+        "median_ms": 39.1998405456543,
+        "p95_ms": 39.467262268066406,
+        "p99_ms": 39.467262268066406,
+        "min_ms": 39.127777099609375,
+        "iters": 5,
+        "warmup": 3,
+        "times_ms": [
+          39.4673,
+          39.1278,
+          39.1998,
+          39.1622,
+          39.2074
+        ],
+        "samples": {
+          "source": "nvml",
+          "note": "the GPU reported no clocks",
+          "n": 2,
+          "interval_ms": 100.0
+        },
+        "samples_raw": [
+          [
+            0.0,
+            null,
+            null,
+            null
+          ],
+          [
+            0.1,
+            null,
+            null,
+            null
+          ]
+        ],
+        "peak_allocated_bytes": 191498240,
+        "reserved_bytes": 285212672,
+        "device_used_bytes": 50350985216
+      },
+      {
+        "schedule": "single-pass",
+        "mode": "graph",
+        "batch": 1,
+        "median_ms": 4.984384059906006,
+        "p95_ms": 5.036384105682373,
+        "p99_ms": 5.036384105682373,
+        "min_ms": 4.946271896362305,
+        "iters": 5,
+        "warmup": 3,
+        "times_ms": [
+          5.0364,
+          4.9855,
+          4.9463,
+          4.9473,
+          4.9844
+        ],
+        "samples": {
+          "source": "nvml",
+          "note": "the GPU reported no clocks",
+          "n": 1,
+          "interval_ms": 100.0
+        },
+        "samples_raw": [
+          [
+            0.0,
+            null,
+            null,
+            null
+          ]
+        ],
+        "peak_allocated_bytes": 181060096,
+        "reserved_bytes": 272629760,
+        "device_used_bytes": 50333044736
+      },
+      {
+        "schedule": "single-pass",
+        "mode": "eager",
+        "batch": 1,
+        "median_ms": 11.687647819519043,
+        "p95_ms": 11.793791770935059,
+        "p99_ms": 11.793791770935059,
+        "min_ms": 11.636320114135742,
+        "iters": 5,
+        "warmup": 3,
+        "times_ms": [
+          11.7938,
+          11.6876,
+          11.6851,
+          11.7337,
+          11.6363
+        ],
+        "samples": {
+          "source": "nvml",
+          "note": "the GPU reported no clocks",
+          "n": 1,
+          "interval_ms": 100.0
+        },
+        "samples_raw": [
+          [
+            0.0,
+            null,
+            null,
+            null
+          ]
+        ],
+        "peak_allocated_bytes": 200859136,
+        "reserved_bytes": 306184192,
+        "device_used_bytes": 50366959616
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "13.05",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "34"
+  }
+}

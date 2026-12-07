@@ -29,7 +29,7 @@ python profiling/common/op_class.py results/*/*/timeline/timeline-*.json results
 
 ## RT-1 (docs/vla-profiling/rt-1.md)
 
-Run on the A100 and the RTX 4090, in this order (the last two are slow):
+Done on the A100 and the RTX 4090. Still to run on Thor, where the note needs only the default and `timeline` commands:
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -44,6 +44,11 @@ Check after the `ncu` run: `ncu-summary.json`'s `tensor_core_check.ok` must be t
 Core activity other than the known SIMT ones (`sgemm`, `gemv`, `dot`) mean a rule in `profiling/common/op_class.py`
 is wrong. On Thor, first confirm the tensor pipe metric's name with `ncu --query-metrics --chip <chip> | grep tensor`
 and update `TENSOR["blackwell"]` in `profiling/common/ncu.py` if it differs.
+
+## Octo (docs/vla-profiling/octo.md)
+
+Done on the A100 and the RTX 4090. Still to run on Thor, which uses random weights (see `profiling/octo/README.md`):
+`bash profiling/octo/run.sh` and `bash profiling/octo/run.sh timeline`, for 3.2 to 3.4.
 
 ## OpenVLA (docs/vla-profiling/openvla.md)
 

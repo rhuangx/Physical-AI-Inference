@@ -9,7 +9,9 @@ and 20 denoising steps, timed eager and as one CUDA graph. `plot_results.py` dra
 ## Pods used
 
 RunPod A100 SXM 80GB and RTX 4090 on template `x9ybswpi6c`. `run.sh` builds its own Python 3.10 venv: PyTorch, plus
-the CPU-only JAX and TensorFlow stack the port needs to read the checkpoint. Thor is not covered.
+the CPU-only JAX and TensorFlow stack the port needs to read the checkpoint. On Thor, `run.sh` uses the active venv's
+PyTorch and builds the same model from its config with random weights and the released T5, since the JAX and TensorFlow
+versions that read the checkpoint do not install there.
 
 ## Run
 

@@ -23,10 +23,14 @@ OFT_REV=638918f3d1c2e43a39a8a20772bdb8b91835e4b7
 if [[ $JETSON == 1 ]]; then
   # Thor: the active venv with PyTorch for Thor (PyPI has no Thor build). The pinned packages go to their own folder, so
   # the venv keeps its versions.
-  WORK=${WORK:-$HOME/projects/vla-inference/openvla}
+  WORK=${WORK:-$HOME/vla-inference/openvla}
   PYBIN=python
   PINS=$(grep -E '^(timm|transformers|tokenizers|huggingface_hub|accelerate|safetensors)==' profiling/openvla/requirements.txt)
-  [[ -d $WORK/site/transformers ]] || python -m pip install -q --no-deps --target "$WORK/site" $PINS
+  if [[ ! -f $WORK/site/.done ]]; then
+    python -m pip install -q --no-deps --target "$WORK/site" $PINS
+    python -m pip install -q --target "$WORK/site" regex requests tqdm filelock packaging pyyaml fsspec psutil nvidia-ml-py
+    touch "$WORK/site/.done"
+  fi
   export PYTHONPATH=$WORK/site${PYTHONPATH:+:$PYTHONPATH}
   FREEZE="python -m pip freeze --path $WORK/site"
 else

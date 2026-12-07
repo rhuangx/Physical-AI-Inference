@@ -1,0 +1,5 @@
+date_utc: 2026-12-07T20:57:30Z
+git_commit: 11ec5342285e276737f8e02b9f722e3cb2a896ab
+git_dirty_profiling: 0
+port: maruya24/pytorch_robotics_transformer@9c7057ac72cd652d93b465f9d7b76ec98a42473e
+pod_id: none

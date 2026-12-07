@@ -26,7 +26,7 @@ mkdir -p "$OUT"
 # The PyTorch translation, pinned. Its package imports itself as pytorch_robotics_transformer.
 PORT_SHA=9c7057ac72cd652d93b465f9d7b76ec98a42473e
 WORK=${WORK:-/workspace}
-[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/projects/vla-inference}
+[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/vla-inference}
 SRC=$WORK/rt1-pt-src
 [[ -d $SRC/pytorch_robotics_transformer/.git ]] || git clone -q https://github.com/maruya24/pytorch_robotics_transformer.git $SRC/pytorch_robotics_transformer
 git -C $SRC/pytorch_robotics_transformer checkout -q $PORT_SHA
@@ -34,7 +34,7 @@ git -C $SRC/pytorch_robotics_transformer checkout -q $PORT_SHA
 if [[ $JETSON == 1 ]]; then
   # Thor: the active venv with PyTorch for Thor, as for the other notes (PyPI has no Thor build), plus the port's needs.
   PYBIN=python
-  $PYBIN -m pip install -q "gym==0.26.2" "scikit-image" "nvidia-ml-py" || true
+  $PYBIN -m pip install -q "gym==0.26.2" "scikit-image" "matplotlib" "nvidia-ml-py" || true
   FREEZE="$PYBIN -m pip freeze"
 else
   # RunPod: a Python 3.10 venv. The uv cache goes to the container disk, /workspace has a 30 GB quota.

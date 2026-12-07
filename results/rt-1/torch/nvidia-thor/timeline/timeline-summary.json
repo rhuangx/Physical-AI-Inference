@@ -1,0 +1,92 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16, the series' Thor entry (TF32 is lower)"
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-07T20:59:09.781335+00:00",
+    "quick": false,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 20,
+    "iters": 1000,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "11ec5342285e276737f8e02b9f722e3cb2a896ab",
+      "profiling_dirty": false
+    },
+    "weights": "random, rt1main's shapes"
+  },
+  "blocks": {
+    "description": {
+      "vision_encoder": "resize of the new frame, FiLM EfficientNet-B3 and TokenLearner",
+      "language_model": "the 8-layer transformer over 114 tokens in all 11 passes, with its token, position and action-slot embeddings",
+      "diffusion": "none: RT-1 has no diffusion or flow-matching action head",
+      "other": "the 512 -> 256 output layer, argmax and slicing, state shifting and detokenizing"
+    },
+    "flops": {
+      "vision_encoder": 3390000000.0,
+      "language_model": 53000000000.0,
+      "diffusion": 0.0,
+      "other": 330000000.0
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "10.29",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "36"
+  },
+  "model": {
+    "params": 35324320,
+    "weight_bytes": {
+      "vision_encoder": 63326448,
+      "language_model": 77795328,
+      "other": 525312,
+      "total": 141647088
+    },
+    "check": {
+      "tokens_match_forward": 11,
+      "tokens": 11,
+      "single_pass_equals_11_passes": true,
+      "seq_idx_before": 6
+    },
+    "runs": []
+  },
+  "timeline": {
+    "eager_kernels": 2200,
+    "graph_kernels": 2301,
+    "matched": 2200,
+    "kernel_sum_ms": 13.956095999999999,
+    "span_ms": 14.0762890625,
+    "timed_graph_median_ms": 13.954368114471436,
+    "kernel_sum_vs_timed_pct": 100.01238239893335,
+    "kernels_with_block": 2200
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "14.63",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "37"
+  }
+}
