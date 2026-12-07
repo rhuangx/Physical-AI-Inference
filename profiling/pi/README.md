@@ -16,8 +16,8 @@ bash profiling/pi/run.sh            # quick test, then eager and CUDA-graph timi
 bash profiling/pi/run.sh timeline   # kernel-by-kernel timeline of one step of each
 ```
 
-To use a π0.5 checkpoint that is already on the machine, set `PI05_DIR` to its folder for both commands. Thor's runs use the
-LIBERO fine-tune this way, which has the same layers and sizes as `pi05_base`.
+To use a π0.5 checkpoint that is already on the machine, set `PI05_DIR` to its folder for both commands. On Thor it defaults
+to the LIBERO fine-tune in `~/vla-inference/models`, which has the same layers and sizes as `pi05_base`.
 
 ## Output
 

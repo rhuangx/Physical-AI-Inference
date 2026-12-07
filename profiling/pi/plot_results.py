@@ -1,7 +1,8 @@
 """Draw the figures of the π0 and π0.5 note.
 
 Writes SVGs to docs/assets/pi/. The token diagram embeds the camera images pi0-workspace.jpg, pi0-overhead.jpg
-and pi0-wrist.jpg from docs/assets/history-of-vlas/. The drawing helpers and colours come from the OpenVLA note's script.
+and pi0-wrist.jpg from docs/assets/history-of-vlas/. The section 3 charts read results/pi/<gpu>/ (<gpu>.json and
+timeline/timeline-<model>-b1.json). The drawing helpers and colours come from the OpenVLA note's script.
 
 Usage (from the repo root):  python profiling/pi/plot_results.py
 """
@@ -132,57 +133,75 @@ def fig_flow():
 
 
 def fig_pi05():
-    """π0 above π0.5 in the same layout. Only the robot state and the denoising step are coloured, since only they move."""
+    """π0 above π0.5 in the same layout. Only what differs is coloured: where the robot state goes in, and the expert's norms."""
     W = 1000
-    MOVE = {"Robot state": ("#0e9aa7", "#d9f1f3"), "Step": ("#e5484d", "#fde3e4")}
+    STATE_C, NORM_C = ("#0e9aa7", "#d9f1f3"), ("#e5484d", "#fde3e4")
     b = []
 
-    def chip(x, cy, w, label):
-        color, fill = MOVE.get(label, (EDGE, "#ffffff"))
-        b.append(f'<rect x="{x}" y="{cy - 19}" width="{w}" height="38" rx="10" fill="{fill}" stroke="{color}" stroke-width="{2 if label in MOVE else 1.4}"/>')
-        b.append(text(x + w / 2, cy + 5, label, 14, INK, 700 if label in MOVE else 500, "middle"))
+    def chip(x, cy, w, label, mark=None, lines=None, h=38, size=14):
+        color, fill = mark or (EDGE, "#ffffff")
+        b.append(f'<rect x="{x}" y="{cy - h / 2}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{color}" stroke-width="{2 if mark else 1.4}"/>')
+        for k, t in enumerate(lines or [label]):
+            b.append(text(x + w / 2, cy + 5 + (k * 15 - 7.5 if lines else 0), t, size, INK, 700 if mark else 500, "middle"))
 
-    for y0, name in ((0, "π0"), (262, "π0.5")):
+    for y0, name in ((0, "π0"), (268, "π0.5")):
         new = name == "π0.5"
-        c1, c2 = y0 + 48, y0 + 158                          # Gemma's lane and the action expert's lane
-        b.append(text(24, y0 + 110, name, 24, INK, 800))
-        # Gemma's lane: the images and the instruction, and in π0.5 the robot state
-        for x, w, lab in [(120, 90, "Images"), (220, 110, "Instruction")] + ([(340, 120, "Robot state")] if new else []):
+        c1, c2 = y0 + 44, y0 + 164                          # Gemma's lane and the action expert's lane
+        b.append(text(20, y0 + 112, name, 24, INK, 800))
+        for x, w, lab in ((100, 84, "Images"), (192, 104, "Instruction")):
             chip(x, c1, w, lab)
-        _arrow(b, 460 if new else 330, c1, 510, c1)
-        _box(b, 510, c1 - 28, 270, 56, LM, "Gemma 2B", size=17)
-        _arrow(b, 645, c1 + 28, 645, c2 - 46)
-        b.append(text(656, c1 + 50, "KV cache", 12, MUTED))
-        # the action expert's lane: its layers as bars, the noisy actions from the left, the chunk out to the right
-        b.append(f'<rect x="510" y="{c2 - 46}" width="270" height="92" rx="10" fill="{TINT[EXP]}" stroke="{EXP}" stroke-width="1.6"/>')
-        b.append(text(645, c2 - 24, "Action expert", 17, INK, 700, "middle"))
-        bars = [530 + k * 40 for k in range(6)]
-        for x in bars:
-            b.append(f'<rect x="{x}" y="{c2 - 10}" width="30" height="44" rx="5" fill="#ffffff" stroke="{EXP}" stroke-width="1.4"/>')
-        _arrow(b, 780, c2, 830, c2)
-        _box(b, 830, c2 - 28, 146, 56, ACT, "50 actions", size=16)
         if new:
-            chip(340, c2, 120, "Noisy actions")
-            _arrow(b, 460, c2, 510, c2)
-            chip(380, c2 + 70, 80, "Step")
-            red = MOVE["Step"][0]
-            b.append(line(460, c2 + 70, bars[-1] + 15, c2 + 70, red, 2))
-            for x in bars:
-                _arrow(b, x + 15, c2 + 70, x + 15, c2 + 34, red)
-        else:
-            chip(120, c2, 110, "Robot state")
-            chip(240, c2, 120, "Noisy actions")
-            b.append(text(370, c2 + 6, "+", 18, INK, 700, "middle"))
-            chip(380, c2, 80, "Step")
-            _arrow(b, 460, c2, 510, c2)
-    b.append(line(24, 238, 976, 238, "#e2e8f0", 1.4))
-    return svg(W, 516, b)
+            chip(304, c1, 108, "Robot state", STATE_C)
+        _arrow(b, 412 if new else 296, c1, 446, c1)
+        _box(b, 446, c1 - 26, 360, 52, LM, "Gemma 2B", size=17)
+        _arrow(b, 626, c1 + 26, 626, c2 - 58)
+        b.append(text(637, c1 + 49, "KV cache", 12, MUTED))
+        # the action expert: its token count and one of its 18 layers
+        b.append(f'<rect x="446" y="{c2 - 58}" width="360" height="116" rx="10" fill="{TINT[EXP]}" stroke="{EXP}" stroke-width="1.6"/>')
+        b += [text(462, c2 - 32, "Action expert", 17, INK, 700), text(790, c2 - 32, "50 tokens" if new else "51 tokens", 15, INK, 700, "end")]
+        x = 462
+        for part, w in (("norm", 79), ("Attention", 72), ("norm", 79), ("MLP", 42)):
+            if part == "norm":
+                chip(x, c2 + 14, w, "RMSNorm", NORM_C if new else None, ["Adaptive", "RMSNorm"] if new else None, 46, 13)
+            else:
+                chip(x, c2 + 14, w, part, None, None, 46, 13)
+            x += w + 5
+        b.append(text(791, c2 + 19, "× 18", 13, INK, 700, "end"))
+        if not new:
+            chip(174, c2, 108, "Robot state", STATE_C)
+        chip(290, c2, 122, "Noisy actions")
+        _arrow(b, 412, c2, 446, c2)
+        _arrow(b, 806, c2, 846, c2)
+        _box(b, 846, c2 - 26, 130, 52, ACT, "50 actions", size=16)
+    b.append(line(20, 244, 976, 244, "#e2e8f0", 1.4))
+    return svg(W, 506, b)
+
+
+# ---------------------------------------------------------------- section 3
+
+RESULTS = ROOT / "results" / "pi"
+
+
+def one_denoising_step(tl):
+    """Zoom window: the fifth of the 10 denoising steps. Each of the expert's 18 layers runs one softmax."""
+    ks = tl["kernels"]
+    idx = [i for i, (k, b) in enumerate(zip(ks, tl["blocks"])) if b == "action" and "softmax" in k[5].lower()]
+    assert len(idx) == 180, f"expected 18 softmaxes in each of 10 steps, found {len(idx)}"
+    return ks[idx[4 * 18]][0], ks[idx[5 * 18]][0], "one denoising step"
+
+
+# Section 2's FLOPs and bytes per block: SigLIP, Gemma's prefill and the action expert's 10 steps.
+MODELS = [("pi0", "π0, 50 actions", [(660.5e9, 4.259e9), (3332.5e9, 12.352e9), (386.1e9, 12.431e9)], one_denoising_step),
+          ("pi05", "π0.5, 50 actions", [(660.5e9, 4.259e9), (3975.0e9, 14.518e9), (388.9e9, 17.828e9)], one_denoising_step)]
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("flow-matching.svg", fig_flow), ("pi05.svg", fig_pi05)):
         (OUT / name).write_text(fn())
+        print("wrote", OUT / name)
+    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS):
+        (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 
 

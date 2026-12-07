@@ -26,7 +26,7 @@ mkdir -p "$OUT"
 # The PyTorch translation, pinned. Its package imports itself as pytorch_robotics_transformer.
 PORT_SHA=9c7057ac72cd652d93b465f9d7b76ec98a42473e
 WORK=${WORK:-/workspace}
-[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/vla-inference}
+[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/.cache/vla-profiling/rt1}
 SRC=$WORK/rt1-pt-src
 [[ -d $SRC/pytorch_robotics_transformer/.git ]] || git clone -q https://github.com/maruya24/pytorch_robotics_transformer.git $SRC/pytorch_robotics_transformer
 git -C $SRC/pytorch_robotics_transformer checkout -q $PORT_SHA

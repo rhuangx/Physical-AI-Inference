@@ -61,7 +61,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 
 ## π0 and π0.5 (docs/vla-profiling/pi.md)
 
-Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
+Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
 
 | Command | Writes | Feeds |
 |---|---|---|

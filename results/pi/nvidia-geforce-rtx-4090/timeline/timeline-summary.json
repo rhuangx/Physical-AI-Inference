@@ -1,0 +1,90 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "python": "3.11.18",
+    "transformers": "4.53.2",
+    "timestamp": "2026-12-07T22:11:20.050238+00:00",
+    "quick": false,
+    "dtype": "bfloat16, norms and action layers float32",
+    "warmup": 20,
+    "iters": 1000,
+    "host_cpu": {
+      "CPU(s)": "48",
+      "Model name": "AMD EPYC 7352 24-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2300.0000"
+    },
+    "git": {
+      "commit": "3dbd9e68d211b27c0d28ca7b5229aae99858b0b5",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "19.28",
+    "power.limit": "450.00",
+    "temperature.gpu": "38"
+  },
+  "models": {
+    "pi0": {
+      "params": 3501372176,
+      "prefix_tokens": 816,
+      "prompt_tokens_used": 6,
+      "max_abs_diff_vs_sample_actions": 0.0,
+      "max_abs_action": 0.608758270740509,
+      "runs": [],
+      "timeline": {
+        "eager_kernels": 13054,
+        "graph_kernels": 13056,
+        "matched": 13054,
+        "kernel_sum_ms": 65.50165999999773,
+        "span_ms": 67.0151162109375,
+        "timed_graph_median_ms": 65.18552017211914,
+        "kernel_sum_vs_timed_pct": 100.48498474361153,
+        "kernels_with_block": 13052
+      }
+    },
+    "pi05": {
+      "params": 3616757520,
+      "prefix_tokens": 968,
+      "prompt_tokens_used": 65,
+      "max_abs_diff_vs_sample_actions": 0.0,
+      "max_abs_action": 0.7419838309288025,
+      "runs": [],
+      "timeline": {
+        "eager_kernels": 14507,
+        "graph_kernels": 14516,
+        "matched": 14507,
+        "kernel_sum_ms": 75.21913499999933,
+        "span_ms": 76.661947265625,
+        "timed_graph_median_ms": 74.9248161315918,
+        "kernel_sum_vs_timed_pct": 100.39281893984314,
+        "kernels_with_block": 14506
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2775",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "107.92",
+    "power.limit": "450.00",
+    "temperature.gpu": "38"
+  }
+}

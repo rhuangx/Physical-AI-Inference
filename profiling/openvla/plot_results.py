@@ -7,7 +7,6 @@ Usage (from the repo root):  python profiling/openvla/plot_results.py
 """
 
 import importlib.util
-import json
 import math
 from pathlib import Path
 
@@ -287,48 +286,24 @@ def fig_oft():
 
 # ---------------------------------------------------------------- section 3
 
-# Section 2's FLOPs and bytes per phase. A step's roofline time is the sum over its phases.
-MODELS = [("openvla", "OpenVLA, 1 action", [(4.094e12, 19.6e9), (80.2e9, 80.2e9)]),
-          ("oft", "OpenVLA-OFT, 8 actions", [(8.808e12, 26.7e9)])]
-
-
 def one_decode_step(tl):
     """Zoom window: the third of OpenVLA's 6 decode steps, with the output layer that picks its token."""
-    def zoom(ks):
-        starts = [i for i, b in enumerate(tl["blocks"]) if b == "decode" and tl["blocks"][i - 1] != "decode"]
-        return ks[starts[2]][0], ks[starts[3]][0], "one decode step"
-    return zoom
+    ks, blocks = tl["kernels"], tl["blocks"]
+    starts = [i for i, b in enumerate(blocks) if b == "decode" and blocks[i - 1] != "decode"]
+    return ks[starts[2]][0], ks[starts[3]][0], "one decode step"
 
 
-def one_layer(ks):
+def one_layer(tl):
     """Zoom window: Llama 2's layer 16 in OFT's single pass, from one fused attention kernel to the next. The encoders'
     attention kernels come first, Llama 2's 32 last."""
+    ks = tl["kernels"]
     idx = [i for i, k in enumerate(ks) if ve.ATTENTION.search(k[5])][-32:]
     return ks[idx[15]][0], ks[idx[16]][0], "one transformer layer"
 
 
-def section3():
-    panels, figs, splits = [], [], []
-    for key, title, phases in MODELS:
-        tls, bars = ve.load_timelines(RESULTS, f"{key}-b1"), []
-        split = {label: vb.block_ms(tl, vb.openvla, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
-        for slug, label, _ in ve.GPUS:
-            if label not in split:
-                continue
-            runs = json.loads((RESULTS / slug / f"{slug}.json").read_text())["models"][key]["runs"]
-            ms = next(r["median_ms"] for r in runs if r["mode"] == "graph")
-            roof = sum(ve.floor_ms(f, b, dict(tls)[label]["peaks"]) for f, b in phases)
-            bars.append((label, roof, vb.scaled(ms, split[label])))
-            print(f"{title}, {label}: roofline {roof:.1f} ms, measured {ms:.1f} ms ({ms / roof:.2f}x),",
-                  [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
-        panels.append((title, bars))
-        zoom = (lambda ks: next(one_decode_step(tl)(ks) for _, tl in tls if tl["kernels"] is ks)) if key == "openvla" else one_layer
-        figs += [(f"timeline-{key}.svg", ve.charts.fig_timeline([(label, tl, vb.openvla(tl)) for label, tl in tls], vb.BLOCKS[:3], zoom, section_avg=True))]
-        splits.append(list(split.items()))
-    vmax = max(sum(r.values()) for rows in splits for _, r in rows)          # one time axis for both models
-    stacked = ve.stack_panels([ve.charts.fig_stacked(rows, vb.BLOCKS, vmax=vmax) for rows in splits], [t for _, t, _ in MODELS])
-    return [("ideal-vs-measured.svg", ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=vb.PARTS)),
-            *figs, ("time-by-block.svg", stacked)]
+# Section 2's FLOPs and bytes per phase.
+MODELS = [("openvla", "OpenVLA, 1 action", [(4.094e12, 19.6e9), (80.2e9, 80.2e9)], one_decode_step),
+          ("oft", "OpenVLA-OFT, 8 actions", [(8.808e12, 26.7e9)], one_layer)]
 
 
 def main():
@@ -336,7 +311,7 @@ def main():
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("action-tokens.svg", fig_action_tokens), ("oft.svg", fig_oft)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in section3():
+    for name, chart in vb.section3_pair(ve, RESULTS, MODELS):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

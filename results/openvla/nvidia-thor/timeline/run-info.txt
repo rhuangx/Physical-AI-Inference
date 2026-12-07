@@ -1,0 +1,6 @@
+date_utc: 2026-12-07T21:51:39Z
+git_commit: 08a425c94171140a29a01124d18089265c56f79c
+git_dirty_profiling: 0
+openvla: openvla/openvla-7b@47a0ec7fc4ec123775a391911046cf33cf9ed83f
+oft: moojink/openvla-7b-oft-finetuned-libero-spatial-object-goal-10@638918f3d1c2e43a39a8a20772bdb8b91835e4b7
+pod_id: none

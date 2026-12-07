@@ -23,7 +23,8 @@ OFT_REV=638918f3d1c2e43a39a8a20772bdb8b91835e4b7
 if [[ $JETSON == 1 ]]; then
   # Thor: the active venv with PyTorch for Thor (PyPI has no Thor build). The pinned packages go to their own folder, so
   # the venv keeps its versions.
-  WORK=${WORK:-$HOME/vla-inference/openvla}
+  WORK=${WORK:-$HOME/.cache/vla-profiling/openvla}
+  MODELS=${MODELS:-$HOME/vla-inference/models}
   PYBIN=python
   PINS=$(grep -E '^(timm|transformers|tokenizers|huggingface_hub|accelerate|safetensors)==' profiling/openvla/requirements.txt)
   if [[ ! -f $WORK/site/.done ]]; then
@@ -35,6 +36,7 @@ if [[ $JETSON == 1 ]]; then
   FREEZE="python -m pip freeze --path $WORK/site"
 else
   WORK=${WORK:-/root/openvla}
+  MODELS=${MODELS:-$WORK}
   export UV_CACHE_DIR=${UV_CACHE_DIR:-/root/uv-cache}
   python -m pip install -q uv
   [[ -x $WORK/venv/bin/python ]] || python -m uv venv -q -p 3.10 "$WORK/venv"
@@ -43,9 +45,14 @@ else
   FREEZE="python -m uv pip freeze --python $PYBIN"
 fi
 $PYBIN - <<PY
+import os
 from huggingface_hub import snapshot_download
-snapshot_download("openvla/openvla-7b", revision="$OPENVLA_REV", local_dir="$WORK/openvla-7b")
-snapshot_download("$OFT_REPO", revision="$OFT_REV", local_dir="$WORK/openvla-oft", ignore_patterns=["lora_adapter/*"])
+# On Thor the folders are shared with other projects, so a checkpoint that is already there is never downloaded over.
+keep = "$JETSON" == "1"
+if not (keep and os.path.exists("$MODELS/openvla-7b/model.safetensors.index.json")):
+    snapshot_download("openvla/openvla-7b", revision="$OPENVLA_REV", local_dir="$MODELS/openvla-7b")
+if not (keep and os.path.exists("$MODELS/openvla-oft/model.safetensors.index.json")):
+    snapshot_download("$OFT_REPO", revision="$OFT_REV", local_dir="$MODELS/openvla-oft", ignore_patterns=["lora_adapter/*"])
 PY
 
 GPU=$($PYBIN -c "import torch; print(torch.cuda.get_device_name(0))")
@@ -71,7 +78,7 @@ if [[ $JETSON == 1 ]]; then
   } > "$OUT/jetson.txt"
 fi
 
-PY="$PYBIN -u profiling/openvla/bench.py --code $WORK/openvla-7b --openvla $WORK/openvla-7b --oft $WORK/openvla-oft --out $OUT"
+PY="$PYBIN -u profiling/openvla/bench.py --code $MODELS/openvla-7b --openvla $MODELS/openvla-7b --oft $MODELS/openvla-oft --out $OUT"
 if [[ "$MODE" == "timeline" ]]; then
   $PY --timeline 2>&1 | tee "$OUT/timeline.log"
 else

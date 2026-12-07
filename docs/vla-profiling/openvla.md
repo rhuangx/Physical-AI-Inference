@@ -6,10 +6,10 @@ title: "OpenVLA"
 
 ## Foreword
 
-[OpenVLA](https://arxiv.org/pdf/2406.09246) brought RT-2's recipe into the open: a 7.5B VLA built on a pretrained vision-language model and trained on 970k episodes from the Open X-Embodiment datasets. Two vision encoders, DINOv2 and SigLIP, read the camera frame, and Llama 2 7B writes each action as 7 tokens, one at a time. [OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) fine-tunes the same model to read two cameras and the robot's state and to output a chunk of 8 continuous actions in a single pass. This note covers how one step of each runs, what it should cost, and how fast both run on the A100 and RTX 4090.
+[OpenVLA](https://arxiv.org/pdf/2406.09246) brought RT-2's recipe into the open: a 7.5B VLA built on a pretrained vision-language model and trained on 970k episodes from the Open X-Embodiment datasets. Two vision encoders, DINOv2 and SigLIP, read the camera frame, and Llama 2 7B writes each action as 7 tokens, one at a time. [OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) fine-tunes the same model to read two cameras and the robot's state and to output a chunk of 8 continuous actions in a single pass. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
 
-- **Result:** one OpenVLA step takes 114 ms on the A100 and 141 ms on the RTX 4090 for 1 action, 2.2× and 1.4× its roofline time. The language model is over 90% of it, and its 6 decode steps alone are 65 to 71%. One OpenVLA-OFT step takes 61 and 76 ms for 8 actions, so 15× less time per action.
-- **What to do:** drop the decode steps. OpenVLA-OFT does it with a single pass and a small action head. For OpenVLA itself memory bandwidth matters most, so the A100 beats the 4090, but only by 1.24× with twice the bandwidth. Run the step as one CUDA graph: without one, OpenVLA is 1.6 to 1.8× slower and OpenVLA-OFT 1.3 to 1.4×.
+- **Result:** one OpenVLA step takes 114 ms on the A100, 141 ms on the RTX 4090 and 457 ms on Thor for 1 action, 2.2×, 1.4× and 1.2× its roofline time. The language model is over 90% of it, and its 6 decode steps alone are 65 to 78%. One OpenVLA-OFT step takes 61, 76 and 180 ms for 8 actions, so 15 to 20× less time per action.
+- **What to do:** drop the decode steps. OpenVLA-OFT does it with a single pass and a small action head. For OpenVLA itself memory bandwidth matters most, so the A100 beats the 4090, but only by 1.24× with twice the bandwidth. Run the step as one CUDA graph: without one, OpenVLA is 1.6 to 1.8× slower on the A100 and 4090 and OpenVLA-OFT 1.3 to 1.4×. On Thor it makes almost no difference.
 
 
 
@@ -141,7 +141,7 @@ OpenVLA is below the BF16 ridge point of the A100 (153), the RTX 4090 (164) and 
 
 ## 3. Profiling
 
-This section measures OpenVLA and OpenVLA-OFT on the A100 and RTX 4090 in PyTorch.
+This section measures OpenVLA and OpenVLA-OFT on the A100, RTX 4090 and Thor in PyTorch, version 2.5.1 on the first two and 2.13 on Thor.
 
 ### 3.1 Setup
 
@@ -150,45 +150,45 @@ This section measures OpenVLA and OpenVLA-OFT on the A100 and RTX 4090 in PyTorc
 - **One step:** for OpenVLA, both encoders, a prefill over 275 tokens and 6 decode steps. For OpenVLA-OFT, both encoders on both frames, one pass over 589 tokens and the action head.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
 
-Without CUDA graphs, an OpenVLA step took 210 ms on the A100 and 219 ms on the 4090, 1.8 and 1.6× slower, and an OpenVLA-OFT step 85 and 101 ms, 1.4 and 1.3× slower.
+Without CUDA graphs, an OpenVLA step took 210 ms on the A100 and 219 ms on the 4090, 1.8 and 1.6× slower, and an OpenVLA-OFT step 85 and 101 ms, 1.4 and 1.3× slower. On Thor they took 462 and 182 ms, about 1% slower.
 
 ### 3.2 Roofline vs measured
 
 One step's roofline time from section 2.2, against its measured time. The vision encoder is DINOv2, SigLIP and the projector, with the robot state's MLP in OpenVLA-OFT. The language model is every pass through Llama 2. The action part is the output layer that picks each token in OpenVLA, and the MLP head in OpenVLA-OFT:
 
 <figure markdown="span">
-  ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. OpenVLA, 1 action: A100 roofline 52.5 ms, measured 114 ms, of which 6.6 ms vision encoder, 106 ms language model and 1.5 ms action. RTX 4090 roofline 104 ms, measured 141 ms, of which 6.0, 133 and 2.4 ms. OpenVLA-OFT, 8 actions: A100 roofline 28.2 ms, measured 61.0 ms, of which 13.5, 47.0 and 0.4 ms. RTX 4090 roofline 53.3 ms, measured 75.8 ms, of which 12.8, 62.5 and 0.5 ms](../assets/openvla/ideal-vs-measured.svg){ width="100%" }
+  ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. OpenVLA, 1 action: A100 roofline 52.5 ms, measured 114 ms, of which 6.6 ms vision encoder, 106 ms language model and 1.5 ms action. RTX 4090 roofline 104 ms, measured 141 ms, of which 6.0, 133 and 2.4 ms. Thor roofline 366 ms, measured 457 ms, of which 13.1, 435 and 8.2 ms. OpenVLA-OFT, 8 actions: A100 roofline 28.2 ms, measured 61.0 ms, of which 13.5, 47.0 and 0.4 ms. RTX 4090 roofline 53.3 ms, measured 75.8 ms, of which 12.8, 62.5 and 0.5 ms. Thor roofline 97.8 ms, measured 180 ms, of which 25.3, 153 and 1.5 ms](../assets/openvla/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **The language model takes most of both steps.** In OpenVLA it takes 106 ms on the A100 and 133 ms on the 4090, and in OpenVLA-OFT 47 and 62 ms.
-- **The vision encoder takes 6 to 7 ms per camera,** so 13 to 14 ms for OpenVLA-OFT's two. The action part takes at most 2.4 ms.
-- **The 4090 runs closer to its roofline,** 1.4× for both models against 2.2× on the A100. The A100 is 1.24× faster on both, with twice the bandwidth and 1.9× the peak FLOPS.
-- **Per action, OpenVLA-OFT is 15× faster,** 7.6 ms on the A100 and 9.5 ms on the 4090, as section 2.2's roofline times predicted.
+- **The language model takes most of both steps.** In OpenVLA it takes 106 ms on the A100, 133 ms on the 4090 and 435 ms on Thor, and in OpenVLA-OFT 47, 62 and 153 ms.
+- **The vision encoder takes 6 to 7 ms per camera on the A100 and 4090 and 13 ms on Thor,** and twice that for OpenVLA-OFT's two. The action part takes at most 2% of a step.
+- **The A100 is furthest from its roofline,** at 2.2× for both models, against 1.4× on the 4090. It is only 1.24× faster than the 4090, with twice the bandwidth and 1.9× the peak FLOPS. Thor is at 1.2× for OpenVLA and 1.8× for OpenVLA-OFT.
+- **Per action, OpenVLA-OFT is 15× faster on the A100 and 4090 and 20× on Thor,** at 7.6, 9.5 and 22 ms. Thor's memory bandwidth is the lowest, so it gains the most from dropping the decode steps.
 
 ### 3.3 Utilization over time
 
 One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged decode step. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 117.7 ms, 11,657 kernels, vision encoder 25%, language model 50%, 48% on average. RTX 4090: 142.8 ms, 11,693 kernels, vision encoder 51%, language model 79%, 77% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
+  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged decode step. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 117.7 ms, 11,657 kernels, vision encoder 25%, language model 50%, 48% on average. RTX 4090: 142.8 ms, 11,693 kernels, vision encoder 51%, language model 79%, 77% on average. Thor: 460.9 ms, 12,766 kernels, vision encoder 74%, language model 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
 </figure>
 
-- **OpenVLA averages 48% of the A100's limit and 77% of the 4090's.** Its decode steps read data at 55% of the A100's peak bandwidth and 83% of the 4090's.
-- **A step is about 11,700 kernels,** and 9,500 of them are in the decode steps. Between the matmuls that stream the weights run many tiny kernels that move almost nothing.
+- **OpenVLA averages 48% of the A100's limit, 77% of the 4090's and 82% of Thor's.** Its decode steps read data at 55%, 83% and 85% of peak bandwidth.
+- **A step is 11,700 to 12,800 kernels,** and more than 80% of them are in the decode steps. Between the matmuls that stream the weights run many tiny kernels that move almost nothing.
 
 <figure markdown="span">
-  ![One OpenVLA-OFT step per GPU, drawn the same way, plus one enlarged transformer layer. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest with long, tall matmul bars, and the action head is a sliver at the end. A100: 63.2 ms, 2,853 kernels, vision encoder 25%, language model 67%, 55% on average. RTX 4090: 75.6 ms, 2,866 kernels, vision encoder 50%, language model 89%, 80% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
+  ![One OpenVLA-OFT step per GPU, drawn the same way, plus one enlarged transformer layer. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest with long, tall matmul bars, and the action head is a sliver at the end. A100: 63.2 ms, 2,853 kernels, vision encoder 25%, language model 67%, 55% on average. RTX 4090: 75.6 ms, 2,866 kernels, vision encoder 50%, language model 89%, 80% on average. Thor: 181.5 ms, 2,765 kernels, vision encoder 74%, language model 61%, 63% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
 </figure>
 
-- **OpenVLA-OFT averages 55% on the A100 and 80% on the 4090,** with a quarter of the kernels. Llama 2's single pass over 589 tokens reaches 67% and 89%.
-- **The vision encoder is the weakest large block in both models,** at 25% on the A100 and about 50% on the 4090. Its matmuls have only about 260 rows.
+- **OpenVLA-OFT averages 55% on the A100, 80% on the 4090 and 63% on Thor,** with a quarter of the kernels. Llama 2's single pass over 589 tokens reaches 67%, 89% and 61%.
+- **On the A100 and 4090 the vision encoder is the weakest large block in both models,** at 25% and about 50%. Its matmuls have only about 260 rows. Thor fills more of itself with them, 74%.
 
 ### 3.4 Where the time goes
 
 <figure markdown="span">
-  ![Time per step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. OpenVLA: A100 6.70, 108, 1.54 and 0 ms, 116 ms in all, RTX 4090 6.03, 133, 2.45 and 0.03 ms, 141 ms. OpenVLA-OFT: A100 13.6, 47.3, 0.39 and 0 ms, 61.3 ms, RTX 4090 12.5, 60.9, 0.45 and 1.46 ms, 75.3 ms](../assets/openvla/time-by-block.svg){ width="100%" }
+  ![Time per step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. OpenVLA: A100 6.70, 108, 1.54 and 0 ms, 116 ms in all, RTX 4090 6.03, 133, 2.45 and 0.03 ms, 141 ms, Thor 13.2, 439, 8.27 and 0.77 ms, 461 ms. OpenVLA-OFT: A100 13.6, 47.3, 0.39 and 0 ms, 61.3 ms, RTX 4090 12.5, 60.9, 0.45 and 1.46 ms, 75.3 ms, Thor 25.6, 154, 1.51 and 0 ms, 181 ms](../assets/openvla/time-by-block.svg){ width="100%" }
 </figure>
 
-- **In OpenVLA the language model takes 93 to 94% of the step,** the vision encoder 4 to 6% and the action part 1 to 2%. The 6 decode steps take 65% of the A100's step and 71% of the 4090's, for 2% of the FLOPs. The prefill takes 28% and 23%.
-- **In OpenVLA-OFT the language model takes 77 to 81%,** the vision encoder 17 to 22% and the action head under 1%. The head replaces 6 decode steps of 75 to 100 ms with 0.4 ms.
-- **So decoding is what makes OpenVLA slow.** Once it is gone, Llama 2's single pass is the block to fix, and on the A100 it runs at two thirds of the limit.
+- **In OpenVLA the language model takes 93 to 95% of the step,** the vision encoder 3 to 6% and the action part 1 to 2%. The 6 decode steps take 65% of the A100's step, 71% of the 4090's and 78% of Thor's, for 2% of the FLOPs. The prefill takes 28%, 23% and 18%.
+- **In OpenVLA-OFT the language model takes 77 to 85%,** the vision encoder 14 to 22% and the action head under 1%. The head replaces 6 decode steps of 75 ms on the A100 and 360 ms on Thor with 0.4 and 1.5 ms.
+- **So decoding is what makes OpenVLA slow.** Once it is gone, Llama 2's single pass is the block to fix, and on the A100 and Thor it runs at about two thirds of the limit.

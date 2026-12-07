@@ -1,0 +1,8 @@
+date_utc: 2026-12-07T22:26:59Z
+git_commit: 1f9ead571cba794323033cda49e040c493164a4b
+git_dirty_profiling: 0
+openpi: Physical-Intelligence/openpi@215abfb217dbac7d5f1273282331b9b1866c0479
+pi0: lerobot/pi0_base@6e245399ad403ccf02b8112b73cfdc2633068f38
+pi05: local /home/richard/vla-inference/models/pi05/pi05_libero_pytorch
+tokenizer_sha256: 8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6
+pod_id: none

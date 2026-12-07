@@ -10,7 +10,7 @@ timeline rows [start_us, dur_us, type, flops, bytes, name]:
           vision encoder  the CNNs of both cameras up to their last projection and position embedding
           action          the diffusion head, from its first random draw to the end
 
-OpenVLA's bench labels every kernel itself, so openvla() only groups those labels.
+The OpenVLA and π benches label every kernel themselves, so recorded() only groups those labels.
 """
 
 import json
@@ -55,7 +55,7 @@ def octo(tl):
     return ["language" if i < t5 else "vision" if i < cnn else "language" if i < head else "action" for i in range(len(ks))]
 
 
-def openvla(tl):
+def recorded(tl):
     """The labels bench.py recorded: the prefill and the decode steps are the language model, and the few kernels without a
     label go with the one before them."""
     group = {"vision": "vision", "prefill": "language", "decode": "language", "action": "action"}
@@ -99,3 +99,30 @@ def section3(ve, results, case, find, title, flops, nbytes, zoom):
     return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
             ("timeline.svg", charts.fig_timeline([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True)),
             ("time-by-block.svg", charts.fig_stacked(list(split.items()), BLOCKS))]
+
+
+def section3_pair(ve, results, models):
+    """section3() for a note with two models, on one time axis: [(file name, SVG)].
+    models: [(key, title, phases, zoom)]. phases are section 2's (FLOPs, bytes), and a step's roofline time is the sum over
+    them. zoom(timeline) gives the enlarged window."""
+    panels, figs, splits = [], [], []
+    for key, title, phases, zoom in models:
+        tls, bars = ve.load_timelines(results, f"{key}-b1"), []
+        split = {label: block_ms(tl, recorded, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
+        for slug, label, _ in GPUS:
+            if label not in split:
+                continue
+            runs = json.loads((results / slug / f"{slug}.json").read_text())["models"][key]["runs"]
+            ms = next(r["median_ms"] for r in runs if r["mode"] == "graph")
+            roof = sum(ve.floor_ms(f, b, dict(tls)[label]["peaks"]) for f, b in phases)
+            bars.append((label, roof, scaled(ms, split[label])))
+            print(f"{title}, {label}: roofline {roof:.1f} ms, measured {ms:.1f} ms ({ms / roof:.2f}x),",
+                  [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
+        panels.append((title, bars))
+        windows = {id(tl["kernels"]): zoom(tl) for _, tl in tls}
+        figs.append((f"timeline-{key}.svg", charts.fig_timeline([(label, tl, recorded(tl)) for label, tl in tls], BLOCKS[:3],
+                                                                lambda ks, w=windows: w[id(ks)], section_avg=True)))
+        splits.append(list(split.items()))
+    vmax = max(sum(r.values()) for rows in splits for _, r in rows)
+    stacked = ve.stack_panels([charts.fig_stacked(rows, BLOCKS, vmax=vmax) for rows in splits], [m[1] for m in models])
+    return [("ideal-vs-measured.svg", ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)), *figs, ("time-by-block.svg", stacked)]

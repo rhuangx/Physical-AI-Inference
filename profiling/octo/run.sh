@@ -27,7 +27,7 @@ mkdir -p "$OUT"
 PORT_SHA=5ee3e87f1b16e281015aee8fd9074f11bd0d2f1e
 BASE_REV=ee3c10e8edd6ce2e8b1e8744d3c6fba4097bed48
 WORK=/workspace
-[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/vla-inference/octo}
+[[ $JETSON == 1 ]] && WORK=${WORK_THOR:-$HOME/.cache/vla-profiling/octo}
 SRC=$WORK/octo-pytorch
 CKPT=$WORK/octo-ckpt/octo-base-1.5
 mkdir -p "$WORK"

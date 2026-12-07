@@ -19,7 +19,15 @@ JETSON=0
 OPENPI_SHA=215abfb217dbac7d5f1273282331b9b1866c0479
 PI0_REV=6e245399ad403ccf02b8112b73cfdc2633068f38
 PI05_REV=22c30e5b34f9e7ab738b1b34fc2fc5ecfe2d28f0
-if [[ $JETSON == 1 ]]; then WORK=${WORK:-$HOME/vla-inference/pi}; else WORK=${WORK:-/root/pi}; fi
+if [[ $JETSON == 1 ]]; then
+  WORK=${WORK:-$HOME/.cache/vla-profiling/pi}
+  PI0_DIR=$HOME/vla-inference/models/pi0/pi0_base
+  LIBERO=$HOME/vla-inference/models/pi05/pi05_libero_pytorch          # the π0.5 checkpoint Thor already has
+  [[ -f $LIBERO/model.safetensors ]] && PI05_DIR=${PI05_DIR:-$LIBERO}
+else
+  WORK=${WORK:-/root/pi}
+  PI0_DIR=$WORK/pi0_base
+fi
 SRC=$WORK/openpi
 PI05_FROM="lerobot/pi05_base@$PI05_REV"
 if [[ -n "${PI05_DIR:-}" ]]; then
@@ -59,7 +67,7 @@ fi
 download() {
   $PYBIN - <<PY
 from huggingface_hub import hf_hub_download
-hf_hub_download("lerobot/pi0_base", "model.safetensors", revision="$PI0_REV", local_dir="$WORK/pi0_base")
+hf_hub_download("lerobot/pi0_base", "model.safetensors", revision="$PI0_REV", local_dir="$PI0_DIR")
 if not "${PI05_DIR:-}":
     hf_hub_download("lerobot/pi05_base", "model.safetensors", revision="$PI05_REV", local_dir="$WORK/pi05_base")
 PY
@@ -92,7 +100,7 @@ if [[ $JETSON == 1 ]]; then
   { cat /etc/nv_tegra_release; nvpmodel -q 2>&1 || true; timeout 3 tegrastats --interval 1000 2>&1 || true; } > "$OUT/jetson.txt"
 fi
 
-PY="$PYBIN -u profiling/pi/bench.py --openpi $SRC --pi0 $WORK/pi0_base --pi05 ${PI05_DIR:-$WORK/pi05_base} --tokenizer $WORK/tokenizer.model --out $OUT"
+PY="$PYBIN -u profiling/pi/bench.py --openpi $SRC --pi0 $PI0_DIR --pi05 ${PI05_DIR:-$WORK/pi05_base} --tokenizer $WORK/tokenizer.model --out $OUT"
 if [[ "$MODE" == "timeline" ]]; then
   $PY --timeline 2>&1 | tee "$OUT/timeline.log"
 else
