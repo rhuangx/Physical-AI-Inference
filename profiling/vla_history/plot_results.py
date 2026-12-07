@@ -2,7 +2,8 @@
 
 No measurements: release month, size and action output of each model, from their papers.
 Writes the timeline and the RT-1, RT-2, Octo, OpenVLA, π0 and GR00T N1 diagrams to docs/assets/history-of-vlas/. They embed the photos
-rt1-camera.jpg, rt1-robot.jpg, rt2-web.jpg, rt2-robot.jpg and rt2-action.jpg from that folder.
+rt1-camera.jpg, rt1-robot.jpg, rt2-web.jpg, rt2-robot.jpg, rt2-action.jpg, pi0-workspace.jpg, pi0-overhead.jpg and
+pi0-wrist.jpg from that folder.
 
 Usage (from the repo root):  python profiling/vla_history/plot_results.py
 """
@@ -326,18 +327,19 @@ def fig_openvla():
 
 
 def fig_pi0():
-    """π0: SigLIP image tokens and the prompt go through Gemma 2B, whose KV cache the action expert reads for 10 flow-matching steps."""
+    """π0: three camera images, each through SigLIP, and the prompt go through Gemma 2B, whose KV cache the action expert reads for
+    10 flow-matching steps. SigLIP is drawn once per camera, as in the paper. It is one network with one set of weights."""
     LM, VIS, EXP, ACT = "#eda100", "#6250d6", "#e87ba4", "#008300"
     tint = {LM: "#fdf1d6", VIS: "#ebe8fb", EXP: "#fce8f0", ACT: "#e3f2e3"}
     EDGE = "#94a3b8"
-    W, H = 1000, 300
+    W, H = 1000, 366
     b = []
 
     def arrow(x1, y1, x2, y2):
         b.append(line(x1, y1, x2 - 9, y2, INK, 1.6))
         b.append(f'<polygon points="{x2 - 10},{y2 - 5} {x2},{y2} {x2 - 10},{y2 + 5}" fill="{INK}"/>')
 
-    def group(x, n, color, y0=96, y1=256):
+    def group(x, n, color, y0=84, y1=326):
         w = 14 + 29 * n
         b.append(f'<rect x="{x}" y="{y0}" width="{w}" height="{y1 - y0}" rx="10" fill="{tint[color]}" stroke="{color}" stroke-width="1.5"/>')
         xs = [x + 9 + 29 * k for k in range(n)]
@@ -346,47 +348,48 @@ def fig_pi0():
                 b.append(f'<rect x="{px}" y="{py}" width="22" height="12" rx="6" fill="none" stroke="{color}" stroke-width="1.5"/>')
         return xs
 
-    # inputs
-    b.append(text(120, 84, "Instruction", 16, INK, 700, "middle"))
-    b.append(f'<rect x="20" y="94" width="200" height="38" rx="10" fill="#ffffff" stroke="{LM}" stroke-width="1.6"/>')
-    b.append(text(120, 118, "“pick up the apple”", 13, MUTED, anchor="middle"))
-    b.append(text(110, 162, "Images", 16, INK, 700, "middle"))
-    for k in range(3, 0, -1):
-        b.append(f'<rect x="{20 + 6 * k}" y="{172 + 6 * k}" width="180" height="90" rx="8" fill="#f1f5f9" stroke="{EDGE}" stroke-width="1.2"/>')
-    b.append(photo("rt1-camera.jpg", 20, 172, 180, 90, "pi0cam"))
+    # inputs: the instruction, and three cameras that each go through SigLIP
+    b.append(text(120, 20, "Instruction", 16, INK, 700, "middle"))
+    b.append(f'<rect x="20" y="30" width="200" height="36" rx="10" fill="#ffffff" stroke="{LM}" stroke-width="1.6"/>')
+    b.append(text(120, 53, "“pick up the apple”", 13, MUTED, anchor="middle"))
+    b.append(text(120, 92, "Images", 16, INK, 700, "middle"))
 
     # π0
-    b.append(f'<rect x="300" y="28" width="480" height="252" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
-    b.append(text(540, 56, "π0", 22, INK, 800, "middle"))
-    b.append(text(540, 76, "3.3B parameters", 13, MUTED, anchor="middle"))
-    b.append(f'<polygon points="316,236 384,236 374,198 326,198" fill="{tint[VIS]}" stroke="{VIS}" stroke-width="1.6"/>')
-    b.append(text(350, 222, "SigLIP", 12, INK, 700, "middle"))
-    arrow(218, 216, 320, 216)
-    arrow(220, 113, 404, 113)
-    arrow(384, 216, 404, 216)
+    b.append(f'<rect x="300" y="14" width="480" height="340" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
+    b.append(text(540, 44, "π0", 22, INK, 800, "middle"))
+    b.append(text(540, 64, "3.3B parameters", 13, MUTED, anchor="middle"))
+    b.append(f'<path d="M220,48 L262,48 L262,98 L396,98" fill="none" stroke="{INK}" stroke-width="1.6"/>')
+    b.append(f'<polygon points="394,93 404,98 394,103" fill="{INK}"/>')
+    for k, name in enumerate(("workspace", "overhead", "wrist")):
+        cy = 140 + 82 * k
+        b.append(photo(f"pi0-{name}.jpg", 20, cy - 35, 200, 70, f"pi0{name}"))
+        arrow(220, cy, 320, cy)
+        b.append(f'<polygon points="314,{cy + 19} 382,{cy + 19} 372,{cy - 19} 324,{cy - 19}" fill="{tint[VIS]}" stroke="{VIS}" stroke-width="1.6"/>')
+        b.append(text(348, cy + 6, "SigLIP", 12, INK, 700, "middle"))
+        arrow(378, cy, 398 if k == 1 else 404, cy)
     group(404, 5, LM)
-    b.append(f'<rect x="398" y="150" width="171" height="52" rx="10" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
-    b.append(text(483, 182, "Gemma 2B", 15, INK, 700, "middle"))
+    b.append(f'<rect x="398" y="178" width="171" height="52" rx="10" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
+    b.append(text(483, 210, "Gemma 2B", 15, INK, 700, "middle"))
     cols = group(606, 4, EXP)
     for cx in cols:
-        b.append(f'<rect x="{cx + 2}" y="100" width="18" height="152" rx="9" fill="none" stroke="{EXP}" stroke-width="1.3" stroke-dasharray="4 4"/>')
-    b.append(f'<rect x="600" y="150" width="134" height="52" rx="10" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
-    b.append(text(667, 174, "Action", 14, INK, 700, "middle"))
-    b.append(text(667, 191, "expert", 14, INK, 700, "middle"))
-    arrow(569, 176, 600, 176)
-    b.append(text(584, 168, "KV", 10, MUTED, anchor="middle"))
-    b.append(text(667, 272, "state, noise", 12, MUTED, anchor="middle"))
-    b.append(text(758, 180, "× 10", 14, EXP, 700, "middle"))
+        b.append(f'<rect x="{cx + 2}" y="88" width="18" height="234" rx="9" fill="none" stroke="{EXP}" stroke-width="1.3" stroke-dasharray="4 4"/>')
+    b.append(f'<rect x="600" y="178" width="134" height="52" rx="10" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
+    b.append(text(667, 202, "Action", 14, INK, 700, "middle"))
+    b.append(text(667, 219, "expert", 14, INK, 700, "middle"))
+    arrow(569, 204, 600, 204)
+    b.append(text(584, 196, "KV", 10, MUTED, anchor="middle"))
+    b.append(text(667, 344, "state, noise", 12, MUTED, anchor="middle"))
+    b.append(text(758, 209, "× 10", 14, EXP, 700, "middle"))
 
     # action chunk, then the robot carrying it out
-    arrow(740, 117, 812, 117)
-    b.append(text(901, 72, "Action chunk", 16, INK, 700, "middle"))
-    b.append(f'<rect x="812" y="82" width="178" height="68" rx="10" fill="#ffffff" stroke="{ACT}" stroke-width="1.6"/>')
+    arrow(740, 136, 812, 136)
+    b.append(text(901, 91, "Action chunk", 16, INK, 700, "middle"))
+    b.append(f'<rect x="812" y="101" width="178" height="68" rx="10" fill="#ffffff" stroke="{ACT}" stroke-width="1.6"/>')
     for k, hgt in enumerate((22, 30, 36, 34, 28, 22, 18, 20, 26)):
-        b.append(f'<rect x="{828 + k * 17}" y="{140 - hgt}" width="11" height="{hgt}" rx="2" fill="{tint[ACT]}" stroke="{ACT}" stroke-width="1"/>')
-    b.append(line(901, 150, 901, 159, INK, 1.6))
-    b.append(f'<polygon points="896,158 901,168 906,158" fill="{INK}"/>')
-    b.append(photo("rt1-robot.jpg", 812, 168, 178, 112, "pi0bot"))
+        b.append(f'<rect x="{828 + k * 17}" y="{159 - hgt}" width="11" height="{hgt}" rx="2" fill="{tint[ACT]}" stroke="{ACT}" stroke-width="1"/>')
+    b.append(line(901, 169, 901, 178, INK, 1.6))
+    b.append(f'<polygon points="896,177 901,187 906,177" fill="{INK}"/>')
+    b.append(photo("rt1-robot.jpg", 812, 187, 178, 112, "pi0bot"))
     return svg(W, H, b)
 
 

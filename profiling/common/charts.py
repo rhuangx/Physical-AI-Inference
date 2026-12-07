@@ -21,11 +21,12 @@ def _fmt(v, unit=""):
     return s + unit
 
 
-def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None):
-    """rows: [(label, {key: ms})], items: [(key, legend label, colour)]. One horizontal stacked bar per row."""
+def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None, vmax=None):
+    """rows: [(label, {key: ms})], items: [(key, legend label, colour)]. One horizontal stacked bar per row.
+    vmax: the time at the right end of the axis, to share it between charts."""
     left, right, top, bh, gap, w = 150, 90, 66, 26, 12, 900
     pw = w - left - right
-    vmax = max(sum(v for v in r.values()) for _, r in rows)
+    vmax = vmax or max(sum(v for v in r.values()) for _, r in rows)
     h = top + len(rows) * (bh + gap) + 46 + (20 if title else 0)
     b = legend([(lab, c) for _, lab, c in items], left, 28)
     y = top
@@ -57,6 +58,20 @@ def kernel_util(k, peaks):
         return None
     s = dur * 1e-6
     return min(100.0, 100 * max(flops / s / peaks["flops"], nbytes / s / peaks["bandwidth"]))
+
+
+def merged(ks, utils, cls, min_us):
+    """(start, duration, utilization, class) bars, with runs of one class shorter than min_us joined into one bar at their
+    average. Keeps the file small when a step has far more kernels than the strip has pixels."""
+    out = []
+    for k, u, c in zip(ks, utils, cls):
+        if out and out[-1][3] == c and k[0] + k[1] - out[-1][0] < min_us:
+            t0, d, v, _ = out[-1]
+            dur = k[0] + k[1] - t0
+            out[-1] = (t0, dur, (v * d + (u or 0) * k[1]) / dur, c)
+        else:
+            out.append((k[0], k[1], u or 0, c))
+    return out
 
 
 def sections(ks, utils, cls, span):
@@ -99,10 +114,11 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
             for t0, t1, u in sections(ks, utils, cls, span):
                 b.append(text(xs((t0 + t1) / 2), y - 8, f"{u:.0f}%", 15, INK, 700, "middle"))
         b.append(text(16, y + 12, label, 14, INK, 700))
-        b.append(text(16, y + 30, f"{span / 1e3:.1f} ms, {len(ks):,} kernels", 12, MUTED))
+        b.append(text(16, y + 30, f"{span / 1e3:.1f} ms, {len(ks):,} kernels", 12 if len(ks) < 10000 else 10.5, MUTED))
         b.append(line(left, y + sh, left + pw, y + sh, MUTED))
-        for k, u, c in zip(ks, utils, cls):
-            x0, kw = xs(k[0]), max(xs(k[0] + k[1]) - xs(k[0]), 0.3)
+        strip = merged(ks, utils, cls, 0.6 * span / pw) if len(ks) > 5000 else [(k[0], k[1], u, c) for k, u, c in zip(ks, utils, cls)]
+        for t0, d, u, c in strip:
+            x0, kw = xs(t0), max(xs(t0 + d) - xs(t0), 0.3)
             hh = sh * (u if u is not None else 6) / 100
             b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="{COLOR[c]}" opacity="0.14"/>')
             b.append(f'<rect x="{x0:.2f}" y="{y + sh - hh:.2f}" width="{kw:.2f}" height="{hh:.2f}" fill="{COLOR[c] if u is not None else GRID}"/>')

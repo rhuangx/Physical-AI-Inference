@@ -178,7 +178,7 @@ Without CUDA graphs, a Gemma decode step took 14.9 ms instead of 5.2 ms on the A
 Each VLA's language model work for one action, with its roofline time from section 2.2 against its measured time. π0 only runs a prefill. OpenVLA runs a prefill and then 6 decode steps:
 
 <figure markdown="span">
-  ![Time per action in three panels, each with its own axis, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. π0's prefill of 800 tokens: A100 10.5 and 22.4 ms, RTX 4090 19.8 and 26.7 ms, Thor 14.5 and 58.8 ms. OpenVLA's prefill of 280 tokens: A100 11.8 and 32.4 ms, RTX 4090 22.2 and 34.8 ms, Thor 48.4 and 81.1 ms. OpenVLA's 6 decode steps: A100 38.8 and 68.7 ms, RTX 4090 78.6 and 96.5 ms, Thor 290 and 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
+  ![Time per action in three panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. π0's prefill of 800 tokens: A100 10.5 and 22.4 ms, RTX 4090 19.8 and 26.7 ms, Thor 14.5 and 58.8 ms. OpenVLA's prefill of 280 tokens: A100 11.8 and 32.4 ms, RTX 4090 22.2 and 34.8 ms, Thor 48.4 and 81.1 ms. OpenVLA's 6 decode steps: A100 38.8 and 68.7 ms, RTX 4090 78.6 and 96.5 ms, Thor 290 and 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 - **Matmuls take 69 to 95% of every pass.** In π0's prefill they take 18 ms on the A100, 24 ms on the 4090 and 41 ms on Thor. In OpenVLA's 6 decode steps they take 53, 89 and 327 ms.

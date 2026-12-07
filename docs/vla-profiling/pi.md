@@ -1,0 +1,142 @@
+---
+title: "π0 and π0.5"
+---
+
+# π0 and π0.5 { .note-title }
+
+## Foreword
+
+[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. This note covers how one step of each runs and what it should cost.
+
+
+
+## 1. Background
+
+### 1.1 One step
+
+Every step, π0 reads up to three camera frames at 224 × 224, the instruction and the robot's state, and outputs a chunk of 50 actions. Three stages do the work: SigLIP on each frame, Gemma 2B once over the image and prompt tokens, and the action expert, which runs 10 times. π0.5 has the same three stages.
+
+<figure markdown="span">
+  ![π0, 3.3B parameters. The instruction "pick up the apple" and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }
+</figure>
+
+### 1.2 Tokens
+
+<figure markdown="span">
+  ![Three camera images of an open drawer with an apple, a workspace, an overhead and a wrist view, each go through SigLIP, 412M parameters, giving 256 tokens each. Two sequences drawn to the same scale: π0 has 816 tokens, 3 × 256 image tokens and 48 prompt tokens. π0.5 has 968, 3 × 256 image tokens and 200 tokens for the prompt and the robot state](../assets/pi/tokens.svg){ width="100%" }
+</figure>
+
+- **SigLIP So400m/14** cuts each frame into a 16 × 16 grid of 14-pixel patches, 256 tokens, and a linear layer of 1152 → 2048 maps them to Gemma's width. Each camera runs on its own.
+- **The prompt is padded to a fixed length,** 48 tokens in π0 and 200 in π0.5, so Gemma reads 816 and 968 tokens.
+- **Padding costs as much as real input.** A robot with fewer than three cameras sends blank images for the rest. The attention mask hides them and the prompt's padding, but both still run through every layer.
+
+### 1.3 Transformer
+
+<figure markdown="span">
+  ![Two stacks of 18 layers, one above the other. Gemma 2B runs once over 816 tokens of width 2048, with attention of 8 heads of 256 and a gated MLP of 2048 to 16,384 to 2048. Its output is not used, only its KV cache of 15 MB, with one key and one value head per layer. The action expert runs 10 times over 51 tokens of width 1024, with attention of 8 heads of 256 and a gated MLP of 1024 to 4096 to 1024, and each of its layers reads the cache of Gemma's layer of the same number. Its output is the velocity of 50 actions of 32 numbers](../assets/pi/transformer.svg){ width="100%" }
+</figure>
+
+| | Gemma 2B | Action expert |
+|---|---|---|
+| Layers | 18 | 18 |
+| Width | 2048 | 1024 |
+| Attention | 8 query heads of 256, 1 key and value head | the same |
+| MLP | 16,384 | 4096 |
+| Parameters | 1.98B, plus 0.53B of embeddings | 0.31B |
+| Runs per step | 1 | 10 |
+
+- **Gemma 2B fills a KV cache.** Its image and prompt tokens all see each other, and its output is thrown away. Only the keys and values it leaves behind are used.
+- **The action expert is a smaller Gemma** with the same 18 layers and the same head size, so each of its layers can attend to the cache of Gemma's layer of the same number.
+- **The expert's tokens** are the robot's state and the 50 noisy actions, 51 in all. The actions see the cache, the state and each other, and nothing in the cache changes between steps.
+
+### 1.4 Flow matching
+
+<figure markdown="span">
+  ![Flow matching in π0. It starts from noise in the shape of 50 actions of 32 numbers. Ten times, an MLP mixes the noisy actions with the step, the action expert runs its 18 layers over 51 tokens, reading the robot state and Gemma's KV cache, a linear layer of 1024 to 32 gives the velocity, and an Euler step adds 0.1 times the velocity. The result is an action chunk of 50 actions of 32 numbers](../assets/pi/flow-matching.svg){ width="100%" }
+</figure>
+
+- **The chunk starts as noise:** 50 actions of 32 numbers. Robots with fewer joints use the first few numbers and ignore the rest.
+- **Each step predicts a velocity** for the whole chunk and moves the actions a tenth of the way along it. Ten steps turn the noise into actions.
+- **Only the expert repeats.** SigLIP and Gemma run once, however many steps follow.
+
+### 1.5 π0.5
+
+<figure markdown="span">
+  ![Where the robot state and the step go in, π0 on the left and π0.5 on the right. π0: the robot state goes through a linear layer into the action expert as 1 token, and an MLP mixes the step into each noisy action, so the expert reads 51 tokens. π0.5: the robot state becomes prompt tokens, 256 bins per number, which Gemma 2B reads, the noisy actions go through a linear layer, and the step goes through an MLP and scales, shifts and gates the expert at all 37 of its norms, so the expert reads 50 tokens](../assets/pi/pi05.svg){ width="100%" }
+</figure>
+
+- **The robot's state moves into the prompt.** Each number is split into 256 bins and written as text after the task, so the prompt grows to 200 tokens and the expert loses its state token.
+- **The step enters at every norm.** In π0 an MLP mixes it into each action once. In π0.5 each of the expert's 37 RMSNorms has its own linear layer of 1024 → 3072 that turns the step into a scale, a shift and a gate. Those layers add 117M parameters, 37% more than the expert had.
+- **Subtasks are left out.** The paper's π0.5 first writes the next subtask as text. The released code goes straight from the prompt to the actions, and that is what section 2 counts.
+
+| | π0 | π0.5 |
+|---|---|---|
+| Tokens into Gemma 2B | 816 | 968 |
+| Tokens into the action expert | 51 | 50 |
+| Robot state | 1 token in the expert | text in the prompt |
+| Denoising steps | 10 | 10 |
+| Actions per step | 50 | 50 |
+| Parameters | 3.24B | 3.35B |
+
+
+
+## 2. Theoretical cost
+
+### 2.1 FLOPs
+
+The released code encodes all three cameras, runs Gemma 2B once over the padded prefix, and runs the action expert 10 times:
+
+| Stage | π0 | π0.5 |
+|---|---|---|
+| SigLIP and projector, 3 cameras | 661 G | 661 G |
+| Gemma 2B, 1 prefill | 3,332 G | 3,975 G |
+| Action expert, 10 steps | 386 G | 389 G |
+| Total per step | 4.38 T | 5.02 T |
+| Per action | 88 G | 100 G |
+
+- **Gemma's prefill is 76% of π0's work and 79% of π0.5's.** The vision encoder is 13 to 15% and the action expert 8 to 9%.
+- **π0.5 does 15% more work,** nearly all of it from its longer prompt. The expert's new norm layers add under 1% to a denoising step.
+- **Part of the prefill is wasted.** Only the last layer's keys and values are used, not its attention output or MLP, which are 183 G in π0 and 219 G in π0.5.
+
+??? note "Derivation: FLOPs"
+    - Counting 2 FLOPs per multiply-add, and computing masked attention in full
+    - SigLIP So400m/14 at 224, 256 tokens, 27 layers of width 1152 and MLP 4304: $27 \times (2 \times 256 \times (4 \times 1152^2 + 2 \times 1152 \times 4304) + 4 \times 256^2 \times 1152) + 2 \times 256 \times 588 \times 1152 \approx 219.0$ GFLOPs. Projector: $2 \times 256 \times 1152 \times 2048 \approx 1.2$ GFLOPs. Three cameras: $3 \times 220.2 \approx 660.5$
+    - Gemma 2B, per layer: attention $2048 \times (2048 + 256 + 256) + 2048 \times 2048 \approx 9.4$M, gated MLP $3 \times 2048 \times 16{,}384 \approx 100.7$M, 110.1M in all and $18 \times 110.1\text{M} \approx 1.98$B in the 18 layers
+    - Prefill over $N$ tokens: $2 \times 1.98\text{B} \times N + 4 \times 18 \times N^2 \times 2048$. π0 at $N = 816$: $3{,}234.3 + 98.2 \approx 3{,}332.5$ GFLOPs. π0.5 at $N = 968$: $3{,}836.8 + 138.2 \approx 3{,}975.0$
+    - Unused work in the last layer, everything but its K and V projections: $2N \times (110.1\text{M} - 1.0\text{M}) + 4 \times N^2 \times 2048$, 183.4 GFLOPs in π0 and 218.8 in π0.5
+    - Action expert, per layer: attention $1024 \times (2048 + 256 + 256) + 2048 \times 1024 \approx 4.7$M, gated MLP $3 \times 1024 \times 4096 \approx 12.6$M, 17.3M in all and 311M in the 18 layers
+    - One π0 denoising step, 51 tokens attending to 867: $2 \times 311.4\text{M} \times 51 + 4 \times 18 \times 51 \times 867 \times 2048 \approx 31.8 + 6.5$, plus 0.3 in the action and step layers, 38.6 GFLOPs
+    - One π0.5 denoising step, 50 tokens attending to 1,018: $2 \times 311.4\text{M} \times 50 + 4 \times 18 \times 50 \times 1{,}018 \times 2048 \approx 31.1 + 7.5$, plus $37 \times 2 \times 1024 \times 3072 \approx 0.2$ in the norm layers, 38.9 GFLOPs
+    - Totals: π0 $660.5 + 3{,}332.5 + 386.1 \approx 4{,}379$ GFLOPs, π0.5 $660.5 + 3{,}975.0 + 388.9 \approx 5{,}024$. Per action, divided by 50
+    - Parameters from the same shapes: SigLIP 412.4M, projector 2.4M, Gemma 2B 1,981.8M in its layers and $257{,}152 \times 2048 \approx 526.6$M in its embeddings, action expert 311.4M and the action, state and step layers 3.2M, 3.24B in all. π0.5 adds $37 \times (1024 \times 3072 + 3072) \approx 116.5$M in the norm layers and drops 1.1M elsewhere, 3.35B
+
+### 2.2 Bytes and intensity
+
+Both run in BF16. SigLIP reads its 0.8 GB of weights once per camera, and Gemma reads its 4.0 GB once. The action expert reads its 0.62 GB in every denoising step, 6.2 GB per action chunk. π0.5's norm layers stay in FP32 in the released code, so they add another 0.47 GB to every step. The activations cost more than the weights. Gemma's 816 or 968 tokens move 8.4 or 10.6 GB through its MLP, its residual stream and its attention scores, which the released code computes without a fused kernel.
+
+$$
+I_{\pi_0} \approx \frac{4.38\text{ TFLOPs}}{29.0\text{ GB}} \approx 151 \text{ FLOP/byte} \qquad I_{\pi_{0.5}} \approx \frac{5.02\text{ TFLOPs}}{36.6\text{ GB}} \approx 137 \text{ FLOP/byte}
+$$
+
+Over the whole step, both are just below the BF16 ridge point of the A100 (153) and the RTX 4090 (164), and far below Thor's (945). But that average hides three very different blocks:
+
+| | π0 | π0.5 |
+|---|---|---|
+| SigLIP and projector | 4.3 GB, 155 FLOP/byte | 4.3 GB, 155 FLOP/byte |
+| Gemma 2B, prefill | 12.4 GB, 270 FLOP/byte | 14.5 GB, 274 FLOP/byte |
+| Action expert, 10 steps | 12.4 GB, 31 FLOP/byte | 17.8 GB, 22 FLOP/byte |
+
+**The prefill is compute-bound on the A100 and 4090, and the action expert is memory-bound on every GPU.** The vision encoder sits right at the ridge point of both. On Thor all three are memory-bound. The expert does 8 to 9% of the FLOPs but moves 43% of π0's bytes and 49% of π0.5's, so π0.5's extra cost is mostly in its denoising steps: 1.4× the bytes of π0's for the same FLOPs.
+
+??? note "Derivation: bytes and intensity"
+    - Weights in BF16: SigLIP and projector $414.8\text{M} \times 2 \approx 0.83$ GB, Gemma's layers $1.98\text{B} \times 2 \approx 3.96$ GB, action expert $311.4\text{M} \times 2 \approx 0.62$ GB. The action, state and step layers stay in FP32, 0.01 GB, and so do π0.5's norm layers, $116.5\text{M} \times 4 \approx 0.47$ GB. Gemma's embedding table is only read one row per token
+    - SigLIP activations per camera: 22 reads or writes of $256 \times 1152$ and 4 of $256 \times 4304$ per layer, 0.59 GB. Three cameras with their weights: $3 \times (0.83 + 0.59) \approx 4.26$ GB
+    - Gemma activations per layer over $N$ tokens: 30 reads or writes of $N \times 2048$ (the two RMSNorms, Q, the repeated K and V, the attention output, the output projection and the two residual adds) and 8 of $N \times 16{,}384$ (the gate and up projections, GELU, their product and the down projection's input). In BF16 5.66 GB at $N = 816$ and 6.71 GB at $N = 968$
+    - Gemma attention scores: scaling, the mask, a softmax in FP32, the cast back and the weighted sum read or write about 14 tensors of $8 \times N \times N$ in BF16 per layer, 2.73 GB at $N = 816$ and 3.85 GB at $N = 968$
+    - Prefill: π0 $3.96 + 5.66 + 2.73 \approx 12.4$ GB, π0.5 $3.96 + 6.71 + 3.85 \approx 14.5$ GB
+    - KV cache: $2 \times 18 \times 256 \times 2$ bytes $\approx 18.4$ KB per token, 15.0 MB in π0 and 17.8 MB in π0.5. In every denoising step, each layer appends the expert's own keys and values to it and repeats the result for the 8 query heads, 0.30 GB of traffic per step in π0 and 0.36 GB in π0.5
+    - One denoising step: π0 $0.62 + 0.01$ GB of weights, 0.30 for the cache, 0.18 for the attention scores and 0.12 for the other activations, 1.24 GB. π0.5 $0.62 + 0.47 + 0.01$, 0.36, 0.21 and 0.12, 1.78 GB. $1.78 \div 1.24 \approx 1.4\times$
+    - Totals: π0 $4.26 + 12.35 + 12.43 \approx 29.0$ GB, π0.5 $4.26 + 14.52 + 17.83 \approx 36.6$ GB
+    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
+    - Roofline time per π0 step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: A100 $2.1 + 10.7 + 6.1 \approx 18.9$ ms, RTX 4090 $4.2 + 20.2 + 12.3 \approx 36.7$ ms, Thor $15.6 + 45.2 + 45.5 \approx 106$ ms
+    - Roofline time per π0.5 step: A100 $2.1 + 12.7 + 8.7 \approx 23.6$ ms, RTX 4090 $4.2 + 24.1 + 17.7 \approx 46.0$ ms, Thor $15.6 + 53.2 + 65.3 \approx 134$ ms

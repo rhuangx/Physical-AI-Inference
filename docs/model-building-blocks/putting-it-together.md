@@ -13,7 +13,7 @@ A VLA runs three blocks for every action: a vision encoder, a language model and
 ## 1. Side by side
 
 <figure markdown="span">
-  ![π0's three blocks. Three camera images of two robot arms folding a red shirt, one overhead and two close-ups, each pass through SigLIP into a column of tokens, and Gemma 2B reads them with the prompt tokens. The action expert reads a state token and the noisy actions, loops 10 times, and outputs actions a1 to a50](../assets/putting-it-together/pi0-architecture.svg){ width="100%" }
+  ![π0's three blocks. Three camera images of an open drawer with an apple, a workspace, an overhead and a wrist view, each pass through SigLIP into a column of tokens, and Gemma 2B reads them with the prompt tokens. The action expert reads a state token and the noisy actions, loops 10 times, and outputs actions a1 to a50](../assets/putting-it-together/pi0-architecture.svg){ width="100%" }
 </figure>
 
 | | Vision encoder | Language model | Action expert |

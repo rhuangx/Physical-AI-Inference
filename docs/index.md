@@ -24,6 +24,7 @@ This series documents my learning journey into Physical AI inference. After read
 |  | [RT-1](vla-profiling/rt-1.md) | The first robot transformer, profiled on A100, RTX 4090 and Thor |
 |  | [Octo](vla-profiling/octo.md) | An open generalist policy with a diffusion action head |
 |  | [OpenVLA](vla-profiling/openvla.md) | A 7B VLA that decodes actions as tokens, and OFT, which outputs a chunk of 8 in one pass |
+|  | [π0 and π0.5](vla-profiling/pi.md) | A vision-language model that runs once, and an action expert that runs 10 times |
 
 </div>
 

@@ -2,7 +2,7 @@
 
 Reads results/vision-encoders/, results/language-models/ and results/diffusion-flow-matching/ (sweeps and
 timelines) and writes SVGs to docs/assets/putting-it-together/. No new measurements. The π0 diagram embeds
-the camera images camera-1.jpg to camera-3.jpg from that folder.
+the camera images pi0-workspace.jpg, pi0-overhead.jpg and pi0-wrist.jpg from docs/assets/history-of-vlas/.
 
 Usage (from the repo root):  python profiling/putting_it_together/plot_results.py
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 OUT = ROOT / "docs" / "assets" / "putting-it-together"
+CAMERAS = ROOT / "docs" / "assets" / "history-of-vlas"
 _spec = importlib.util.spec_from_file_location("ve_plot", ROOT / "profiling" / "vision_encoders" / "plot_results.py")
 ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
@@ -71,8 +72,8 @@ def fig_block_split():
 
 
 def camera_view(i, x, y, w, h):
-    """Camera image i (camera-1.jpg to camera-3.jpg next to the figure), embedded so the SVG stands alone."""
-    data = base64.b64encode((OUT / f"camera-{i + 1}.jpg").read_bytes()).decode()
+    """Camera image i, the workspace, overhead or wrist view, embedded so the SVG stands alone."""
+    data = base64.b64encode((CAMERAS / f"pi0-{('workspace', 'overhead', 'wrist')[i]}.jpg").read_bytes()).decode()
     cid = f"cam{i}"
     return (f'<clipPath id="{cid}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8"/></clipPath>'
             f'<image href="data:image/jpeg;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}" '
@@ -86,7 +87,7 @@ def fig_architecture():
     (_, VIS), (_, LM), (_, EXP) = BLOCKS
     tint = {VIS: "#ebe8fb", LM: "#fdf1d6", EXP: "#fce8f0"}
     EDGE = "#94a3b8"
-    W, H, oy = 1000, 440, 62
+    W, H, oy = 1000, 390, 62
     b = []
 
     def up(x, y1, y2):
@@ -114,9 +115,9 @@ def fig_architecture():
         b.append(f'<polygon points="{cx - 70},{oy + 245} {cx + 70},{oy + 245} {cx + 50},{oy + 185} {cx - 50},{oy + 185}" '
                  f'fill="{tint[VIS]}" stroke="{VIS}" stroke-width="1.8"/>')
         b.append(text(cx, oy + 222, "SigLIP", 16, INK, 700, "middle"))
-        b.append(camera_view(i, cx - 70, oy + 258, 140, 92))
+        b.append(camera_view(i, cx - 70, oy + 258, 140, 50))
     group(490, 170, 4, LM)
-    b.append(text(575, oy + 222, "“fold shirt”", 16, INK, anchor="middle"))
+    b.append(text(575, oy + 222, "“pick up the apple”", 16, INK, anchor="middle"))
     up(575, oy + 205, oy + 162)
     bar(28, 644, "Gemma 2B")
 

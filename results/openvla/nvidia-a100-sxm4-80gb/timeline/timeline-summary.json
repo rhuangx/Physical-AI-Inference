@@ -1,0 +1,96 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "python": "3.10.22",
+    "transformers": "4.40.1",
+    "timestamp": "2026-12-07T21:04:10.933456+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 20,
+    "iters": 1000,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7742 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2250.0000"
+    },
+    "git": {
+      "commit": "11ec5342285e276737f8e02b9f722e3cb2a896ab",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "795",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "75.46",
+    "power.limit": "400.00",
+    "temperature.gpu": "34"
+  },
+  "models": {
+    "openvla": {
+      "params": 7541237184,
+      "tokens": 275,
+      "tokens_out": [
+        [
+          31884,
+          31889,
+          31802,
+          31888,
+          31871,
+          31953,
+          31872
+        ]
+      ],
+      "matches_generate": true,
+      "runs": [],
+      "timeline": {
+        "eager_kernels": 11655,
+        "graph_kernels": 11657,
+        "matched": 11655,
+        "kernel_sum_ms": 116.08213199999797,
+        "span_ms": 117.705609375,
+        "timed_graph_median_ms": 114.53097534179688,
+        "kernel_sum_vs_timed_pct": 101.35435558247187,
+        "kernels_with_block": 11654
+      }
+    },
+    "oft": {
+      "params": 7709173191,
+      "tokens": 589,
+      "runs": [],
+      "timeline": {
+        "eager_kernels": 2851,
+        "graph_kernels": 2853,
+        "matched": 2851,
+        "kernel_sum_ms": 61.331696000000065,
+        "span_ms": 63.2435810546875,
+        "timed_graph_median_ms": 61.12811088562012,
+        "kernel_sum_vs_timed_pct": 100.3330466317876,
+        "kernels_with_block": 2851
+      }
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "115.70",
+    "power.limit": "400.00",
+    "temperature.gpu": "38"
+  }
+}

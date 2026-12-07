@@ -215,14 +215,15 @@ def kernel_terms(ms, share):
     return [ms * v / sum(sh) for v in sh]
 
 
-def fig_roofline_bars(panels, ylabel, ymax=None, pw=284, parts=None):
+def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
     """Panels side by side: each GPU's roofline time (grey) next to its measured time, stacked by part.
     panels: [(title, [(GPU label, roofline ms, [ms per part])])].
     parts: [(legend label, colour)] of a measured bar's segments, bottom up, matmul and vector by default.
-    Linear axes: shared if ymax is given, else one per panel."""
+    One linear time axis for every panel, so bars compare across panels."""
     left, top, ph, bw, pair = 52, 72, 240, 34, 4
     parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
-    pgap = 18 if ymax else 44
+    pgap = 18
+    pmax = 1.12 * max(max(roof, sum(terms)) for _, bars in panels for _, roof, terms in bars)
     w, h = 948, top + ph + 34                          # one canvas width for every note, so the fonts match on the page
     left += max(0, (w - 8 - left - len(panels) * pw - (len(panels) - 1) * pgap) / 2)
     lx = (w - 162 - sum(44 + 7.5 * len(lab) for lab, _ in parts)) / 2 if len(panels) == 1 else left            # legend, centred over a single panel
@@ -237,14 +238,12 @@ def fig_roofline_bars(panels, ylabel, ymax=None, pw=284, parts=None):
         lx += 44 + 7.5 * len(lab)
     for i, (title, bars) in enumerate(panels):
         x0 = left + i * (pw + pgap)
-        longest = max(max(roof, sum(terms)) for _, roof, terms in bars)
-        pmax = ymax or longest * 1.12
         tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200) if pmax / t <= 6)
         ys = lambda v: top + ph - v / pmax * ph
         b.append(text(x0 + pw / 2, 58, title, 14, INK, 700, "middle"))
         for v in range(0, int(pmax) + 1, tick):
             b.append(line(x0, ys(v), x0 + pw, ys(v)))
-            if i == 0 or not ymax:
+            if i == 0:
                 b.append(text(x0 - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end"))
         slot = pw / len(bars)
         for j, (glabel, roof, terms) in enumerate(bars):
@@ -268,7 +267,7 @@ def fig_roofline_bars(panels, ylabel, ymax=None, pw=284, parts=None):
 def fig_ideal(data):
     """Roofline and measured (CUDA-graph) time per image at batch 1, one panel per encoder on a shared axis."""
     return fig_roofline_bars([(label, [(g["label"], floor_ms(flops, nbytes, g["sweep"]["peaks"]), measured_terms(g, key)) for g in data.values()])
-                              for key, label, flops, nbytes in WORKLOADS], "Time per image (ms)", ymax=16.5)
+                              for key, label, flops, nbytes in WORKLOADS], "Time per image (ms)")
 
 
 def attention_block(kernels):

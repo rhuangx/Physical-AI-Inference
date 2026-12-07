@@ -84,7 +84,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 [π0](https://arxiv.org/pdf/2410.24164) (2024) kept a VLM backbone but stopped predicting actions as tokens.
 
 <figure markdown="span">
-  ![π0, 3.3B parameters. The instruction "pick up the apple" and camera frames of an open drawer with an apple go in. SigLIP turns the images into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }
+  ![π0, 3.3B parameters. The instruction "pick up the apple" and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }
 </figure>
 
 - **Architecture:** PaliGemma, a 3B VLM made of SigLIP and Gemma 2B, plus a 300M action expert, 3.3B parameters in all.

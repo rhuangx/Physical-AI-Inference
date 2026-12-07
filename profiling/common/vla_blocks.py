@@ -1,4 +1,4 @@
-"""Split one VLA step into vision encoder, language model and action, for the RT-1 and Octo notes.
+"""Split one VLA step into vision encoder, language model and action, for the VLA notes.
 
 Every step launches the same kernels in the same order, so the blocks are found by landmarks in that order, in the saved
 timeline rows [start_us, dur_us, type, flops, bytes, name]:
@@ -9,6 +9,8 @@ timeline rows [start_us, dur_us, type, flops, bytes, name]:
     octo  language model  T5 up to its projection and position embedding, and the transformer with the token assembly
           vision encoder  the CNNs of both cameras up to their last projection and position embedding
           action          the diffusion head, from its first random draw to the end
+
+OpenVLA's bench labels every kernel itself, so openvla() only groups those labels.
 """
 
 import json
@@ -24,7 +26,8 @@ def is_gemm(k):
     return k[2] == "matmul"
 
 
-def rt1(ks):
+def rt1(tl):
+    ks = tl["kernels"]
     norms = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
     assert len(norms) == 1 + 11 * 8 * 2, "expected TokenLearner's LayerNorm and 2 per layer in 11 passes of 8 layers"
     roll = next(i for i, k in enumerate(ks) if "roll_cuda" in k[5])
@@ -41,7 +44,8 @@ def rt1(ks):
     return out
 
 
-def octo(ks):
+def octo(tl):
+    ks = tl["kernels"]
     norms = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
     assert len(norms) == 85, "expected 25 LayerNorms in the transformer and 60 in the head"
     conv = next(i for i, k in enumerate(ks) if k[2] == "conv")
@@ -51,9 +55,19 @@ def octo(ks):
     return ["language" if i < t5 else "vision" if i < cnn else "language" if i < head else "action" for i in range(len(ks))]
 
 
+def openvla(tl):
+    """The labels bench.py recorded: the prefill and the decode steps are the language model, and the few kernels without a
+    label go with the one before them."""
+    group = {"vision": "vision", "prefill": "language", "decode": "language", "action": "action"}
+    out = []
+    for b in tl["blocks"]:
+        out.append(group[b] if b else out[-1] if out else "vision")
+    return out
+
+
 def block_ms(tl, find, step_ms):
     """ms per block and with no kernel running: kernel time scaled to the union of kernel intervals, against step_ms."""
-    ks, names = tl["kernels"], find(tl["kernels"])
+    ks, names = tl["kernels"], find(tl)
     busy = busy_union_us([(k[0], k[1]) for k in ks]) / 1e3
     scale = busy / sum(k[1] for k in ks)
     out = {b: scale * sum(k[1] for k, n in zip(ks, names) if n == b) for b, _, _ in BLOCKS[:3]}
@@ -83,5 +97,5 @@ def section3(ve, results, case, find, title, flops, nbytes, zoom):
         print(f"{title}, {label}: roofline {roof:.2f} ms, measured {ms:.2f} ms ({ms / roof:.1f}x),",
               [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
     return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
-            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl["kernels"])) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True)),
+            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True)),
             ("time-by-block.svg", charts.fig_stacked(list(split.items()), BLOCKS))]
