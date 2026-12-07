@@ -21,14 +21,17 @@ import argparse
 import json
 import platform
 import re
-import statistics
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import timm
 import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import measure  # noqa: E402
 from torch.utils.flop_counter import FlopCounterMode
 
 # Section 2.4 analytic FLOPs per image (weight matmuls plus attention, no
@@ -158,26 +161,16 @@ def make_runner(model, x, mode):
 
 
 def time_batch(run, warmup, iters):
+    """Warm up, then time `iters` runs with CUDA events. Keeps every run's latency, samples SM clock, memory clock and
+    power during the timed loop (profiling/common/measure.py) and records peak allocated memory."""
     with torch.inference_mode():
-        for _ in range(warmup):
-            run()
         torch.cuda.synchronize()
-        times = []
-        for _ in range(iters):
-            start = torch.cuda.Event(enable_timing=True)
-            end = torch.cuda.Event(enable_timing=True)
-            start.record()
-            run()
-            end.record()
-            end.synchronize()
-            times.append(start.elapsed_time(end))
-    times.sort()
-    return {
-        "median_ms": statistics.median(times),
-        "p95_ms": times[min(len(times) - 1, int(round(0.95 * (len(times) - 1))))],
-        "min_ms": times[0],
-        "iters": iters,
-    }
+        torch.cuda.reset_peak_memory_stats()
+        out = measure.timed_loop(run, warmup, iters, measure.cuda_timer(torch))
+        torch.cuda.synchronize()
+        out["peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
+        out["reserved_bytes"] = torch.cuda.memory_reserved()
+    return out
 
 
 def predict_ms(batch, gflops, weight_bytes, peaks):
@@ -196,7 +189,7 @@ def main():
     ap.add_argument("--pretrained", action="store_true", help="load real weights (timing should not change)")
     ap.add_argument("--modes", nargs="+", default=["eager", "graph"], choices=["eager", "graph"])
     ap.add_argument("--warmup", type=int, default=20)
-    ap.add_argument("--iters", type=int, default=100)
+    ap.add_argument("--iters", type=int, default=1000)
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] / "results" / "vision-encoders")
     args = ap.parse_args()
 

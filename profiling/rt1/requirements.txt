@@ -1,6 +1,0 @@
-# TensorFlow 2.15 and TF-Agents 0.19 are the last pair that load TF-Agents policies with Keras 2.
-# Python 3.11 (TensorFlow 2.15 has no wheels for 3.12). [and-cuda] pulls CUDA 12 libraries from pip.
-tensorflow[and-cuda]==2.15.1
-tf-agents==0.19.0
-tensorflow-probability==0.23.0
-numpy<2

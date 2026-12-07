@@ -2,7 +2,8 @@
 
 Reads results/diffusion-flow-matching/<gpu>/<gpu>.json, <gpu>/profile/profile-summary.json and
 <gpu>/timeline/ and writes SVGs to docs/assets/diffusion-flow-matching/. Reuses the drawing helpers
-and GPU colours of ../vision_encoders/plot_results.py so all notes look the same.
+and GPU colours of ../vision_encoders/plot_results.py and the shared charts in ../common so all
+notes look the same.
 
 Usage (from the repo root):  python profiling/diffusion_flow_matching/plot_results.py
 """
@@ -21,6 +22,9 @@ svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
 KERNELS = ve.KERNELS[:3]                                   # matmul, attention, elementwise
 STEPS, CHUNKS = [1, 2, 4, 6, 8, 10], [10, 25, 50, 100, 200]
+charts, KERNEL_TYPES = ve.charts, ve.KERNEL_TYPES
+# Section 2: one action is 10 steps of 50 actions, 382 GFLOPs, reading the 0.62 GB of weights and the 15 MB KV cache each step.
+ACTION_FLOPS, ACTION_BYTES = 382e9, 6.4e9
 
 
 def load():
@@ -37,16 +41,6 @@ def load():
 
 def measured(sweep, steps, chunk, mode="graph"):
     return next(r["median_ms"] for r in sweep["expert"]["runs"] if r["mode"] == mode and r["steps"] == steps and r["chunk"] == chunk)
-
-
-def fig_per_action(data):
-    """Measured time per action (10 steps of 50 actions, CUDA graphs), split by kernel type."""
-    bars = []
-    for g in data.values():
-        t = measured(g["sweep"], 10, 50)
-        sh = g["profile"]["share_by_category_pct"]
-        bars.append((g["label"].replace("RTX ", ""), [(t * sh.get(k, 0) / 100, c) for k, _, c in KERNELS], f"{t:.1f}"))
-    return ve.fig_vbars([("π0 action expert, 10 steps", bars)], [(lab, c) for _, lab, c in KERNELS], "Time per action (ms)", 10)
 
 
 def fig_steps_chunk(data):
@@ -89,43 +83,46 @@ def fig_steps_chunk(data):
     return svg(w, h, b)
 
 
-def fig_kernel_mix(data):
-    """100% stacked bars: GPU time by kernel type for one action, as in the other notes."""
-    left, right, top, bh, gap, w = 200, 110, 70, 26, 10, 900
-    pw = w - left - right
-    h = top + len(data) * (bh + gap) + 24 + 10
-    b, lx = [], left
-    for _, lab, color in KERNELS:
-        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
-        lx += 130
-    y = top
-    b.append(text(16, y + 4, "10 steps of 50 actions", 13, INK, 700))
-    y += 14
-    for g in data.values():
-        prof = g["profile"]
-        share = prof["share_by_category_pct"]
-        b.append(text(left - 12, y + bh / 2 + 4.5, g["label"], 13, MUTED, anchor="end"))
-        x = left
-        for key, _, color in KERNELS:
-            seg = share.get(key, 0) / 100 * pw
-            b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
-            if seg > 30:
-                b.append(text(x + (seg - 2) / 2, y + bh / 2 + 4.5, f"{share[key]:.0f}%", 12, "#ffffff" if key == "matmul" else INK, 600, "middle"))
-            x += seg
-        y += bh + gap
-    return svg(w, h, b)
+def fig_ideal(data):
+    """Roofline and measured (CUDA-graph) time per action, 10 steps of 50 actions, split by kernel type."""
+    bars = [(g["label"], ve.floor_ms(ACTION_FLOPS, ACTION_BYTES, g["sweep"]["peaks"]),
+             ve.kernel_terms(measured(g["sweep"], 10, 50), g["profile"]["share_by_category_pct"])) for g in data.values()]
+    return ve.fig_roofline_bars([("π0 action expert, 10 steps of 50 actions", bars)], "Time per action (ms)")
 
 
 def main():
     data = load()
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("per-action.svg", fig_per_action), ("steps-chunk.svg", fig_steps_chunk),
-                     ("kernel-time-mix.svg", fig_kernel_mix)):
-        (OUT / name).write_text(fn(data))
+    case = "expert-1step-50actions"
+    figs = (("steps-chunk.svg", fig_steps_chunk(data)),
+            ("ideal-vs-measured.svg", fig_ideal(data)), ("kernel-time-mix.svg", ve.fig_op_split(RESULTS, case)),
+            ("timeline.svg", charts.fig_timeline(ve.timeline_rows(RESULTS, case), KERNEL_TYPES[:3], ve.attention_block)))
+    for name, body in figs:
+        (OUT / name).write_text(body)
         print("wrote", OUT / name)
-    (OUT / "timeline.svg").write_text(ve.fig_timeline(ve.load_timelines(RESULTS, "expert-1step-50actions")))
-    print("wrote", OUT / "timeline.svg")
+    for g in data.values():
+        f, best = ve.floor_ms(ACTION_FLOPS, ACTION_BYTES, g["sweep"]["peaks"]), measured(g["sweep"], 10, 50)
+        print(f"{g['label']}: roofline {f:.2f} ms, measured {best:.1f} ms ({best / f:.1f}x)")
+    for label, tl in ve.load_timelines(RESULTS, case):
+        print(label, {k: round(v, 3) for k, v in ve.op_split(tl).items()})
+
+
+
+def fig_util():
+    """Per-op-class utilization from Nsight Compute (section 2's FLOPs), drawn once run.sh ncu has run."""
+    import ncu
+    import plot_style
+    panels = ncu.panels(RESULTS, "expert-1step-50actions", 38e9, plot_style.GPUS)
+    return charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Elementwise"), ("step", "Whole pass")]) if panels else None
+
+
+def write_util():
+    body = fig_util()
+    if body:
+        (OUT / "utilization.svg").write_text(body)
+        print("wrote", OUT / "utilization.svg")
 
 
 if __name__ == "__main__":
     main()
+    write_util()

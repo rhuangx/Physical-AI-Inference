@@ -168,7 +168,7 @@ def main():
     ap.add_argument("--timeline", action="store_true", help="kernel timeline of π0 prefill and one OpenVLA decode step instead")
     ap.add_argument("--modes", nargs="+", default=["graph", "eager"], choices=["graph", "eager"])
     ap.add_argument("--warmup", type=int, default=20)
-    ap.add_argument("--iters", type=int, default=100)
+    ap.add_argument("--iters", type=int, default=1000)
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
@@ -200,15 +200,18 @@ def main():
 
         if args.timeline:
             tl = importlib.import_module("timeline")
-            kind, n = ("prefill", 800) if key == "gemma2b" else ("decode", 280)
-            with torch.inference_mode():
-                if kind == "prefill":
-                    ids = torch.randint(0, c["vocab"], (1, n), device=dev)
-                    fn = lambda: model.run(ids, 0, not c["prefix_bidirectional"], False)
-                else:
-                    ids = torch.randint(0, c["vocab"], (1, 1), device=dev)
-                    fn = lambda: model.run(ids, n, True, True)
-            res["timeline"] = tl.capture(fn, runner(fn, "graph"), f"{key}-{kind}-{n}", out, gpu, peaks)
+            # π0: Gemma's 800-token prefill. OpenVLA: Llama's 280-token prefill and one decode step.
+            cases = [("prefill", 800)] if key == "gemma2b" else [("prefill", 280), ("decode", 280)]
+            res["timeline"] = {}
+            for kind, n in cases:
+                with torch.inference_mode():
+                    if kind == "prefill":
+                        ids = torch.randint(0, c["vocab"], (1, n), device=dev)
+                        fn = lambda ids=ids: model.run(ids, 0, not c["prefix_bidirectional"], False)
+                    else:
+                        ids = torch.randint(0, c["vocab"], (1, 1), device=dev)
+                        fn = lambda ids=ids, n=n: model.run(ids, n, True, True)
+                res["timeline"][f"{kind}-{n}"] = tl.capture(fn, runner(fn, "graph"), f"{key}-{kind}-{n}", out, gpu, peaks)
         elif args.profile:
             kp = importlib.import_module("kernel_profile")
             from torch.profiler import ProfilerActivity, profile, record_function

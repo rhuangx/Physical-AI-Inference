@@ -18,6 +18,7 @@ OUT = ROOT / "docs" / "assets" / "putting-it-together"
 _spec = importlib.util.spec_from_file_location("ve_plot", ROOT / "profiling" / "vision_encoders" / "plot_results.py")
 ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
+charts = ve.charts
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
 BLOCKS = [("Vision encoder", "#6250d6"), ("Language model", "#eda100"), ("Action expert", "#e87ba4")]
@@ -59,6 +60,14 @@ def fig_utilization():
                        for (_, note, case), (short, color) in zip(PASSES, PASS_STYLE)])
               for _, label, _ in ve.GPUS]
     return ve.fig_vbars(groups, [], "Share of the GPU's limit (%)", 20)
+
+
+def fig_block_split():
+    """Matmul, attention, elementwise and idle ms per GPU, one panel per block: SigLIP 224 at batch 1, π0's prefill, one expert step."""
+    panels = [charts.fig_stacked([(label, ve.op_split(tl)) for label, tl in ve.load_timelines(RESULTS / note, case)],
+                                 ve.KERNEL_TYPES, "Time per pass (ms)") for _, note, case in PASSES]
+    return ve.stack_panels(panels, ["Vision encoder, SigLIP 224 at batch 1", "Language model, π0's prefill of 800 tokens",
+                                    "Action expert, one denoising step of 50 actions"])
 
 
 def camera_view(i, x, y, w, h):
@@ -130,7 +139,8 @@ def fig_architecture():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("pi0-architecture.svg", fig_architecture), ("pi0-per-action.svg", fig_pi0), ("utilization.svg", fig_utilization)):
+    for name, fn in (("pi0-architecture.svg", fig_architecture), ("pi0-per-action.svg", fig_pi0), ("utilization.svg", fig_utilization),
+                     ("op-split.svg", fig_block_split)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
     for slug, label, _ in ve.GPUS:
@@ -138,6 +148,8 @@ def main():
         print(f"{label}: vision {v:.2f} + prefill {p:.2f} + expert {e:.2f} = {v + p + e:.2f} ms")
     for label, note, case in PASSES:
         print(label, [f"{g} {average_util(tl):.0f}%" for g, tl in ve.load_timelines(RESULTS / note, case)])
+        for g, tl in ve.load_timelines(RESULTS / note, case):
+            print("   ", g, {k: round(v, 3) for k, v in ve.op_split(tl).items()})
 
 
 if __name__ == "__main__":

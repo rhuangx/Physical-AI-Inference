@@ -1,0 +1,78 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 82600000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense TF32"
+  },
+  "env": {
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "python": "3.10.22",
+    "timestamp": "2026-12-05T23:12:47.997862+00:00",
+    "quick": true,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7452 32-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2350.0000"
+    },
+    "git": {
+      "commit": "98a8cd9ca6412dc975fd585b667074773901feef",
+      "profiling_dirty": false
+    },
+    "weights": "random, rt1main's shapes"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "27.92",
+    "power.limit": "450.00",
+    "temperature.gpu": "25"
+  },
+  "model": {
+    "params": 35324320,
+    "check": {
+      "tokens_match": 11,
+      "tokens": 11,
+      "seq_idx_before": 6
+    },
+    "runs": [
+      {
+        "mode": "graph",
+        "batch": 1,
+        "median_ms": 10.04851245880127,
+        "p95_ms": 10.049407958984375,
+        "min_ms": 10.046463966369629,
+        "iters": 5
+      },
+      {
+        "mode": "eager",
+        "batch": 1,
+        "median_ms": 56.34870529174805,
+        "p95_ms": 56.48281478881836,
+        "min_ms": 56.28294372558594,
+        "iters": 5
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2580",
+    "clocks.mem": "10501",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "102.32",
+    "power.limit": "450.00",
+    "temperature.gpu": "28"
+  }
+}

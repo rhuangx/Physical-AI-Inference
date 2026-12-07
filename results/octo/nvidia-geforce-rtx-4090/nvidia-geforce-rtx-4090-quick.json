@@ -1,0 +1,86 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 82600000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense TF32"
+  },
+  "env": {
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "python": "3.10.22",
+    "timestamp": "2026-12-05T22:54:52.566555+00:00",
+    "quick": true,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7452 32-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2350.0000"
+    },
+    "git": {
+      "commit": "655625ef0b0dbe7c9f38fe21a77e1d752daca5ed",
+      "profiling_dirty": false
+    },
+    "checkpoint": "/workspace/octo-ckpt/octo-base-1.5"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "28.19",
+    "power.limit": "450.00",
+    "temperature.gpu": "26"
+  },
+  "model": {
+    "params": 202458636,
+    "params_t5": 109628544,
+    "params_without_t5": 92830092,
+    "missing_keys": 0,
+    "skipped_keys": 0,
+    "missing_examples": [],
+    "check": {
+      "max_abs_diff_vs_predict_action": 0.0,
+      "actions_shape": [
+        1,
+        4,
+        7
+      ]
+    },
+    "runs": [
+      {
+        "mode": "graph",
+        "batch": 1,
+        "median_ms": 8.187904357910156,
+        "p95_ms": 8.18892765045166,
+        "min_ms": 8.182751655578613,
+        "iters": 5
+      },
+      {
+        "mode": "eager",
+        "batch": 1,
+        "median_ms": 35.35561752319336,
+        "p95_ms": 35.85011291503906,
+        "min_ms": 35.18156814575195,
+        "iters": 5
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2520",
+    "clocks.mem": "10501",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "97.55",
+    "power.limit": "450.00",
+    "temperature.gpu": "31"
+  }
+}

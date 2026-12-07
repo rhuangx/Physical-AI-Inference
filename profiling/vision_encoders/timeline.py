@@ -25,6 +25,7 @@ import argparse
 import difflib
 import json
 import math
+import os
 import re
 import statistics
 import tempfile
@@ -110,9 +111,30 @@ def _passes(events):
     return [[k for k in kernels if a <= k["ts"] <= b] for a, b in spans]
 
 
-def capture(eager_fn, graph_fn, case, out_dir, gpu, peaks, warmup=20, replays=5):
-    """Write out_dir/timeline-<case>.json and return its checks."""
+def capture(eager_fn, graph_fn, case, out_dir, gpu, peaks, warmup=20, replays=5, blocks=False):
+    """Write out_dir/timeline-<case>.json and return its checks.
+
+    blocks=True also labels every kernel with the model block it ran in: the innermost profiler range named
+    "block:<name>" around the op that launched it in the eager pass (the VLA benches open one per block). The labels
+    carry over to the CUDA-graph kernels through the same eager-to-graph matching as the FLOPs."""
     from bench import time_batch  # the vision bench's timer, shared by all three notes
+
+    # Under ncu or nsys (run.sh's ncu and nsys modes): warm up, then NV_PROFILE_STEPS eager steps inside one NVTX
+    # range named "step", and no trace. NV_PROFILE_CASE limits this to one case so each gets its own report.
+    nv_steps = int(os.environ.get("NV_PROFILE_STEPS", "0"))
+    if nv_steps:
+        if os.environ.get("NV_PROFILE_CASE") not in (None, "", case):
+            return {"case": case, "skipped": True}
+        with torch.inference_mode():
+            for _ in range(warmup):
+                eager_fn()
+            torch.cuda.synchronize()
+            torch.cuda.nvtx.range_push("step")
+            for _ in range(nv_steps):
+                eager_fn()
+            torch.cuda.synchronize()
+            torch.cuda.nvtx.range_pop()
+        return {"case": case, "nvtx_steps": nv_steps}
 
     with torch.inference_mode():
         for _ in range(warmup):
@@ -143,6 +165,19 @@ def capture(eager_fn, graph_fn, case, out_dir, gpu, peaks, warmup=20, replays=5)
         share = k["dur"] / op_time[k["args"]["External id"]] if op_time[k["args"]["External id"]] else 1.0
         costs.append((fl * share, by * share))
 
+    eager_blocks = None
+    if blocks:
+        spans_b = [(e["ts"], e["ts"] + e["dur"], e["name"][len("block:"):]) for e in eager_events
+                   if e.get("cat") == "user_annotation" and e.get("name", "").startswith("block:")]
+
+        def block_at(ts):
+            inside = [s for s in spans_b if s[0] <= ts <= s[1]]
+            return min(inside, key=lambda s: s[1] - s[0])[2] if inside else None
+        eager_blocks = []
+        for k in eager:
+            op = ops.get(k["args"].get("External id"))
+            eager_blocks.append(block_at(op["ts"]) if op else None)
+
     graph_passes = [p for p in _passes(graph_events) if p]
     if not graph_passes:
         raise RuntimeError("The profiler recorded no kernels inside the CUDA-graph replays.")
@@ -170,6 +205,9 @@ def capture(eager_fn, graph_fn, case, out_dir, gpu, peaks, warmup=20, replays=5)
               "kernel_sum_vs_timed_pct": 100 * busy / 1e3 / timed["median_ms"]}
     out = {"case": case, "gpu": gpu, "peaks": {"flops": peaks[0], "bandwidth": peaks[1]}, "checks": checks,
            "columns": ["start_us", "dur_us", "type", "flops", "bytes", "kernel"], "kernels": rows}
+    if eager_blocks is not None:
+        out["blocks"] = [eager_blocks[match[j]] if j in match else None for j in range(len(graph))]
+        checks["kernels_with_block"] = sum(b is not None for b in out["blocks"])
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / f"timeline-{case}.json").write_text(json.dumps(out))
     print(f"  timeline {case}: {len(graph)} kernels, {len(match)} matched to eager ({len(eager)}), "

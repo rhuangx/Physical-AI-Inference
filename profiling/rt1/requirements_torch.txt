@@ -6,3 +6,4 @@ gym==0.26.2
 numpy==1.26.4
 scikit-image==0.22.0
 matplotlib==3.8.2
+nvidia-ml-py==12.535.133

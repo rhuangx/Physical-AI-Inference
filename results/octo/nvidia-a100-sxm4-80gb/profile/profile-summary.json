@@ -1,0 +1,213 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100",
+    "flops": 156000000000000.0,
+    "bandwidth": 2039000000000.0,
+    "kind": "dense TF32"
+  },
+  "env": {
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "python": "3.10.22",
+    "timestamp": "2026-12-05T23:04:17.005206+00:00",
+    "quick": false,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 20,
+    "iters": 100,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7742 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2250.0000"
+    },
+    "git": {
+      "commit": "655625ef0b0dbe7c9f38fe21a77e1d752daca5ed",
+      "profiling_dirty": false
+    },
+    "checkpoint": "/workspace/octo-ckpt/octo-base-1.5"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "64.48",
+    "power.limit": "400.00",
+    "temperature.gpu": "38"
+  },
+  "model": {
+    "params": 202458636,
+    "params_t5": 109628544,
+    "params_without_t5": 92830092,
+    "missing_keys": 0,
+    "skipped_keys": 0,
+    "missing_examples": [],
+    "check": {
+      "max_abs_diff_vs_predict_action": 0.0,
+      "actions_shape": [
+        1,
+        4,
+        7
+      ]
+    },
+    "runs": []
+  },
+  "profile": {
+    "batch": 1,
+    "iters_profiled": 10,
+    "kernels_per_pass": 1852.0,
+    "gpu_busy_ms": 10.05963349999997,
+    "wall_ms": 10.80747802734375,
+    "gpu_busy_pct": 88.42113111175075,
+    "time_by_category_ms": {
+      "matmul": 5.30919429999995,
+      "elementwise": 4.169898499999993,
+      "norm": 0.4579291999999972,
+      "conv": 0.12312630000000001
+    },
+    "share_by_category_pct": {
+      "matmul": 52.774513274322025,
+      "elementwise": 41.44967226775392,
+      "norm": 4.55191301702779,
+      "conv": 1.2239014408962614
+    },
+    "matmul_weighted_blocks": 126.78316065773038,
+    "matmul_time_below_sm_count_pct": 60.06248443384412,
+    "top_kernels": [
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_32x6_tn_al",
+        "category": "matmul",
+        "ms_per_pass": 0.9051431000000008,
+        "calls_per_pass": 134.0,
+        "blocks": 24,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void (anonymous namespace)::softmax_warp_forward<float, float, float, 10, false, true>(float*, float const*, int, int, i",
+        "category": "elementwise",
+        "ms_per_pass": 0.8484255999999992,
+        "calls_per_pass": 12.0,
+        "blocks": 2070,
+        "occupancy_pct": 44
+      },
+      {
+        "name": "ampere_sgemm_128x128_tn",
+        "category": "matmul",
+        "ms_per_pass": 0.7160535000000002,
+        "calls_per_pass": 12.0,
+        "blocks": 432,
+        "occupancy_pct": 25
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x128_32x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x128_32x6_tn_",
+        "category": "matmul",
+        "ms_per_pass": 0.6157408,
+        "calls_per_pass": 12.0,
+        "blocks": 96,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_tn_al",
+        "category": "matmul",
+        "ms_per_pass": 0.608654900000003,
+        "calls_per_pass": 120.0,
+        "blocks": 16,
+        "occupancy_pct": 1
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_align1>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nn_al",
+        "category": "matmul",
+        "ms_per_pass": 0.6018267999999999,
+        "calls_per_pass": 12.0,
+        "blocks": 132,
+        "occupancy_pct": 8
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_256x128_32x3_tn_align4>(cutlass_80_tensorop_s1688gemm_256x128_32x3_t",
+        "category": "matmul",
+        "ms_per_pass": 0.5570014999999997,
+        "calls_per_pass": 12.0,
+        "blocks": 96,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}:",
+        "category": "elementwise",
+        "ms_per_pass": 0.4065342999999999,
+        "calls_per_pass": 12.0,
+        "blocks": 11159,
+        "occupancy_pct": 100
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::vectorized_layer_norm_kernel<float, float>(int, float, float const*, float const",
+        "category": "norm",
+        "ms_per_pass": 0.3809829999999983,
+        "calls_per_pass": 85.0,
+        "blocks": 2,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_256x64_32x3_tn_align4>(cutlass_80_tensorop_s1688gemm_256x64_32x3_tn_",
+        "category": "matmul",
+        "ms_per_pass": 0.3575936000000002,
+        "calls_per_pass": 12.0,
+        "blocks": 176,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_tn_align4>(cutlass_80_tensorop_s1688gemm_128x128_32x3_t",
+        "category": "matmul",
+        "ms_per_pass": 0.30753250000000015,
+        "calls_per_pass": 12.0,
+        "blocks": 48,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, at::detail::Array<char*, 3> >(int,",
+        "category": "elementwise",
+        "ms_per_pass": 0.292667800000001,
+        "calls_per_pass": 152.0,
+        "blocks": 1,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void cublasLt::splitKreduce_kernel<32, 16, int, float, float, float, float, true, true, false>(cublasLt::cublasSplitKPar",
+        "category": "matmul",
+        "ms_per_pass": 0.24791979999999958,
+        "calls_per_pass": 101.0,
+        "blocks": 1,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, f",
+        "category": "elementwise",
+        "ms_per_pass": 0.2401269000000006,
+        "calls_per_pass": 130.0,
+        "blocks": 1,
+        "occupancy_pct": 0
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::masked_fill_kernel(at::TensorIterat",
+        "category": "elementwise",
+        "ms_per_pass": 0.21577509999999991,
+        "calls_per_pass": 12.0,
+        "blocks": 11159,
+        "occupancy_pct": 100
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "115.79",
+    "power.limit": "400.00",
+    "temperature.gpu": "41"
+  }
+}

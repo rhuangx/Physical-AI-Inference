@@ -1,0 +1,6 @@
+date_utc: 2026-12-05T22:53:21Z
+git_commit: 655625ef0b0dbe7c9f38fe21a77e1d752daca5ed
+git_dirty_profiling: 0
+port: emb-ai/octo-pytorch@5ee3e87f1b16e281015aee8fd9074f11bd0d2f1e
+checkpoint: rail-berkeley/octo-base-1.5@ee3c10e8edd6ce2e8b1e8744d3c6fba4097bed48
+pod_id: 7876eic2ie1liv

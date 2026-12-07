@@ -50,6 +50,16 @@ Each bar is one block's average utilization over a pass: every kernel's share of
 - **Small kernels use less.** The vision encoder at batch 1 and the action expert drop to 23% and 11% on the A100.
 - **Thor is the most even,** at 62 to 70% for every block.
 
+Each block's time per pass, split into matmul, attention, elementwise work, which includes norms, and time with no kernel running:
+
+<figure markdown="span">
+  ![Time per pass with CUDA graphs, split into matmul, attention, elementwise and time with no kernel running, one panel per block. Vision encoder, SigLIP 224 at batch 1: A100 2.30, 0.51, 1.04 and 0 ms, RTX 4090 2.08, 0.26, 0.54 and 0.11 ms, Thor 4.45, 0.50, 2.55 and 0.04 ms. Language model, π0's prefill of 800 tokens: A100 16.8, 1.11, 4.41 and 0.11 ms, RTX 4090 21.5, 1.11, 3.07 and 0.26 ms, Thor 39.8, 2.72, 18.5 and 0 ms. Action expert, one denoising step: A100 1.43, 0.52, 1.92 and 0 ms, RTX 4090 1.22, 0.25, 0.88 and 0 ms, Thor 3.15, 0.42, 1.49 and 0.10 ms](../assets/putting-it-together/op-split.svg){ width="100%" }
+</figure>
+
+- **Elementwise kernels take half of the action expert's step on the A100,** against 20% of the prefill and 27% of the vision encoder.
+- **On Thor they take 29 to 34% of every block.**
+- **Time with no kernel running stays under 4% of every pass,** so the time goes to kernels that run below their limit, not to gaps between them.
+
 
 
 ## 4. What it means

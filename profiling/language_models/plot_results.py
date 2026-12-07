@@ -1,8 +1,8 @@
 """Draw the section 3 figures of the Language Models note from the benchmark results.
 
-Reads results/language-models/<gpu>/<gpu>.json and <gpu>/profile/profile-summary.json
-and writes SVGs to docs/assets/language-models/. Reuses the drawing helpers and GPU
-colours of ../vision_encoders/plot_results.py so both notes look the same.
+Reads results/language-models/<gpu>/<gpu>.json and <gpu>/timeline/ and writes SVGs to
+docs/assets/language-models/. Reuses the drawing helpers and GPU colours of
+../vision_encoders/plot_results.py and the shared charts in ../common so all notes look the same.
 
 Usage (from the repo root):  python profiling/language_models/plot_results.py
 """
@@ -20,11 +20,14 @@ _spec.loader.exec_module(ve)
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
 KERNELS = ve.KERNELS[:3]                                   # matmul, attention, elementwise
-PRE, DEC = KERNELS[0][2], KERNELS[1][2]                    # prefill and decode colours
+
+charts, KERNEL_TYPES = ve.charts, ve.KERNEL_TYPES
 
 # The two VLA cases: π0 = Gemma prefill at N=800, OpenVLA = Llama prefill at N=280 + 6 decode steps.
 CASES = [("π0, Gemma 2B", "gemma2b", 800, 0), ("OpenVLA, Llama 2 7B", "llama2_7b", 280, 6)]
 MODEL_LABELS = [("gemma2b", "Gemma 2B"), ("llama2_7b", "Llama 2 7B")]
+# Section 2: FLOPs and weight bytes per prefill and per decode step (decode reads the weights, the KV cache is ~1%).
+COST = {"gemma2b": {"prefill": (3.27e12, 3.96e9)}, "llama2_7b": {"prefill": (3.67e12, 13.2e9), "decode": (13.2e9, 13.2e9)}}
 
 
 def load():
@@ -50,19 +53,6 @@ def legend_gpus(b, gpus, x, y, swatch="line"):
         else:
             b += [f'<rect x="{x}" y="{y - 7}" width="14" height="14" rx="3" fill="{g["color"]}"/>', text(x + 20, y + 4.5, g["label"], 13, INK, 600)]
         x += 120
-
-
-def fig_per_action(data):
-    """Measured language model time per action, split into prefill and decode."""
-    groups = []
-    for title, model, n, steps in CASES:
-        bars = []
-        for g in data.values():
-            pre = measured(g["sweep"], model, "prefill", n)
-            dec = steps * measured(g["sweep"], model, "decode", n) if steps else 0
-            bars.append((g["label"].replace("RTX ", ""), [(pre, PRE), (dec, DEC)], f"{pre + dec:.0f}"))
-        groups.append((title, bars))
-    return ve.fig_vbars(groups, [("Prefill", PRE), ("Decode (6 steps)", DEC)], "Time per action (ms)", 100)
 
 
 def small_multiples(data, xs_values, value, ymax, yticks, yfmt, ylabel, xlabel, end_fmt):
@@ -121,50 +111,77 @@ def fig_decode(data):
                            "Tokens in the KV cache", lambda v: f"{v:.0f}%")
 
 
-def fig_kernel_mix(data):
-    """100% stacked bars: GPU time by kernel type for the three VLA passes."""
-    groups = [("π0 prefill, N = 800", "gemma2b", "prefill"), ("OpenVLA prefill, N = 280", "llama2_7b", "prefill"),
-              ("OpenVLA decode, per token", "llama2_7b", "decode")]
-    left, right, top, bh, gap, w = 200, 110, 70, 26, 10, 900
-    pw = w - left - right
-    h = top + len(groups) * (len(data) * (bh + gap) + 24) + 10
-    b, lx = [], left
-    for _, lab, color in KERNELS:
-        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
-        lx += 130
-    y = top
-    for title, model, kind in groups:
-        b.append(text(16, y + 4, title, 13, INK, 700))
-        y += 14
+def per_action(sweep, model, n, steps, mode):
+    """Measured language model time per action: one prefill plus `steps` decode steps at n tokens."""
+    pre = next(r["median_ms"] for r in sweep["models"][model]["prefill"] if r["mode"] == mode and r["n"] == n)
+    dec = next(r["median_ms"] for r in sweep["models"][model]["decode"] if r["mode"] == mode and r["n"] == n) if steps else 0
+    return pre + steps * dec
+
+
+def floor_per_action(model, steps, peaks):
+    f = ve.floor_ms(*COST[model]["prefill"], peaks)
+    return f + steps * ve.floor_ms(*COST[model]["decode"], peaks) if steps else f
+
+
+def fig_ideal(data):
+    """Roofline and measured (CUDA-graph) time of each VLA's language model passes in one action, split by kernel type."""
+    panels = []
+    for title, model, kind, n, times in (("π0: prefill, 800 tokens", "gemma2b", "prefill", 800, 1),
+                                         ("OpenVLA: prefill, 280 tokens", "llama2_7b", "prefill", 280, 1),
+                                         ("OpenVLA: 6 decode steps", "llama2_7b", "decode", 280, 6)):
+        bars = []
         for g in data.values():
-            r = next(r for r in g["profile"]["models"][model]["profile"] if r["kind"] == kind)
-            share = dict(r["share_by_category_pct"])
-            # Profiles taken before the classifier fix filed dtype casts (converting_copy) as conv.
-            # These models have no convolutions, so all of it is elementwise.
-            share["elementwise"] = share.get("elementwise", 0) + share.pop("conv", 0)
-            b.append(text(left - 12, y + bh / 2 + 4.5, g["label"], 13, MUTED, anchor="end"))
-            x = left
-            for key, _, color in KERNELS:
-                seg = share.get(key, 0) / 100 * pw
-                b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
-                if seg > 30:
-                    b.append(text(x + (seg - 2) / 2, y + bh / 2 + 4.5, f"{share[key]:.0f}%", 12, "#ffffff" if key == "matmul" else INK, 600, "middle"))
-                x += seg
-            y += bh + gap
-        y += 14
-    return svg(w, h, b)
+            prof = next(r for r in g["profile"]["models"][model]["profile"] if r["kind"] == kind and r["n"] == n)
+            bars.append((g["label"], times * ve.floor_ms(*COST[model][kind], g["sweep"]["peaks"]),
+                         ve.kernel_terms(times * measured(g["sweep"], model, kind, n), prof["share_by_category_pct"])))
+            print(title, g["label"], round(bars[-1][1], 1), [round(t, 1) for t in bars[-1][2]], round(sum(bars[-1][2]), 1), f"{sum(bars[-1][2]) / bars[-1][1]:.2f}x")
+        panels.append((title, bars))
+    return ve.fig_roofline_bars(panels, "Time per action (ms)", pw=264)
+
+
+TIMELINES = [("π0 prefill", "gemma2b-prefill-800"), ("OpenVLA decode", "llama2_7b-decode-280")]
+
+
+def fig_op_split():
+    """Matmul, attention, elementwise and idle ms for π0's prefill and one OpenVLA decode step, per GPU."""
+    rows = [(f"{label} {kind.split()[-1]}", ve.op_split(tl)) for kind, case in TIMELINES for label, tl in ve.load_timelines(RESULTS, case)]
+    return charts.fig_stacked(rows, KERNEL_TYPES, "Time per pass (ms)")
 
 
 def main():
     data = load()
-    for name, fn in (("per-action.svg", fig_per_action), ("prefill-tflops.svg", fig_prefill),
-                     ("decode-bandwidth.svg", fig_decode), ("lm-kernel-mix.svg", fig_kernel_mix)):
-        (OUT / name).write_text(fn(data))
+    figs = (("prefill-tflops.svg", fig_prefill(data)),
+            ("decode-bandwidth.svg", fig_decode(data)), ("ideal-vs-measured.svg", fig_ideal(data)),
+            ("lm-kernel-mix.svg", fig_op_split()))
+    for name, body in figs:
+        (OUT / name).write_text(body)
         print("wrote", OUT / name)
     for name, case in (("timeline-prefill.svg", "gemma2b-prefill-800"), ("timeline-decode.svg", "llama2_7b-decode-280")):
-        (OUT / name).write_text(ve.fig_timeline(ve.load_timelines(RESULTS, case)))
+        (OUT / name).write_text(charts.fig_timeline(ve.timeline_rows(RESULTS, case), KERNEL_TYPES[:3], ve.attention_block))
         print("wrote", OUT / name)
+    for title, model, n, steps in CASES:
+        for g in data.values():
+            f = floor_per_action(model, steps, g["sweep"]["peaks"])
+            best = per_action(g["sweep"], model, n, steps, "graph")
+            print(f"{title}, {g['label']}: roofline {f:.1f} ms, measured {best:.1f} ms ({best / f:.2f}x)")
+    for kind, case in TIMELINES:
+        for label, tl in ve.load_timelines(RESULTS, case):
+            print(kind, label, {k: round(v, 3) for k, v in ve.op_split(tl).items()})
+
+
+
+def write_util():
+    """Per-op-class utilization from Nsight Compute (section 2's FLOPs), drawn once run.sh ncu has run."""
+    import ncu
+    import plot_style
+    for case, flops in (("gemma2b-prefill-800", 3.27e12), ("llama2_7b-prefill-280", 3.67e12), ("llama2_7b-decode-280", 13.2e9)):
+        panels = ncu.panels(RESULTS, case, flops, plot_style.GPUS)
+        if panels:
+            body = charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Elementwise"), ("step", "Whole pass")])
+            (OUT / f"utilization-{case}.svg").write_text(body)
+            print("wrote", OUT / f"utilization-{case}.svg")
 
 
 if __name__ == "__main__":
     main()
+    write_util()

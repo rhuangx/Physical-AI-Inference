@@ -126,7 +126,7 @@ def main():
     ap.add_argument("--timeline", action="store_true", help="kernel timeline of one 50-action denoising step instead")
     ap.add_argument("--modes", nargs="+", default=["graph", "eager"], choices=["graph", "eager"])
     ap.add_argument("--warmup", type=int, default=20)
-    ap.add_argument("--iters", type=int, default=100)
+    ap.add_argument("--iters", type=int, default=1000)
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 

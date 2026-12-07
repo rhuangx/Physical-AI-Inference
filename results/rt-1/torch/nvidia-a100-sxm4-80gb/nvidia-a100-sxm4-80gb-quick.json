@@ -1,0 +1,78 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100",
+    "flops": 156000000000000.0,
+    "bandwidth": 2039000000000.0,
+    "kind": "dense TF32"
+  },
+  "env": {
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "python": "3.10.22",
+    "timestamp": "2026-12-05T23:16:17.422160+00:00",
+    "quick": true,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 3,
+    "iters": 5,
+    "host_cpu": {
+      "CPU(s)": "128",
+      "Model name": "AMD EPYC 7742 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2250.0000"
+    },
+    "git": {
+      "commit": "98a8cd9ca6412dc975fd585b667074773901feef",
+      "profiling_dirty": false
+    },
+    "weights": "random, rt1main's shapes"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "64.48",
+    "power.limit": "400.00",
+    "temperature.gpu": "38"
+  },
+  "model": {
+    "params": 35324320,
+    "check": {
+      "tokens_match": 11,
+      "tokens": 11,
+      "seq_idx_before": 6
+    },
+    "runs": [
+      {
+        "mode": "graph",
+        "batch": 1,
+        "median_ms": 16.692415237426758,
+        "p95_ms": 16.7225284576416,
+        "min_ms": 16.688095092773438,
+        "iters": 5
+      },
+      {
+        "mode": "eager",
+        "batch": 1,
+        "median_ms": 57.316768646240234,
+        "p95_ms": 62.3026237487793,
+        "min_ms": 57.26435089111328,
+        "iters": 5
+      }
+    ]
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "125.88",
+    "power.limit": "400.00",
+    "temperature.gpu": "41"
+  }
+}
