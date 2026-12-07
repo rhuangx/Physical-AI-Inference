@@ -1,0 +1,78 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense TF32"
+  },
+  "env": {
+    "torch": "2.13.0+cu132",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-07T21:04:16.216302+00:00",
+    "quick": false,
+    "dtype": "float32, TF32 matmul",
+    "warmup": 20,
+    "iters": 1000,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "08a425c94171140a29a01124d18089265c56f79c",
+      "profiling_dirty": false
+    },
+    "checkpoint": "/home/richard/vla-inference/octo/octo-ckpt/octo-base-1.5"
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "40"
+  },
+  "model": {
+    "params": 202458636,
+    "params_t5": 109628544,
+    "params_without_t5": 92830092,
+    "missing_keys": 0,
+    "skipped_keys": 0,
+    "weights": "random, T5 released",
+    "check": {
+      "max_abs_diff_vs_predict_action": 0.0,
+      "actions_shape": [
+        1,
+        4,
+        7
+      ]
+    },
+    "runs": []
+  },
+  "timeline": {
+    "eager_kernels": 1677,
+    "graph_kernels": 1688,
+    "matched": 1677,
+    "kernel_sum_ms": 21.361079,
+    "span_ms": 22.8753779296875,
+    "timed_graph_median_ms": 21.39472007751465,
+    "kernel_sum_vs_timed_pct": 99.84275990808592
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "25.31",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "39"
+  }
+}

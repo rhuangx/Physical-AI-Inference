@@ -29,7 +29,7 @@ python profiling/common/op_class.py results/*/*/timeline/timeline-*.json results
 
 ## RT-1 (docs/vla-profiling/rt-1.md)
 
-Done on the A100 and the RTX 4090. Still to run on Thor, where the note needs only the default and `timeline` commands:
+The default and `timeline` commands are done on all three GPUs. The single-pass schedule was only timed on Thor, so the A100 and the RTX 4090 need the default command again:
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -47,8 +47,8 @@ and update `TENSOR["blackwell"]` in `profiling/common/ncu.py` if it differs.
 
 ## Octo (docs/vla-profiling/octo.md)
 
-Done on the A100 and the RTX 4090. Still to run on Thor, which uses random weights (see `profiling/octo/README.md`):
-`bash profiling/octo/run.sh` and `bash profiling/octo/run.sh timeline`, for 3.2 to 3.4.
+Done on all three GPUs with `bash profiling/octo/run.sh` and `bash profiling/octo/run.sh timeline`. Thor uses random weights
+(see `profiling/octo/README.md`).
 
 ## OpenVLA (docs/vla-profiling/openvla.md)
 

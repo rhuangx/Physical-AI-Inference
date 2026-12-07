@@ -6,10 +6,10 @@ title: "Octo"
 
 ## Foreword
 
-[Octo](https://arxiv.org/pdf/2405.12213) was one of the first open generalist robot policies, trained on 800k episodes from 25 Open X-Embodiment datasets. It comes in two sizes, Octo-Small at 27M parameters and Octo-Base at 93M, and both read the instruction through a frozen T5 encoder of 110M more. Each step it reads the last two frames from a workspace camera and a wrist camera and outputs a chunk of 4 actions with a diffusion head. This note covers how one Octo step runs, what it should cost, and how fast Octo-Base runs on the A100 and RTX 4090.
+[Octo](https://arxiv.org/pdf/2405.12213) was one of the first open generalist robot policies, trained on 800k episodes from 25 Open X-Embodiment datasets. It comes in two sizes, Octo-Small at 27M parameters and Octo-Base at 93M, and both read the instruction through a frozen T5 encoder of 110M more. Each step it reads the last two frames from a workspace camera and a wrist camera and outputs a chunk of 4 actions with a diffusion head. This note covers how one Octo step runs, what it should cost, and how fast Octo-Base runs on the A100, RTX 4090 and Thor.
 
-- **Result:** one Octo-Base step takes 7.4 ms on the RTX 4090 and 9.7 ms on the A100, about 1,900 kernels. The language model, T5 and the transformer, takes 66 to 74% of it, the diffusion head's 20 small steps 20 to 27%, though they are 0.1% of the FLOPs, and the vision encoder 6 to 7%. The A100 averages 24% of its limit, half the 4090's 47%.
-- **What to do:** run the step as one CUDA graph. Without one it takes 34 to 36 ms, 3.5 to 4.9× slower. At batch 1 the 4090 beats the A100. Fusing the kernels of the head's 20 sequential steps targets 20 to 27% of the step, and reusing T5's output while the instruction stays the same would save 13%.
+- **Result:** one Octo-Base step takes 7.4 ms on the RTX 4090, 9.7 ms on the A100 and 21 ms on Thor, 1,700 to 1,900 kernels. The language model, T5 and the transformer, takes 66 to 85% of it, the diffusion head's 20 small steps 10 to 27%, though they are 0.1% of the FLOPs, and the vision encoder 5 to 7%. The A100 averages 24% of its limit, the 4090 47% and Thor 64%.
+- **What to do:** run the step as one CUDA graph. Without one it takes 34 to 36 ms on the A100 and 4090, 3.5 to 4.9× slower, and 26 ms on Thor, 1.2× slower. At batch 1 the 4090 beats the A100. Fusing the kernels of the head's 20 sequential steps targets 20 to 27% of the step on the A100 and 4090, and reusing T5's output while the instruction stays the same would save 10 to 13%.
 
 
 
@@ -96,7 +96,7 @@ $$
 I_{\text{Base}} \approx \frac{140.7\text{ GFLOPs}}{2.87\text{ GB}} \approx 49 \text{ FLOP/byte} \qquad I_{\text{Small}} \approx \frac{43.8\text{ GFLOPs}}{1.58\text{ GB}} \approx 28 \text{ FLOP/byte}
 $$
 
-Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), so **a step is memory-bound**. It is the activations that make it so. The weight traffic alone gives about 198 FLOP/byte for Octo-Base and 97 for Octo-Small, both above the ridge.
+Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), and below Thor's BF16 ridge point (945), so **a step is memory-bound**. It is the activations that make it so. The weight traffic alone gives about 198 FLOP/byte for Octo-Base and 97 for Octo-Small, both above the ridge on the A100 and 4090.
 
 ??? note "Derivation: bytes and intensity"
     - Weights: Octo-Base $93\text{M} \times 4 \approx 0.37$ GB, Octo-Small $27\text{M} \times 4 \approx 0.11$ GB, T5 layers $84.9\text{M} \times 4 \approx 0.34$ GB. Only 16 rows of T5's embedding table are read
@@ -107,56 +107,56 @@ Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), so *
     - Totals: Octo-Base $0.71 + 2.06 + 0.10 \approx 2.87$ GB, Octo-Small $0.45 + 1.03 + 0.10 \approx 1.58$ GB
     - Weights only: Octo-Base $140.7\text{ G} \div 0.71\text{ GB} \approx 198$, Octo-Small $43.8\text{ G} \div 0.45\text{ GB} \approx 97$
     - TF32 ridge points: A100 $156\text{ TFLOPS} \div 2{,}039\text{ GB/s} \approx 77$, RTX 4090 $82.6 \div 1{,}008 \approx 82$
-    - Roofline time per Octo-Base step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(140.7\text{ G} \div 156\text{ T}, 2.87\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.90, 1.41) = 1.41$ ms, RTX 4090 $\max(1.70, 2.85) = 2.85$ ms. Both are set by bandwidth
+    - Roofline time per Octo-Base step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(140.7\text{ G} \div 156\text{ T}, 2.87\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.90, 1.41) = 1.41$ ms, RTX 4090 $\max(1.70, 2.85) = 2.85$ ms, Thor $\max(0.55, 10.51) = 10.51$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. All three are set by bandwidth
 
 
 
 ## 3. Profiling
 
-This section measures Octo-Base on the A100 and RTX 4090 in PyTorch. Octo-Small and Thor are left out for now.
+This section measures Octo-Base on the A100, RTX 4090 and Thor in PyTorch, version 2.5.1 on the first two and 2.13 on Thor.
 
 ### 3.1 Setup
 
-- **Model:** Octo-Base with the released octo-base-1.5 weights, run through an unofficial PyTorch port, and T5-base's encoder, in FP32 with TF32 matrix math, as the released checkpoint stores it.
+- **Model:** Octo-Base with the released octo-base-1.5 weights, run through an unofficial PyTorch port, and T5-base's encoder, in FP32 with TF32 matrix math, as the released checkpoint stores it. On Thor, Octo's own weights are random, since the libraries that read the checkpoint do not run there, with the same shapes and operations.
 - **Inputs:** random frames for two timesteps from the 256 × 256 workspace camera and the 128 × 128 wrist camera, and the instruction "pick up the apple".
 - **One step:** T5 on the instruction, both CNNs on both frames, one transformer pass over 690 tokens, and 20 denoising steps of the head.
 - **Timing:** batch 1, 20 warmup steps, then the median of 100, with CUDA graphs, which capture the whole step once and replay it with a single launch.
 
-Without CUDA graphs, a step took 34 ms on the A100 and 36 ms on the 4090, 3.5 and 4.9× slower.
+Without CUDA graphs, a step took 34 ms on the A100 and 36 ms on the 4090, 3.5 and 4.9× slower. On Thor it took 26 ms, 1.2× slower.
 
 ### 3.2 Roofline vs measured
 
 One step's roofline time from section 2.2, against its measured time. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:
 
 <figure markdown="span">
-  ![Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 1.4 ms, measured 9.7 ms, of which 0.7 ms vision encoder, 6.4 ms language model and 2.6 ms action. RTX 4090: roofline 2.8 ms, measured 7.4 ms, of which 0.4, 5.5 and 1.5 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
+  ![Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 1.4 ms, measured 9.7 ms, of which 0.7 ms vision encoder, 6.4 ms language model and 2.6 ms action. RTX 4090: roofline 2.8 ms, measured 7.4 ms, of which 0.4, 5.5 and 1.5 ms. Thor: roofline 10.5 ms, measured 21.0 ms, of which 1.0, 17.8 and 2.2 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **The language model takes most of the step,** 6.4 ms on the A100 and 5.5 ms on the 4090. The transformer over 690 tokens is most of that, and T5 takes about 1 ms.
-- **The action head takes 2.6 ms on the A100 and 1.5 ms on the 4090,** though it is 0.1% of the FLOPs. Its 20 denoising steps run one after another.
-- **The vision encoder is the cheapest block,** at 0.7 and 0.4 ms for both cameras and both timesteps.
-- **A step takes 6.9× its roofline on the A100 and 2.6× on the 4090.** The roofline is the time to move the step's 2.87 GB at full bandwidth. Each step outputs a chunk of 4 actions, about 2 ms per action.
+- **The language model takes most of the step,** 6.4 ms on the A100, 5.5 ms on the 4090 and 17.8 ms on Thor. The transformer over 690 tokens is most of that. T5 takes 1 to 2 ms.
+- **The action head takes 2.6 ms on the A100, 1.5 ms on the 4090 and 2.2 ms on Thor,** though it is 0.1% of the FLOPs. Its 20 denoising steps run one after another.
+- **The vision encoder is the cheapest block,** at 0.4 to 1.0 ms for both cameras and both timesteps.
+- **A step takes 6.9× its roofline on the A100, 2.6× on the 4090 and 2.0× on Thor.** The roofline is the time to move the step's 2.87 GB at full bandwidth. Each step outputs a chunk of 4 actions, about 2 ms per action on the A100 and 4090 and 5 ms on Thor.
 
 ### 3.3 Utilization over time
 
 One step with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One Octo-Base step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer layer. T5 comes first, then the CNNs, then the transformer's taller bars, then the diffusion head's 20 steps of short kernels near 0%. A100: 10.7 ms, 1,852 kernels, T5 14%, vision encoder 14%, transformer 41%, action 3%, 24% on average. RTX 4090: 9.0 ms, 1,947 kernels, T5 34%, vision encoder 34%, transformer 69%, action 9%, 47% on average](../assets/octo/timeline.svg){ width="100%" }
+  ![One Octo-Base step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer layer. T5 comes first, then the CNNs, then the transformer's taller bars, then the diffusion head's 20 steps of short kernels near 0%. A100: 10.7 ms, 1,852 kernels, T5 14%, vision encoder 14%, transformer 41%, action 3%, 24% on average. RTX 4090: 9.0 ms, 1,947 kernels, T5 34%, vision encoder 34%, transformer 69%, action 9%, 47% on average. Thor: 22.9 ms, 1,688 kernels, T5 64%, vision encoder 52%, transformer 77%, action 25%, 64% on average](../assets/octo/timeline.svg){ width="100%" }
 </figure>
 
-- **The A100 averages 24% of its limit and the 4090 47%.** On the A100, 41% of the step runs below 20%.
-- **The language model uses the GPU best,** at 36% on the A100 and 63% on the 4090. The transformer lifts it, at 41% and 69%. T5, the first section, reaches only 14% and 34%, the same as the vision encoder.
-- **The action head barely uses it,** at 3% and 9%. It launches about 1,100 of the step's 1,900 kernels, each with a median of 1 to 2 µs.
+- **The A100 averages 24% of its limit, the 4090 47% and Thor 64%.** On the A100, 41% of the step runs below 20%. On Thor, 8% does.
+- **The language model uses the GPU best,** at 36% on the A100, 63% on the 4090 and 75% on Thor. The transformer lifts it, at 41%, 69% and 77%. T5, the first section, reaches only 14% and 34% on the A100 and 4090, the same as the vision encoder, and 64% on Thor.
+- **The action head uses it least,** at 3%, 9% and 25%. It launches about 1,000 to 1,200 of the step's 1,700 to 1,900 kernels, each with a median of 1 to 2 µs.
 
 ### 3.4 Where the time goes
 
 <figure markdown="span">
-  ![Time per Octo-Base step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. A100: 0.70, 6.66, 2.69 and 0 ms, 10.0 ms in all. RTX 4090: 0.46, 6.18, 1.66 and 0 ms, 8.31 ms](../assets/octo/time-by-block.svg){ width="100%" }
+  ![Time per Octo-Base step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. A100: 0.70, 6.66, 2.69 and 0 ms, 10.0 ms in all. RTX 4090: 0.46, 6.18, 1.66 and 0 ms, 8.31 ms. Thor: 1.04, 18.1, 2.19 and 0.08 ms, 21.4 ms](../assets/octo/time-by-block.svg){ width="100%" }
 </figure>
 
 Recording every kernel slows the step a little, so these totals are slightly above section 3.2's.
 
-- **The language model takes 66% of the A100's step and 74% of the 4090's.** The transformer is 53 and 61% of the step, and T5 13% on both. T5's output depends only on the instruction, so it could be computed once and reused.
-- **The action head takes 27% and 20%,** and the vision encoder 7% and 6%.
-- **So there are two blocks to fix.** The transformer's matmuls have 690 rows at batch 1, too few to fill the A100, and the head is limited by its kernel count, so fusing its 20 steps would remove more than half of the step's kernels.
+- **The language model takes 66% of the A100's step, 74% of the 4090's and 85% of Thor's.** T5 is 10 to 13% of the step, and the transformer the rest. T5's output depends only on the instruction, so it could be computed once and reused.
+- **The action head takes 27%, 20% and 10%,** and the vision encoder 5 to 7%.
+- **So there are two blocks to fix on the A100 and 4090.** The transformer's matmuls have 690 rows at batch 1, too few to fill the A100, and the head is limited by its kernel count, so fusing its 20 steps would remove more than half of the step's kernels. On Thor the transformer is what matters, and it already runs at 77% of the limit.
