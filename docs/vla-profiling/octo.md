@@ -30,8 +30,7 @@ Every step, Octo reads the two most recent frames from a workspace camera at 256
 </figure>
 
 - **The instruction** is cut or padded to 16 tokens and run through the encoder half of T5-base, which stays frozen. A linear layer maps its 768-wide output to the transformer's width.
-- **Each image** goes through its own small CNN: four 3 × 3 convolutions with stride 2, each followed by GroupNorm and ReLU, then a 1 × 1 convolution to 512 channels. That turns the workspace frame into a 16 × 16 grid, 256 tokens, and the wrist frame into an 8 × 8 grid, 64 tokens. A linear layer maps each to the transformer's width.
-- **A goal image,** when given, is stacked onto the camera frame as 3 more channels, so the CNN reads 6 channels and the token count stays the same. Without one, those channels are zero.
+- **Each image** goes through its own small CNN: four 3 × 3 convolutions with stride 2, each followed by GroupNorm and ReLU, then a 1 × 1 convolution to 512 channels and a linear layer to the transformer's width. The workspace frame becomes 256 tokens and the wrist frame 64. The CNN reads 6 channels, 3 for the frame and 3 for an optional goal image, which are zero without one.
 - **Each of the two timesteps** holds 256 workspace tokens, 64 wrist tokens, a copy of the 16 instruction tokens and 1 readout token, 337 in all. With the 16 instruction tokens in front, the transformer reads 690 tokens, each with a learned position embedding.
 
 ### 1.3 Transformer
@@ -59,8 +58,7 @@ Every step, Octo reads the two most recent frames from a workspace camera at 256
 
 - **The head starts from noise:** 28 numbers, a chunk of 4 actions with 7 numbers each, a change in position and rotation and a gripper command.
 - **Each denoising step** feeds the noisy actions, the newest readout token and a 32-number embedding of the step into an MLP: a 256-wide input layer, 3 residual blocks that widen to 1024 and back with swish, and an output layer that predicts the noise. That is about 1.8M parameters.
-- **20 steps with a cosine noise schedule** turn the noise into the action chunk.
-- **The transformer runs once per step.** Only the head repeats, 20 times, on the same readout token.
+- **20 steps with a cosine noise schedule** turn the noise into the action chunk. Only the head repeats. The transformer runs once, and every step reads the same readout token.
 
 
 
