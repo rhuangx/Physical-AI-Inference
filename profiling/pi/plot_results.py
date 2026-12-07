@@ -132,41 +132,51 @@ def fig_flow():
 
 
 def fig_pi05():
-    """Where the robot state and the step go in: π0 next to π0.5."""
+    """π0 above π0.5 in the same layout. Only the robot state and the denoising step are coloured, since only they move."""
     W = 1000
-    b = [line(500, 24, 500, 300, "#e2e8f0", 1.4)]
-    for x0, name in ((0, "π0"), (500, "π0.5")):
-        p05 = name == "π0.5"
-        b.append(text(x0 + 24, 34, name, 17, INK, 700))
-        _box(b, x0 + 24, 60, 120, 44, STATE, "Robot state", size=13)
-        _box(b, x0 + 24, 150, 120, 44, EXP, "Noisy actions", size=13)
-        _box(b, x0 + 24, 240, 120, 44, STATE, "Step", size=13)
-        ex = x0 + 336
-        b.append(f'<rect x="{ex}" y="136" width="140" height="148" rx="10" fill="{TINT[EXP]}" stroke="{EXP}" stroke-width="1.6"/>')
-        b += [text(ex + 70, 190, "Action expert", 14, INK, 700, "middle"), text(ex + 70, 209, "50 tokens" if p05 else "51 tokens", 12, MUTED, anchor="middle")]
-        if p05:
-            _arrow(b, x0 + 144, 82, x0 + 176, 82)
-            _box(b, x0 + 176, 60, 130, 44, LM, "Prompt tokens", "256 bins per number", size=13)
-            _arrow(b, x0 + 306, 82, ex, 82)
-            _box(b, ex, 60, 140, 44, LM, "Gemma 2B", size=14)
-            _arrow(b, ex + 70, 104, ex + 70, 136)
-            _arrow(b, x0 + 144, 172, x0 + 176, 172)
-            _box(b, x0 + 176, 150, 130, 44, EXP, "Linear", "32 → 1024", size=13)
-            _arrow(b, x0 + 306, 172, ex, 172)
-            _arrow(b, x0 + 144, 262, x0 + 176, 262)
-            _box(b, x0 + 176, 240, 130, 44, EXP, "MLP", "1024 → 1024", size=13)
-            _arrow(b, x0 + 306, 262, ex, 262)
-            b.append(text(ex + 70, 252, "scales, shifts and gates", 11, MUTED, anchor="middle"))
-            b.append(text(ex + 70, 267, "at all 37 norms", 11, MUTED, anchor="middle"))
+    MOVE = {"Robot state": ("#0e9aa7", "#d9f1f3"), "Step": ("#e5484d", "#fde3e4")}
+    b = []
+
+    def chip(x, cy, w, label):
+        color, fill = MOVE.get(label, (EDGE, "#ffffff"))
+        b.append(f'<rect x="{x}" y="{cy - 19}" width="{w}" height="38" rx="10" fill="{fill}" stroke="{color}" stroke-width="{2 if label in MOVE else 1.4}"/>')
+        b.append(text(x + w / 2, cy + 5, label, 14, INK, 700 if label in MOVE else 500, "middle"))
+
+    for y0, name in ((0, "π0"), (262, "π0.5")):
+        new = name == "π0.5"
+        c1, c2 = y0 + 48, y0 + 158                          # Gemma's lane and the action expert's lane
+        b.append(text(24, y0 + 110, name, 24, INK, 800))
+        # Gemma's lane: the images and the instruction, and in π0.5 the robot state
+        for x, w, lab in [(120, 90, "Images"), (220, 110, "Instruction")] + ([(340, 120, "Robot state")] if new else []):
+            chip(x, c1, w, lab)
+        _arrow(b, 460 if new else 330, c1, 510, c1)
+        _box(b, 510, c1 - 28, 270, 56, LM, "Gemma 2B", size=17)
+        _arrow(b, 645, c1 + 28, 645, c2 - 46)
+        b.append(text(656, c1 + 50, "KV cache", 12, MUTED))
+        # the action expert's lane: its layers as bars, the noisy actions from the left, the chunk out to the right
+        b.append(f'<rect x="510" y="{c2 - 46}" width="270" height="92" rx="10" fill="{TINT[EXP]}" stroke="{EXP}" stroke-width="1.6"/>')
+        b.append(text(645, c2 - 24, "Action expert", 17, INK, 700, "middle"))
+        bars = [530 + k * 40 for k in range(6)]
+        for x in bars:
+            b.append(f'<rect x="{x}" y="{c2 - 10}" width="30" height="44" rx="5" fill="#ffffff" stroke="{EXP}" stroke-width="1.4"/>')
+        _arrow(b, 780, c2, 830, c2)
+        _box(b, 830, c2 - 28, 146, 56, ACT, "50 actions", size=16)
+        if new:
+            chip(340, c2, 120, "Noisy actions")
+            _arrow(b, 460, c2, 510, c2)
+            chip(380, c2 + 70, 80, "Step")
+            red = MOVE["Step"][0]
+            b.append(line(460, c2 + 70, bars[-1] + 15, c2 + 70, red, 2))
+            for x in bars:
+                _arrow(b, x + 15, c2 + 70, x + 15, c2 + 34, red)
         else:
-            _route(b, [(x0 + 144, 82), (x0 + 406, 82), (x0 + 406, 136)])
-            b.append(text(x0 + 270, 74, "Linear, 32 → 1024, 1 token", 12, MUTED, anchor="middle"))
-            _route(b, [(x0 + 144, 172), (x0 + 166, 172), (x0 + 166, 200), (x0 + 190, 200)])
-            _route(b, [(x0 + 144, 262), (x0 + 166, 262), (x0 + 166, 224), (x0 + 190, 224)])
-            _box(b, x0 + 190, 184, 116, 56, EXP, "MLP", "2048 → 1024", size=13)
-            _arrow(b, x0 + 306, 212, ex, 212)
-            b.append(text(x0 + 248, 260, "mixed into each action", 11, MUTED, anchor="middle"))
-    return svg(W, 316, b)
+            chip(120, c2, 110, "Robot state")
+            chip(240, c2, 120, "Noisy actions")
+            b.append(text(370, c2 + 6, "+", 18, INK, 700, "middle"))
+            chip(380, c2, 80, "Step")
+            _arrow(b, 460, c2, 510, c2)
+    b.append(line(24, 238, 976, 238, "#e2e8f0", 1.4))
+    return svg(W, 516, b)
 
 
 def main():

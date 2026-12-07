@@ -112,7 +112,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 [π0.5](https://arxiv.org/pdf/2504.16054) (2025) kept π0's design but trained it on far broader data, so it can clean a kitchen or a bedroom in homes it has never seen.
 
 - **Data:** about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on every episode, and verbal instructions from expert users.
-- **Architecture:** a 2B VLM initialized from PaliGemma, plus a 300M action expert.
+- **Architecture:** the same 3B PaliGemma VLM as π0, plus an action expert that grows from 300M to about 430M, 3.35B parameters in all.
 - **Actions:** pretraining writes actions as FAST tokens, and post-training adds a flow-matching action expert. At run time π0.5 first predicts the next subtask as text, then the actions for it.
 - **What it showed:** it was tested in three real homes that were not in its training data.
 
@@ -145,7 +145,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 | OpenVLA | 2024 | 7B | SigLIP, DINOv2 and Llama 2 | 256-bin tokens |
 | π0 | 2024 | 3.3B | PaliGemma and an action expert | Flow-matching chunks |
 | GR00T N1 | 2025 | 2.2B | Eagle-2 and a diffusion transformer | Flow-matching chunks |
-| π0.5 | 2025 | 2.3B | PaliGemma and an action expert | FAST tokens, then flow matching |
+| π0.5 | 2025 | 3.35B | PaliGemma and an action expert | FAST tokens, then flow matching |
 | OpenVLA-OFT | 2025 | 7B | OpenVLA | Continuous chunks |
 
 - **Backbones:** from a small model trained on robot data alone to a pretrained vision-language model that brings web knowledge with it.
