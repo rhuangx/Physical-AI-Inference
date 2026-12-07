@@ -59,6 +59,15 @@ Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 6
 | `bash profiling/openvla/run.sh` | `results/openvla/<gpu>/<gpu>.json`: OpenVLA and OpenVLA-OFT, eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
 | `bash profiling/openvla/run.sh timeline` | `results/openvla/<gpu>/timeline/timeline-openvla-b1.json` and `timeline-oft-b1.json` | 3.2 (block split), 3.3 and 3.4 |
 
+## π0 and π0.5 (docs/vla-profiling/pi.md)
+
+Run on the A100 and the RTX 4090. Pods need a container disk of at least 60 GB for the two checkpoints.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/pi/run.sh` | `results/pi/<gpu>/<gpu>.json`: π0 and π0.5, eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
+| `bash profiling/pi/run.sh timeline` | `results/pi/<gpu>/timeline/timeline-pi0-b1.json` and `timeline-pi05-b1.json` | 3.2 (block split), 3.3 and 3.4 |
+
 ## Building-block posts
 
 Run on the A100, the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`
