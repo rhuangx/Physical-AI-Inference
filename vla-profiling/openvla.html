@@ -1,0 +1,1308 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+      
+      
+      
+        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/openvla.html">
+      
+      
+        <link rel="prev" href="octo.html">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>OpenVLA - Physical AI Inference</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#openvla" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Physical AI Inference" class="md-header__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Physical AI Inference
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              OpenVLA
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Physical AI Inference" class="md-nav__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    Physical AI Inference
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GPU Fundamentals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/gpu-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VLA Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    VLA Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="history-of-vlas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of VLAs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="rt-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="octo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="openvla.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-image-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Image tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-action-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Action tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-openvla-oft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 OpenVLA-OFT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-image-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Image tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-action-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Action tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-openvla-oft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 OpenVLA-OFT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 class="note-title" id="openvla">OpenVLA</h1>
+<h2 id="foreword">Foreword</h2>
+<p><a href="https://arxiv.org/pdf/2406.09246">OpenVLA</a> brought RT-2's recipe into the open: a 7.5B VLA built on a pretrained vision-language model and trained on 970k episodes from the Open X-Embodiment datasets. Two vision encoders, DINOv2 and SigLIP, read the camera frame, and Llama 2 7B writes each action as 7 tokens, one at a time. <a href="https://arxiv.org/pdf/2502.19645">OpenVLA-OFT</a> fine-tunes the same model to read two cameras and the robot's state and to output a chunk of 8 continuous actions in a single pass. This note covers how one step of each runs and what it should cost.</p>
+<h2 id="1-background">1. Background</h2>
+<h3 id="11-one-step">1.1 One step</h3>
+<p>Every step, OpenVLA reads one camera frame at 224 × 224 together with the instruction, and outputs one action. Three stages do the work: DINOv2 and SigLIP side by side on the frame, an MLP projector, and Llama 2 7B, which reads the image tokens with the prompt and writes 7 action tokens.</p>
+<figure>
+  <img alt="OpenVLA, 7B parameters. The camera frame goes through DINOv2 and SigLIP and an MLP projector into image tokens, and the instruction goes through the Llama tokenizer into text tokens. Llama 2 7B reads both and outputs action tokens, which a de-tokenizer turns into a 7D action: a change in position and rotation and a gripper command, and the robot reaches into the drawer for the apple" src="../assets/history-of-vlas/openvla-architecture.svg" width="100%" />
+</figure>
+<h3 id="12-image-tokens">1.2 Image tokens</h3>
+<figure>
+  <img alt="A 224 × 224 camera frame goes into two encoders side by side. DINOv2 ViT-L/14, 303M parameters, 24 layers of width 1024, gives a 16 × 16 grid of 256 features of 1024. SigLIP So400m/14, 428M parameters, 27 layers of width 1152, gives 256 features of 1152. Both come from the second-to-last layer. The two are concatenated per patch into 256 × 2176, and an MLP projector of 2176 to 8704 to 4096 to 4096, with GELU after the first two layers and 71M parameters, turns them into 256 tokens of width 4096 for Llama 2" src="../assets/openvla/tokens.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Two encoders read the same frame:</strong> DINOv2 ViT-L/14 with 303M parameters, whose features keep where things are, and SigLIP So400m/14 with 428M, whose features carry meaning tied to language. Each cuts the frame into a 16 × 16 grid of 14-pixel patches, 256 tokens. DINOv2 also carries a class token and 4 register tokens, which are dropped at the end.</li>
+<li><strong>The features come from the second-to-last layer</strong> of each. DINOv2 gives 1024 numbers per patch and SigLIP 1152, concatenated into 2176 per patch.</li>
+<li><strong>A three-layer MLP</strong> of 2176 → 8704 → 4096 → 4096 with GELU, 71M parameters, maps each patch to Llama 2's width. One frame becomes 256 image tokens.</li>
+</ul>
+<h3 id="13-transformer">1.3 Transformer</h3>
+<figure>
+  <img alt="Llama 2 7B. 275 tokens of width 4096 go through 32 identical layers. Each layer applies RMSNorm and attention with 32 heads of 128, with rotary positions and a KV cache, and adds the result back, then applies RMSNorm and a gated MLP of 4096 to 11,008 to 4096 with SiLU and adds that back. An output layer gives 32,064 logits. Two grids show who attends to whom: in OpenVLA each token sees only itself and earlier tokens, and in OpenVLA-OFT every token sees every other" src="../assets/openvla/transformer.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Llama 2 7B</strong> has 32 layers of width 4096, with 32 attention heads of 128 and a gated MLP of 11,008. Its vocabulary is padded to 32,064 entries, 6.74B parameters in all.</li>
+<li><strong>It reads 275 tokens:</strong> a start token, the 256 image tokens and 18 prompt tokens. The prompt is "In: What action should the robot take to pick up the apple? Out:" with an empty token at the end.</li>
+<li><strong>Attention is causal everywhere,</strong> so each token sees only itself and the tokens before it, image tokens included.</li>
+</ul>
+<h3 id="14-action-tokens">1.4 Action tokens</h3>
+<figure>
+  <img alt="Prefill: 275 tokens in one pass, a start token, 256 image tokens and 18 prompt tokens for &quot;In: What action should the robot take to pick up the apple? Out:&quot;. Llama 2 7B, 32 layers, reads them and outputs action token 1. Six decode steps, each feeding the newest token back in and reading the KV cache, give tokens 2 to 7. De-tokenize: each token is one of 256 bins, drawn for Δx, Δy, Δz, Δroll, Δpitch, Δyaw and the gripper, and the bin's center, scaled to that dimension's range in the training data, becomes the command" src="../assets/openvla/action-tokens.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>One token per action dimension.</strong> The 7 numbers are a change in position, a change in rotation and the gripper. Each is split into 256 bins, and the vocabulary's 256 least-used entries stand for the bins. The bin's center is then scaled to the dimension's 1st to 99th percentile in the training data, except for the gripper, which is used as it is.</li>
+<li><strong>The tokens come out one at a time.</strong> The prefill gives the first, and 6 decode steps give the rest, each one feeding the newest token back in. Each takes the most likely token.</li>
+<li><strong>The image side runs once,</strong> in the prefill. The decode steps run Llama 2 alone, with the KV cache holding the keys and values of every earlier token.</li>
+</ul>
+<h3 id="15-openvla-oft">1.5 OpenVLA-OFT</h3>
+<p>OpenVLA-OFT keeps OpenVLA's encoders, projector and Llama 2 7B and fine-tunes them with low-rank adapters, which are merged into the weights afterward, so the backbone keeps its shape and its cost per token. What changes is what goes in and what comes out. The released checkpoints are fine-tuned on the LIBERO simulation benchmark.</p>
+<figure>
+  <img alt="OpenVLA-OFT. A workspace camera and a wrist camera, both 224 × 224, each go through DINOv2, SigLIP and the projector on their own and give 256 tokens each. The robot state, 8 numbers, goes through an MLP of 8 to 4096 to 4096 into 1 token. One pass reads 589 tokens: a start token, 256 workspace and 256 wrist tokens, the state token, 18 prompt tokens, 56 empty action slots for 8 actions of 7, set to zero, and a stop token. Llama 2 7B attends both ways, and the 56 slot outputs, regrouped as 8 rows of 7 × 4096, go through an MLP head of 28,672 to 4096 to 7 with 2 residual blocks of 4096 and ReLU, giving 8 actions of 7 numbers" src="../assets/openvla/oft.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>More goes in.</strong> A workspace camera and a wrist camera each go through both encoders and the projector, 512 image tokens, and an MLP of 8 → 4096 → 4096 turns the robot's state into 1 more. After the prompt come 56 empty action slots, 8 actions of 7 numbers with their embeddings set to zero, and a stop token, 589 tokens in all.</li>
+<li><strong>One pass, no decoding.</strong> Attention runs both ways instead of causally, so every slot sees every other, and all 56 outputs come from a single pass.</li>
+<li><strong>An MLP head outputs continuous actions.</strong> It reads the 56 outputs as 8 rows of 7 × 4096 = 28,672 numbers and turns each row into one action, through a layer to 4096, 2 residual blocks with ReLU and a final layer to 7. It has 151M parameters and is trained with an L1 loss, so there are no bins and no denoising. The robot runs all 8 actions before the next step.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>OpenVLA</th>
+<th>OpenVLA-OFT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cameras</td>
+<td>1</td>
+<td>2, plus the robot state</td>
+</tr>
+<tr>
+<td>Tokens into Llama 2</td>
+<td>275</td>
+<td>589</td>
+</tr>
+<tr>
+<td>Passes through Llama 2</td>
+<td>1 prefill and 6 decode steps</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>7 tokens of 256 bins</td>
+<td>8 × 7 continuous numbers</td>
+</tr>
+<tr>
+<td>Actions per step</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Parameters</td>
+<td>7.54B</td>
+<td>7.71B</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-theoretical-cost">2. Theoretical cost</h2>
+<h3 id="21-flops">2.1 FLOPs</h3>
+<p>The released code runs the image side once per step. Then OpenVLA runs Llama 2 over 275 tokens and 6 decode steps, and OpenVLA-OFT runs it once over 589 tokens:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>OpenVLA</th>
+<th>OpenVLA-OFT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DINOv2 and SigLIP</td>
+<td>384 G</td>
+<td>767 G</td>
+</tr>
+<tr>
+<td>Projector</td>
+<td>37 G</td>
+<td>73 G</td>
+</tr>
+<tr>
+<td>Llama 2 7B, one pass</td>
+<td>3,674 G</td>
+<td>7,965 G</td>
+</tr>
+<tr>
+<td>Llama 2 7B, 6 decode steps</td>
+<td>80 G</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Action head</td>
+<td>none</td>
+<td>2 G</td>
+</tr>
+<tr>
+<td>Total per step</td>
+<td>4.17 T</td>
+<td>8.81 T</td>
+</tr>
+<tr>
+<td>Per action</td>
+<td>4.17 T</td>
+<td>1.10 T</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Llama 2's pass is 88% of OpenVLA's work and 90% of OpenVLA-OFT's.</strong> The image side is about 10% in both.</li>
+<li><strong>The 6 decode steps are only 2% of OpenVLA's FLOPs,</strong> but section 2.2 shows they move most of its bytes.</li>
+<li><strong>OpenVLA-OFT does 2.1× the work of an OpenVLA step,</strong> but for 8 actions instead of 1, so 3.8× less per action.</li>
+<li><strong>Both pay for work the actions never use.</strong> Llama 2's output layer turns every position into 32,064 logits, though OpenVLA uses only the last and OpenVLA-OFT none, 72 G and 155 G. And each encoder runs its last layer, whose output is dropped, 15 G per camera.</li>
+</ul>
+<details class="note">
+<summary>Derivation: FLOPs</summary>
+<ul>
+<li>Counting 2 FLOPs per multiply-add, and computing masked attention in full</li>
+<li>DINOv2 ViT-L/14 at 224, 261 tokens (256 patches, a class token and 4 registers), 24 layers of width 1024 and MLP 4096: <span class="arithmatex">\(24 \times (2 \times 261 \times 12 \times 1024^2 + 4 \times 261^2 \times 1024) + 2 \times 256 \times 588 \times 1024 \approx 164.6\)</span> GFLOPs</li>
+<li>SigLIP So400m/14 at 224, 256 tokens, 27 layers of width 1152 and MLP 4304: <span class="arithmatex">\(27 \times (2 \times 256 \times (4 \times 1152^2 + 2 \times 1152 \times 4304) + 4 \times 256^2 \times 1152) + 2 \times 256 \times 588 \times 1152 \approx 219.0\)</span> GFLOPs</li>
+<li>Unused last layers: 6.8 GFLOPs in DINOv2 and 8.1 in SigLIP, 15 per camera</li>
+<li>Projector, per camera: <span class="arithmatex">\(2 \times 256 \times (2176 \times 8704 + 8704 \times 4096 + 4096^2) \approx 36.5\)</span> GFLOPs. OpenVLA-OFT's state MLP adds 0.03</li>
+<li>Llama 2 7B over <span class="arithmatex">\(N\)</span> tokens: <span class="arithmatex">\(2 P_\text{blocks} N + 4LN^2D + 2N \times 4096 \times 32{,}064\)</span>, with <span class="arithmatex">\(P_\text{blocks} \approx 6.48\)</span>B in the 32 layers, <span class="arithmatex">\(L = 32\)</span> and <span class="arithmatex">\(D = 4096\)</span>. The last term is the output layer at every position</li>
+<li>OpenVLA at <span class="arithmatex">\(N = 275\)</span>: <span class="arithmatex">\(3{,}561.8 + 39.7 + 72.2 \approx 3{,}673.7\)</span> GFLOPs</li>
+<li>OpenVLA-OFT at <span class="arithmatex">\(N = 589\)</span>: <span class="arithmatex">\(7{,}628.7 + 181.9 + 154.7 \approx 7{,}965.3\)</span> GFLOPs</li>
+<li>Decode step with <span class="arithmatex">\(n\)</span> tokens in view, 276 to 281: <span class="arithmatex">\(2 \times 6.48\text{B} + 2 \times 4096 \times 32{,}064 + 4 \times 32 \times n \times 4096 \approx 13.36\)</span> GFLOPs, <span class="arithmatex">\(6 \times 13.36 \approx 80.2\)</span> for all six</li>
+<li>Action head over 8 rows: <span class="arithmatex">\(2 \times 8 \times (28{,}672 \times 4096 + 2 \times 4096^2 + 4096 \times 7) \approx 2.4\)</span> GFLOPs</li>
+<li>Totals: OpenVLA <span class="arithmatex">\(164.6 + 219.0 + 36.5 + 3{,}673.7 + 80.2 \approx 4{,}174\)</span> GFLOPs. OpenVLA-OFT <span class="arithmatex">\(2 \times (164.6 + 219.0 + 36.5) + 7{,}965.3 + 2.4 \approx 8{,}808\)</span> GFLOPs, <span class="arithmatex">\(8{,}808 \div 8 \approx 1{,}101\)</span> per action, and <span class="arithmatex">\(4{,}174 \div 1{,}101 \approx 3.8\times\)</span></li>
+<li>Parameters from the same shapes: DINOv2 303.2M, SigLIP 427.7M, 15.2M of it an attention-pooling head that never runs, projector 71.4M and Llama 2 7B 6,738.9M, 7.54B in all. OpenVLA-OFT adds 16.8M in the state MLP and 151.1M in the action head, 7.71B</li>
+</ul>
+</details>
+<h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
+<p>Both run in BF16. Every pass through Llama 2 reads its 13.2 GB of weights, so OpenVLA's prefill and 6 decode steps read 94 GB of weights per action. OpenVLA-OFT reads its 15.1 GB once, and the encoders' 1.4 GB a second time for its second camera. The activations add 4.8 GB in OpenVLA's prefill and 10.2 GB in OpenVLA-OFT's pass, most of it Llama 2's MLP and residual stream over 275 or 589 tokens.</p>
+<div class="arithmatex">\[
+I_{\text{OpenVLA}} \approx \frac{4.17\text{ TFLOPs}}{99.8\text{ GB}} \approx 42 \text{ FLOP/byte} \qquad I_{\text{OFT}} \approx \frac{8.81\text{ TFLOPs}}{26.7\text{ GB}} \approx 330 \text{ FLOP/byte}
+\]</div>
+<p>OpenVLA is below the BF16 ridge point of the A100 (153), the RTX 4090 (164) and Thor (945), so <strong>an OpenVLA step is memory-bound</strong>. The decode steps make it so: they move 80% of the bytes for 2% of the FLOPs, at 1 FLOP/byte. The encoders and prefill alone reach 209 FLOP/byte, above the ridge on the A100 and 4090.</p>
+<p><strong>An OpenVLA-OFT step is compute-bound on the A100 and 4090,</strong> since it has no decode steps, and memory-bound on Thor. Per action it moves 30× fewer bytes than OpenVLA, 3.3 GB against 99.8 GB.</p>
+<details class="note">
+<summary>Derivation: bytes and intensity</summary>
+<ul>
+<li>Weights in BF16: the two encoders without SigLIP's unused pooling head, <span class="arithmatex">\(715.6\text{M} \times 2 \approx 1.43\)</span> GB, the projector 0.14 GB, and Llama 2's layers and output layer <span class="arithmatex">\(6.61\text{B} \times 2 \approx 13.2\)</span> GB. Only one row of the embedding table is read per token. OpenVLA-OFT adds 0.03 GB for the state MLP and 0.30 GB for the action head</li>
+<li>OpenVLA weight traffic: <span class="arithmatex">\(1.43 + 0.14 + 13.2 \approx 14.8\)</span> GB for the encoders and prefill, then 13.2 GB per decode step, <span class="arithmatex">\(14.8 + 6 \times 13.2 \approx 94\)</span> GB per step</li>
+<li>OpenVLA-OFT weight traffic: <span class="arithmatex">\(2 \times 1.43 + 0.14 + 0.03 + 13.2 + 0.30 \approx 16.6\)</span> GB</li>
+<li>Llama 2 activations per layer over <span class="arithmatex">\(N\)</span> tokens: 29 reads or writes of <span class="arithmatex">\(N \times 4096\)</span> (the two RMSNorms' inputs and outputs, Q, K and V before and after the rotary embedding, the attention's inputs and output, the output projection and the two residual adds) and 8 of <span class="arithmatex">\(N \times 11{,}008\)</span> (the gate and up projections, SiLU, their product and the down projection's input). With fused attention the scores never reach memory. In BF16: 114 MB per layer and 3.64 GB in all at <span class="arithmatex">\(N = 275\)</span>, 244 MB and 7.80 GB at <span class="arithmatex">\(N = 589\)</span></li>
+<li>Encoder activations per camera: each layer's inputs and outputs read or written once, 22 reads or writes of <span class="arithmatex">\(N \times\)</span> width and 4 of <span class="arithmatex">\(N \times\)</span> MLP width, 0.49 GB in DINOv2 and 0.59 GB in SigLIP, 1.08 GB. The projector adds 0.03 GB per camera</li>
+<li>Logits: 275 or 589 rows of 32,064, written in BF16 and copied to FP32, 0.07 and 0.15 GB</li>
+<li>Decode step: 13.2 GB of weights, about 278 cached tokens of 524 KB, 0.15 GB, and a few MB of activations, 13.37 GB, <span class="arithmatex">\(6 \times 13.37 \approx 80.2\)</span> GB</li>
+<li>Totals: OpenVLA encoders and prefill <span class="arithmatex">\(14.79 + 1.08 + 0.03 + 3.64 + 0.07 \approx 19.6\)</span> GB, whole step <span class="arithmatex">\(19.6 + 80.2 = 99.8\)</span> GB. OpenVLA-OFT <span class="arithmatex">\(16.56 + 2.15 + 0.06 + 7.80 + 0.15 \approx 26.7\)</span> GB</li>
+<li>Intensity: <span class="arithmatex">\(4{,}094 \div 19.6 \approx 209\)</span>, <span class="arithmatex">\(80.2 \div 80.2 \approx 1\)</span>, <span class="arithmatex">\(4{,}174 \div 99.8 \approx 42\)</span> and <span class="arithmatex">\(8{,}808 \div 26.7 \approx 330\)</span> FLOP/byte. Per action, <span class="arithmatex">\(99.8 \div (26.7 \div 8) \approx 30\times\)</span></li>
+<li>BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945</li>
+<li>Roofline time per OpenVLA step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encoders and prefill, plus the same for the decode steps: A100 <span class="arithmatex">\(13.1 + 39.3 \approx 52\)</span> ms, RTX 4090 <span class="arithmatex">\(24.8 + 79.6 \approx 104\)</span> ms, Thor <span class="arithmatex">\(71.8 + 293.8 \approx 366\)</span> ms. The encoders and prefill are set by compute on the A100 and 4090, everything else by bandwidth</li>
+<li>Roofline time per OpenVLA-OFT step: A100 <span class="arithmatex">\(8.81\text{ T} \div 312 \approx 28.2\)</span> ms, RTX 4090 <span class="arithmatex">\(8.81 \div 165.2 \approx 53.3\)</span> ms, Thor <span class="arithmatex">\(26.7\text{ GB} \div 273 \approx 97.9\)</span> ms. Per action 3.5, 6.7 and 12.2 ms, against 52, 104 and 366</li>
+</ul>
+</details>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "navigation.tracking", "navigation.expand", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/katex.js"></script>
+      
+        <script src="../javascripts/new-tab.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

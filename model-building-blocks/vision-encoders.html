@@ -661,10 +661,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-batch-1" class="md-nav__link">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Batch 1
+        3.2 Roofline vs measured
       
     </span>
   </a>
@@ -919,6 +919,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/octo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/openvla.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1120,10 +1176,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-batch-1" class="md-nav__link">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Batch 1
+        3.2 Roofline vs measured
       
     </span>
   </a>
@@ -1193,7 +1249,7 @@
 <p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.</p>
 <ul>
 <li><strong>Result:</strong> at batch 1, one camera at 224 px takes 3.0 to 3.4 ms on the A100 and RTX 4090 and 7.4 ms on Thor, and the A100 uses only 23% of its limit, because its matmuls are too small to fill it.</li>
-<li><strong>What to do:</strong> use CUDA graphs and batch the cameras into one pass, so three cost 1.7 to 2.6× one, not 3×. At 224 px the 4090 is as fast as the A100. Fusing the elementwise and norm kernels targets 19 to 36% of the GPU time.</li>
+<li><strong>What to do:</strong> use CUDA graphs and batch the cameras into one pass, so three cost 1.7 to 2.6× one, not 3×. At 224 px the 4090 is as fast as the A100. Fusing the vector kernels, the elementwise ops and norms, targets 18 to 34% of the GPU time.</li>
 </ul>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-vit-vs-cnn">1.1 ViT vs CNN</h3>
@@ -1350,14 +1406,20 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 \text{Bytes} \approx 2 \cdot \text{Params}
 \]</div>
 <p>That gives an arithmetic intensity of about <strong>204 FLOP/byte</strong>: above the A100 and 4090 ridge points, below Thor's.</p>
+<p>A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its <strong>roofline time</strong>, which section 3.2 compares with the measured times.</p>
 <details class="note">
-<summary>Derivation: ViT-B/16 bytes and intensity</summary>
+<summary>Derivation: ViT-B/16 bytes, intensity and roofline times</summary>
 <ul>
 <li>Per block: <span class="arithmatex">\(4D^2 + 2DF = 4 \times 768^2 + 2 \times 768 \times 3072 \approx 7.08\)</span>M parameters</li>
 <li>12 blocks: <span class="arithmatex">\(\approx 84.9\)</span>M, plus the patch projection (<span class="arithmatex">\(768 \times 768 \approx 0.6\)</span>M), biases and position table, giving <strong>≈ 86M</strong></li>
 <li>FP16: <span class="arithmatex">\(86\text{M} \times 2\)</span> bytes <span class="arithmatex">\(\approx\)</span> <strong>172 MB</strong></li>
 <li>Activations: <span class="arithmatex">\(197 \times 768 \times 2\)</span> bytes <span class="arithmatex">\(\approx 0.3\)</span> MB and <span class="arithmatex">\(197 \times 3072 \times 2\)</span> bytes <span class="arithmatex">\(\approx 1.2\)</span> MB</li>
 <li>Intensity: <span class="arithmatex">\(35.1\text{G} \div 172\text{MB} \approx\)</span> <strong>204 FLOP/byte</strong>, against ridge points of 153, 164 and 945</li>
+<li>Peaks, BF16 dense: A100 312 TFLOP/s and 2,039 GB/s, RTX 4090 165.2 TFLOP/s and 1,008 GB/s, Thor 258 TFLOP/s and 273 GB/s</li>
+<li>Roofline time at batch 1, for the encoders of 2.4 and their weights: <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s},\ \text{bytes} \div \text{peak bandwidth})\)</span></li>
+<li>SigLIP 224, 219 GFLOPs and 0.82 GB: <span class="arithmatex">\(219\text{G} \div 312\text{T} \approx 0.70\)</span> ms on the A100, <span class="arithmatex">\(219\text{G} \div 165.2\text{T} \approx 1.33\)</span> ms on the 4090, and <span class="arithmatex">\(0.82\text{GB} \div 273\text{GB/s} \approx 3.0\)</span> ms on Thor, where bandwidth sets it</li>
+<li>SigLIP 384, 666 GFLOPs and 0.83 GB: 2.13, 4.03 and 3.04 ms</li>
+<li>DINOv2 224, 162 GFLOPs and 0.61 GB: 0.52, 0.98 and 2.23 ms</li>
 </ul>
 </details>
 <h3 id="23-resolution-scaling">2.3 Resolution scaling</h3>
@@ -1437,24 +1499,26 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <li><strong>CUDA graphs:</strong> each pass is recorded once and replayed, so the timings measure the GPU, not the host CPU.</li>
 <li><strong>Batch sizes:</strong> 1 to 64. Batch 1 is the robot case, and batch 3 is three cameras.</li>
 </ul>
-<h3 id="32-batch-1">3.2 Batch 1</h3>
+<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
+<p>Each encoder's roofline time at batch 1 from section 2.2, against its measured time:</p>
 <figure>
-  <img alt="Measured batch-1 time per image for each encoder, as stacked bars split into matmul, attention and elementwise. A100, RTX 4090 and Thor: SigLIP 224 3.4, 3.0 and 7.4 ms, SigLIP 384 7.2, 9.2 and 13.6 ms, DINOv2 2.9, 2.5 and 4.8 ms. Matmuls take the largest share everywhere, and elementwise work takes its largest share on Thor" src="../assets/vision-encoders/batch1-latency.svg" width="576" />
+  <img alt="Time per image at batch 1, three panels side by side, one per encoder, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. SigLIP 224: A100 0.7 and 3.4 ms, RTX 4090 1.3 and 3.0 ms, Thor 3.0 and 7.4 ms. SigLIP 384: A100 2.1 and 7.2 ms, RTX 4090 4.0 and 9.2 ms, Thor 3.0 and 13.6 ms. DINOv2 224: A100 0.5 and 2.9 ms, RTX 4090 1.0 and 2.5 ms, Thor 2.2 and 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor" src="../assets/vision-encoders/ideal-vs-measured.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>At batch 1 the A100 and 4090 are close.</strong> The A100's 1.9× higher compute peak shows only at 384, where there is more work per pass.</li>
-<li><strong>Thor is 1.5 to 2.4× slower than the 4090.</strong> SigLIP 224 takes 7.4 ms against 3.0 ms.</li>
+<li><strong>Matmuls take most of the time,</strong> 60 to 85% of every pass. For SigLIP 224 that is 2.5 ms on the A100 and the 4090 and 4.7 ms on Thor.</li>
+<li><strong>Vector kernels take the rest, and the roofline leaves them out.</strong> On SigLIP 224 they take 0.93 ms on the A100, longer than its whole 0.70 ms roofline, 0.58 ms on the 4090 and 2.7 ms on Thor.</li>
+<li><strong>At 224 px the A100 is furthest from its roofline,</strong> 4.9× for SigLIP and 5.5× for DINOv2. Its matmuls alone take 3.5× the roofline on SigLIP, so it is no faster than the 4090 despite 1.9× the peak compute.</li>
+<li><strong>Thor is 1.5 to 2.4× slower than the 4090.</strong> At 384 px its vector kernels alone take 5.5 ms, longer than its 3.0 ms roofline, which is set by bandwidth.</li>
 </ul>
-<p>Without CUDA graphs, launching about 350 kernels per pass from Python added up to 5.6 ms on a machine with a slow host CPU, more than the GPU work itself. That is why every timing here uses CUDA graphs.</p>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. White gaps are idle time.</p>
+<p>One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.</p>
 <figure>
-  <img alt="One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by kernel type, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, matmul bars at 45 to 75%, 53% on average. Thor: 7.5 ms, matmul bars near 90%, 70% on average. There are few idle gaps" src="../assets/vision-encoders/timeline.svg" width="100%" />
+  <img alt="One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored matmul or vector, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, 356 kernels, matmul bars at 55 to 75%, 53% on average. Thor: 7.5 ms, 330 kernels, matmul bars near 90%, 70% on average. There are few gaps with no kernel running" src="../assets/vision-encoders/timeline.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>The GPU is almost never idle.</strong> Gaps between kernels take 6% of the pass on the 4090 and under 1% on the A100 and Thor. The time is lost inside the kernels.</li>
-<li><strong>The A100 averages 23% of its limit.</strong> Its matmuls reach 29% of peak FLOPS, and 46% of the pass runs below 20%.</li>
-<li><strong>The 4090 and Thor run fuller,</strong> at 53% and 70% on average. Thor's matmuls read their data at 88% of its peak bandwidth.</li>
+<li><strong>A kernel is almost always running.</strong> Time with no kernel running is 3.5% of the pass on the 4090 and under 1% on the A100 and Thor. The time is lost inside the kernels.</li>
+<li><strong>The A100 averages 23% of its limit.</strong> Its matmuls reach 25% of peak FLOPS, and 46% of the pass runs below 20%.</li>
+<li><strong>The 4090 and Thor run fuller,</strong> at 53% and 70% on average. Thor's matmuls read their data at 84% of its peak bandwidth.</li>
 </ul>
 <h3 id="34-larger-batches">3.4 Larger batches</h3>
 <figure>
@@ -1466,12 +1530,15 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 </ul>
 <h3 id="35-where-the-time-goes">3.5 Where the time goes</h3>
 <figure>
-  <img alt="Share of GPU time by kernel type for SigLIP 224 at batch 1. A100: matmul 59%, attention 14%, elementwise 18%, norm 9%. RTX 4090: matmul 72%, attention 9%, elementwise 13%, norm 6%. Thor: matmul 57%, attention 7%, elementwise 28%, norm 8%" src="../assets/vision-encoders/kernel-time-mix.svg" width="100%" />
+  <img alt="Time per SigLIP 224 pass at batch 1 with CUDA graphs, split into matmul, vector and time with no kernel running. A100: 2.81, 1.04 and 0 ms, 3.85 ms in all. RTX 4090: 2.34, 0.54 and 0.11 ms, 2.99 ms. Thor: 4.95, 2.55 and 0.04 ms, 7.54 ms" src="../assets/vision-encoders/kernel-time-mix.svg" width="100%" />
 </figure>
 <ul>
+<li><strong>Matmuls take 66 to 78% of the pass,</strong> 73% on the A100, 78% on the 4090 and 66% on Thor.</li>
+<li><strong>Vector kernels take 18 to 34%,</strong> the most on Thor, where they reach only 62% of the bandwidth a plain copy reaches.</li>
 <li><strong>Idle SMs.</strong> At 256 tokens the main matmuls launch fewer thread blocks than the GPU has SMs.</li>
-<li><strong>Kernels below peak.</strong> Attention is about 4% of the FLOPs but 7 to 14% of the time. On Thor, elementwise kernels reach 62% of the bandwidth a plain copy reaches, and a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.</li>
+<li><strong>Kernels below peak.</strong> Attention is about 4% of the FLOPs but 7 to 13% of the time. On Thor a large matmul peaks at 136 of the 258 TFLOPS on the spec sheet.</li>
 </ul>
+<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
 
 
 

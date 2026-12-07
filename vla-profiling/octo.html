@@ -1,0 +1,1416 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+      
+      
+      
+        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/octo.html">
+      
+      
+        <link rel="prev" href="rt-1.html">
+      
+      
+        <link rel="next" href="openvla.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Octo - Physical AI Inference</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#octo" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Physical AI Inference" class="md-header__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Physical AI Inference
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Octo
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Physical AI Inference" class="md-nav__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    Physical AI Inference
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GPU Fundamentals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/gpu-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VLA Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    VLA Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="history-of-vlas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of VLAs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="rt-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="octo.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-diffusion-head" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Diffusion head
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Where the time goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="openvla.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Tokens
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-diffusion-head" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Diffusion head
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-where-the-time-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Where the time goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 class="note-title" id="octo">Octo</h1>
+<h2 id="foreword">Foreword</h2>
+<p><a href="https://arxiv.org/pdf/2405.12213">Octo</a> was one of the first open generalist robot policies, trained on 800k episodes from 25 Open X-Embodiment datasets. It comes in two sizes, Octo-Small at 27M parameters and Octo-Base at 93M, and both read the instruction through a frozen T5 encoder of 110M more. Each step it reads the last two frames from a workspace camera and a wrist camera and outputs a chunk of 4 actions with a diffusion head. This note covers how one Octo step runs, what it should cost, and how fast Octo-Base runs on the A100 and RTX 4090.</p>
+<ul>
+<li><strong>Result:</strong> one Octo-Base step takes 7.4 ms on the RTX 4090 and 9.7 ms on the A100, about 1,900 kernels. The language model, T5 and the transformer, takes 66 to 74% of it, the diffusion head's 20 small steps 20 to 27%, though they are 0.1% of the FLOPs, and the vision encoder 6 to 7%. The A100 averages 24% of its limit, half the 4090's 47%.</li>
+<li><strong>What to do:</strong> run the step as one CUDA graph. Without one it takes 34 to 36 ms, 3.5 to 4.9× slower. At batch 1 the 4090 beats the A100. Fusing the kernels of the head's 20 sequential steps targets 20 to 27% of the step, and reusing T5's output while the instruction stays the same would save 13%.</li>
+</ul>
+<h2 id="1-background">1. Background</h2>
+<h3 id="11-one-step">1.1 One step</h3>
+<p>Every step, Octo reads the two most recent frames from a workspace camera at 256 × 256 and a wrist camera at 128 × 128, together with the instruction, and outputs a chunk of 4 actions. Four stages do the work: T5 for the instruction, a small CNN for each image, a transformer over all the tokens, and a diffusion head.</p>
+<figure>
+  <img alt="Octo, 27M or 93M parameters. The instruction goes through a T5 encoder into task tokens, and the camera frames go through a CNN into observation tokens. A transformer runs over the task, observation and readout tokens, and the readout token feeds a diffusion head that outputs continuous actions, and the robot reaches into the drawer for the apple" src="../assets/history-of-vlas/octo-architecture.svg" width="100%" />
+</figure>
+<h3 id="12-tokens">1.2 Tokens</h3>
+<figure>
+  <img alt="The instruction &quot;pick up the apple&quot; goes through the frozen T5 encoder into 16 instruction tokens. The workspace frame at 256 × 256 goes through a CNN of 4 stride-2 convolutions into a 16 × 16 grid, 256 tokens, and the wrist frame at 128 × 128 into an 8 × 8 grid, 64 tokens. One step's sequence is 690 tokens: 16 instruction tokens in front, then two timesteps, each with 16 instruction tokens, 256 workspace tokens, 64 wrist tokens and 1 readout token" src="../assets/octo/tokens.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The instruction</strong> is cut or padded to 16 tokens and run through the encoder half of T5-base, which stays frozen. A linear layer maps its 768-wide output to the transformer's width.</li>
+<li><strong>Each image</strong> goes through its own small CNN: four 3 × 3 convolutions with stride 2, each followed by GroupNorm and ReLU, then a 1 × 1 convolution to 512 channels and a linear layer to the transformer's width. The workspace frame becomes 256 tokens and the wrist frame 64. The CNN reads 6 channels, 3 for the frame and 3 for an optional goal image, which are zero without one.</li>
+<li><strong>Each of the two timesteps</strong> holds 256 workspace tokens, 64 wrist tokens, a copy of the 16 instruction tokens and 1 readout token, 337 in all. With the 16 instruction tokens in front, the transformer reads 690 tokens, each with a learned position embedding.</li>
+</ul>
+<h3 id="13-transformer">1.3 Transformer</h3>
+<figure>
+  <img alt="Octo's transformer. 690 tokens go through 12 identical layers. Each layer normalizes, applies attention with 12 heads of 64 and adds the result back, then normalizes, applies an MLP of 768 to 3072 to 768 with GELU and adds that back. Octo-Small has width 384, 6 heads and an MLP of 1536. The readout tokens go to the head. A grid shows who attends to whom: instruction tokens see only the instruction, observation tokens see the instruction and the observations of their own and earlier timesteps, and a readout token sees those and itself, while nothing attends to a readout token" src="../assets/octo/transformer.svg" width="100%" />
+</figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Octo-Small</th>
+<th>Octo-Base</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layers</td>
+<td>12</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Width</td>
+<td>384</td>
+<td>768</td>
+</tr>
+<tr>
+<td>Attention heads</td>
+<td>6 of 64</td>
+<td>12 of 64</td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>1536</td>
+<td>3072</td>
+</tr>
+<tr>
+<td>Parameters</td>
+<td>27M</td>
+<td>93M</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Standard ViT layers:</strong> each normalizes, applies attention and adds the result back, then normalizes, applies a two-layer MLP with GELU and adds that back. Octo-Small has the shape of a ViT-S and Octo-Base of a ViT-B.</li>
+<li><strong>A block-wise causal mask:</strong> the instruction tokens see only each other. Observation tokens see the instruction and the observations of their own and earlier timesteps. A readout token sees all of those but nothing attends to it, so it gathers what the actions need without changing any other token.</li>
+</ul>
+<h3 id="14-diffusion-head">1.4 Diffusion head</h3>
+<figure>
+  <img alt="Octo's diffusion head. It starts from noise in the shape of 4 actions of 7 numbers. The same MLP runs 20 times: a linear layer to 256, 3 residual blocks of 256 to 1024 to 256 with swish, and a layer that predicts the noise in 28 numbers, conditioned on the readout token and an embedding of the step. Each step removes part of the predicted noise, and the result is an action chunk of 4 actions, each a change in position and rotation and a gripper command" src="../assets/octo/diffusion-head.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The head starts from noise:</strong> 28 numbers, a chunk of 4 actions with 7 numbers each, a change in position and rotation and a gripper command.</li>
+<li><strong>Each denoising step</strong> feeds the noisy actions, the newest readout token and a 32-number embedding of the step into an MLP: a 256-wide input layer, 3 residual blocks that widen to 1024 and back with swish, and an output layer that predicts the noise. That is about 1.8M parameters.</li>
+<li><strong>20 steps with a cosine noise schedule</strong> turn the noise into the action chunk. Only the head repeats. The transformer runs once, and every step reads the same readout token.</li>
+</ul>
+<h2 id="2-theoretical-cost">2. Theoretical cost</h2>
+<h3 id="21-flops">2.1 FLOPs</h3>
+<p>The released code runs T5 and both cameras' CNNs on both frames every step, then the transformer once over 690 tokens and the head 20 times:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Octo-Small</th>
+<th>Octo-Base</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T5 encoder, 16 tokens</td>
+<td>2.7 G</td>
+<td>2.7 G</td>
+</tr>
+<tr>
+<td>Image CNNs, 2 frames from 2 cameras</td>
+<td>2.9 G</td>
+<td>3.2 G</td>
+</tr>
+<tr>
+<td>Transformer, 690 tokens</td>
+<td>38.1 G</td>
+<td>134.8 G</td>
+</tr>
+<tr>
+<td>Diffusion head, 20 steps</td>
+<td>0.1 G</td>
+<td>0.1 G</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>43.8 G</td>
+<td>140.7 G</td>
+</tr>
+</tbody>
+</table>
+<p>In Octo-Base the transformer is 96% of the work. In Octo-Small it is 87%, and T5 and the CNNs make up most of the rest, 6% and 7%.</p>
+<details class="note">
+<summary>Derivation: FLOPs</summary>
+<ul>
+<li>Workspace CNN at 256 × 256 with 6 input channels, counting 2 FLOPs per multiply-add: <span class="arithmatex">\(2 \times (128^2 \times 9 \times 6 \times 32 + 64^2 \times 9 \times 32 \times 96 + 32^2 \times 9 \times 96 \times 192 + 16^2 \times 9 \times 192 \times 384 + 16^2 \times 384 \times 512) \approx 1.06\)</span> GFLOPs. The wrist CNN at 128 × 128 does a quarter of that, 0.27 GFLOPs</li>
+<li>Projection to width <span class="arithmatex">\(E\)</span>: <span class="arithmatex">\(2 \times (256 + 64) \times 512 \times E\)</span>, 0.13 GFLOPs at <span class="arithmatex">\(E = 384\)</span> and 0.25 at <span class="arithmatex">\(E = 768\)</span>, per timestep</li>
+<li>Two timesteps: <span class="arithmatex">\(2 \times (1.33 + 0.13) \approx 2.9\)</span> GFLOPs for Octo-Small and <span class="arithmatex">\(2 \times (1.33 + 0.25) \approx 3.2\)</span> for Octo-Base</li>
+<li>T5-base encoder, 12 layers of width 768 and MLP 3072: <span class="arithmatex">\(2 \times 16 \times 12 \times (4 \times 768^2 + 2 \times 768 \times 3072) \approx 2.7\)</span> GFLOPs, attention over 16 tokens adds 0.01</li>
+<li>Transformer layers, <span class="arithmatex">\(T\)</span> tokens, width <span class="arithmatex">\(E\)</span>, MLP <span class="arithmatex">\(4E\)</span>: <span class="arithmatex">\(2T \times 12 \times 12E^2 + 4 \times 12 \times T^2 \times E\)</span>, with the masked attention computed in full</li>
+<li>At <span class="arithmatex">\(T = 690\)</span>: Octo-Small <span class="arithmatex">\(29.3 + 8.8 = 38.1\)</span> GFLOPs and Octo-Base <span class="arithmatex">\(117.2 + 17.6 = 134.8\)</span></li>
+<li>Diffusion head, per step and timestep: <span class="arithmatex">\(2 \times ((32 + E + 28) \times 256 + 3 \times 2 \times 256 \times 1024 + 256 \times 28) \approx 3.6\)</span> MFLOPs. It runs on both timesteps and keeps the newest, so <span class="arithmatex">\(20 \times 2 \times 3.6 \approx 0.14\)</span> GFLOPs</li>
+<li>Parameters from the same shapes: Octo-Base has 84.9M in the transformer layers, 2.6M in position embeddings, 2.1M in the two CNNs, 1.4M in the projections and 1.8M in the head, 92.8M in all. Octo-Small has 21.2M, 1.3M, 2.1M, 0.7M and 1.7M, 27.0M in all. The T5 encoder adds 84.9M in its layers and 24.7M in its embedding table, 110M</li>
+</ul>
+</details>
+<h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
+<p>The released checkpoints store and run Octo in FP32, and JAX does the matrix math in TF32 on the A100 and RTX 4090. The weights are read once per step: 0.37 GB for Octo-Base or 0.11 GB for Octo-Small, plus 0.34 GB for T5's layers. In Octo-Small, T5 is three quarters of the weight bytes. The activations cost more than the weights. The transformer's 690 tokens make every layer's attention scores large: 690 × 690 per head, which in Octo-Base comes to 1.1 GB a step, more than all the weights. All the transformer's activations come to 2.06 GB in Octo-Base and 1.03 GB in Octo-Small, against 0.1 GB for the CNNs and T5.</p>
+<div class="arithmatex">\[
+I_{\text{Base}} \approx \frac{140.7\text{ GFLOPs}}{2.87\text{ GB}} \approx 49 \text{ FLOP/byte} \qquad I_{\text{Small}} \approx \frac{43.8\text{ GFLOPs}}{1.58\text{ GB}} \approx 28 \text{ FLOP/byte}
+\]</div>
+<p>Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), so <strong>a step is memory-bound</strong>. It is the activations that make it so. The weight traffic alone gives about 198 FLOP/byte for Octo-Base and 97 for Octo-Small, both above the ridge.</p>
+<details class="note">
+<summary>Derivation: bytes and intensity</summary>
+<ul>
+<li>Weights: Octo-Base <span class="arithmatex">\(93\text{M} \times 4 \approx 0.37\)</span> GB, Octo-Small <span class="arithmatex">\(27\text{M} \times 4 \approx 0.11\)</span> GB, T5 layers <span class="arithmatex">\(84.9\text{M} \times 4 \approx 0.34\)</span> GB. Only 16 rows of T5's embedding table are read</li>
+<li>Transformer activations per layer, <span class="arithmatex">\(T = 690\)</span>: the inputs and outputs of the two LayerNorms, Q, K and V, the attention output, the output projection, the MLP's input and output and the two residual adds come to 22 reads or writes of <span class="arithmatex">\(T \times E\)</span>, and the MLP's hidden layer before and after GELU to 4 of <span class="arithmatex">\(T \times 4E\)</span>, 38 of <span class="arithmatex">\(T \times E\)</span> in all. The attention scores, their softmax and the weighted sum read or write 4 tensors of <span class="arithmatex">\(H \times T \times T\)</span></li>
+<li>In FP32, Octo-Base: <span class="arithmatex">\(38 \times 2.1\)</span> MB <span class="arithmatex">\(+ 4 \times 22.9\)</span> MB <span class="arithmatex">\(\approx 172\)</span> MB per layer, <span class="arithmatex">\(12 \times 172 \approx 2.06\)</span> GB per step, 1.10 GB of it in the scores</li>
+<li>In FP32, Octo-Small: <span class="arithmatex">\(38 \times 1.06\)</span> MB <span class="arithmatex">\(+ 4 \times 11.4\)</span> MB <span class="arithmatex">\(\approx 86\)</span> MB per layer, <span class="arithmatex">\(12 \times 86 \approx 1.03\)</span> GB per step</li>
+<li>CNN activations: each layer's output written by the convolution, read and written by GroupNorm and by ReLU, and read by the next layer, about 32 MB per workspace frame and 8 MB per wrist frame, 0.08 GB for both timesteps. T5's activations over 16 tokens add 0.02 GB</li>
+<li>Totals: Octo-Base <span class="arithmatex">\(0.71 + 2.06 + 0.10 \approx 2.87\)</span> GB, Octo-Small <span class="arithmatex">\(0.45 + 1.03 + 0.10 \approx 1.58\)</span> GB</li>
+<li>Weights only: Octo-Base <span class="arithmatex">\(140.7\text{ G} \div 0.71\text{ GB} \approx 198\)</span>, Octo-Small <span class="arithmatex">\(43.8\text{ G} \div 0.45\text{ GB} \approx 97\)</span></li>
+<li>TF32 ridge points: A100 <span class="arithmatex">\(156\text{ TFLOPS} \div 2{,}039\text{ GB/s} \approx 77\)</span>, RTX 4090 <span class="arithmatex">\(82.6 \div 1{,}008 \approx 82\)</span></li>
+<li>Roofline time per Octo-Base step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span>: A100 <span class="arithmatex">\(\max(140.7\text{ G} \div 156\text{ T}, 2.87\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.90, 1.41) = 1.41\)</span> ms, RTX 4090 <span class="arithmatex">\(\max(1.70, 2.85) = 2.85\)</span> ms. Both are set by bandwidth</li>
+</ul>
+</details>
+<h2 id="3-profiling">3. Profiling</h2>
+<p>This section measures Octo-Base on the A100 and RTX 4090 in PyTorch. Octo-Small and Thor are left out for now.</p>
+<h3 id="31-setup">3.1 Setup</h3>
+<ul>
+<li><strong>Model:</strong> Octo-Base with the released octo-base-1.5 weights, run through an unofficial PyTorch port, and T5-base's encoder, in FP32 with TF32 matrix math, as the released checkpoint stores it.</li>
+<li><strong>Inputs:</strong> random frames for two timesteps from the 256 × 256 workspace camera and the 128 × 128 wrist camera, and the instruction "pick up the apple".</li>
+<li><strong>One step:</strong> T5 on the instruction, both CNNs on both frames, one transformer pass over 690 tokens, and 20 denoising steps of the head.</li>
+<li><strong>Timing:</strong> batch 1, 20 warmup steps, then the median of 100, with CUDA graphs, which capture the whole step once and replay it with a single launch.</li>
+</ul>
+<p>Without CUDA graphs, a step took 34 ms on the A100 and 36 ms on the 4090, 3.5 and 4.9× slower.</p>
+<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
+<p>One step's roofline time from section 2.2, against its measured time. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:</p>
+<figure>
+  <img alt="Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 1.4 ms, measured 9.7 ms, of which 0.7 ms vision encoder, 6.4 ms language model and 2.6 ms action. RTX 4090: roofline 2.8 ms, measured 7.4 ms, of which 0.4, 5.5 and 1.5 ms" src="../assets/octo/ideal-vs-measured.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The language model takes most of the step,</strong> 6.4 ms on the A100 and 5.5 ms on the 4090. The transformer over 690 tokens is most of that, and T5 takes about 1 ms.</li>
+<li><strong>The action head takes 2.6 ms on the A100 and 1.5 ms on the 4090,</strong> though it is 0.1% of the FLOPs. Its 20 denoising steps run one after another.</li>
+<li><strong>The vision encoder is the cheapest block,</strong> at 0.7 and 0.4 ms for both cameras and both timesteps.</li>
+<li><strong>A step takes 6.9× its roofline on the A100 and 2.6× on the 4090.</strong> The roofline is the time to move the step's 2.87 GB at full bandwidth. Each step outputs a chunk of 4 actions, about 2 ms per action.</li>
+</ul>
+<h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
+<p>One step with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<figure>
+  <img alt="One Octo-Base step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer layer. T5 comes first, then the CNNs, then the transformer's taller bars, then the diffusion head's 20 steps of short kernels near 0%. A100: 10.7 ms, 1,852 kernels, T5 14%, vision encoder 14%, transformer 41%, action 3%, 24% on average. RTX 4090: 9.0 ms, 1,947 kernels, T5 34%, vision encoder 34%, transformer 69%, action 9%, 47% on average" src="../assets/octo/timeline.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The A100 averages 24% of its limit and the 4090 47%.</strong> On the A100, 41% of the step runs below 20%.</li>
+<li><strong>The language model uses the GPU best,</strong> at 36% on the A100 and 63% on the 4090. The transformer lifts it, at 41% and 69%. T5, the first section, reaches only 14% and 34%, the same as the vision encoder.</li>
+<li><strong>The action head barely uses it,</strong> at 3% and 9%. It launches about 1,100 of the step's 1,900 kernels, each with a median of 1 to 2 µs.</li>
+</ul>
+<h3 id="34-where-the-time-goes">3.4 Where the time goes</h3>
+<figure>
+  <img alt="Time per Octo-Base step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. A100: 0.70, 6.66, 2.69 and 0 ms, 10.0 ms in all. RTX 4090: 0.46, 6.18, 1.66 and 0 ms, 8.31 ms" src="../assets/octo/time-by-block.svg" width="100%" />
+</figure>
+<p>Recording every kernel slows the step a little, so these totals are slightly above section 3.2's.</p>
+<ul>
+<li><strong>The language model takes 66% of the A100's step and 74% of the 4090's.</strong> The transformer is 53 and 61% of the step, and T5 13% on both. T5's output depends only on the instruction, so it could be computed once and reused.</li>
+<li><strong>The action head takes 27% and 20%,</strong> and the vision encoder 7% and 6%.</li>
+<li><strong>So there are two blocks to fix.</strong> The transformer's matmuls have 690 rows at batch 1, too few to fill the A100, and the head is limited by its kernel count, so fusing its 20 steps would remove more than half of the step's kernels.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "navigation.tracking", "navigation.expand", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/katex.js"></script>
+      
+        <script src="../javascripts/new-tab.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

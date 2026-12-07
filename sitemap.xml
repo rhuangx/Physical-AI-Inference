@@ -2,38 +2,46 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/index.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/gpu-fundamentals/gpu-architecture.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/gpu-fundamentals/roofline-batch-1.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/model-building-blocks/diffusion-flow-matching.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/model-building-blocks/language-models.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/model-building-blocks/putting-it-together.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/model-building-blocks/vision-encoders.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/history-of-vlas.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/octo.html</loc>
+         <lastmod>2026-12-07</lastmod>
+    </url>
+    <url>
+         <loc>https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/openvla.html</loc>
+         <lastmod>2026-12-07</lastmod>
     </url>
     <url>
          <loc>https://rhuangx.github.io/Physical-AI-Inference/vla-profiling/rt-1.html</loc>
-         <lastmod>2026-12-06</lastmod>
+         <lastmod>2026-12-07</lastmod>
     </url>
 </urlset>
