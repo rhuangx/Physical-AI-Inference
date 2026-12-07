@@ -183,13 +183,17 @@ Each VLA's language model work for one action, with its roofline time from secti
 
 ### 3.3 Utilization over time
 
-Each figure is one pass with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
+The first figure is one prefill and the second is one decode step, both with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
+
+**One prefill:** π0's Gemma 2B reads its whole prompt of 800 tokens in a single pass.
 
 <figure markdown="span">
   ![One π0 prefill of 800 tokens per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Long matmul bars fill most of each pass, with short vector kernels between them. A100: 22.5 ms, 59% on average. RTX 4090: 25.9 ms, 87%. Thor: 61.0 ms, 63%](../assets/language-models/timeline-prefill.svg){ width="100%" }
 </figure>
 
 - **Well used.** The prompt gives every matmul many tokens to work on, so the GPU has plenty to do. The 4090 runs close to its limit.
+
+**One decode step:** OpenVLA's Llama 2 7B writes one token, with 280 already in the KV cache. An action takes 6 of these steps.
 
 <figure markdown="span">
   ![One OpenVLA decode step with 280 cached tokens per GPU, drawn the same way. Tall matmul bars alternate with runs of tiny vector kernels near 0%. A100: 11.7 ms, matmuls at about 70 to 80%, 56% on average. RTX 4090: 16.1 ms, matmuls near 90%, 82%. Thor: 58.3 ms, 84%](../assets/language-models/timeline-decode.svg){ width="100%" }

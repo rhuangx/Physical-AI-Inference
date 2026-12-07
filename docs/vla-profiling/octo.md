@@ -73,8 +73,6 @@ The released code runs T5 and both cameras' CNNs on both frames every step, then
 | Diffusion head, 20 steps | 0.1 G | 0.1 G |
 | Total | 43.8 G | 140.7 G |
 
-In Octo-Base the transformer is 96% of the work. In Octo-Small it is 87%, and T5 and the CNNs make up most of the rest, 6% and 7%.
-
 ??? note "Derivation: FLOPs"
     - Workspace CNN at 256 × 256 with 6 input channels, counting 2 FLOPs per multiply-add: $2 \times (128^2 \times 9 \times 6 \times 32 + 64^2 \times 9 \times 32 \times 96 + 32^2 \times 9 \times 96 \times 192 + 16^2 \times 9 \times 192 \times 384 + 16^2 \times 384 \times 512) \approx 1.06$ GFLOPs. The wrist CNN at 128 × 128 does a quarter of that, 0.27 GFLOPs
     - Projection to width $E$: $2 \times (256 + 64) \times 512 \times E$, 0.13 GFLOPs at $E = 384$ and 0.25 at $E = 768$, per timestep

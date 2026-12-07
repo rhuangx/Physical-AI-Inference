@@ -77,10 +77,6 @@ The released code runs the ViT on both images, the 16 language model layers over
 | Diffusion transformer, 4 steps | 393 G |
 | Total | 1.12 T |
 
-- **The work is spread out.** The diffusion transformer is 35%, the vision encoder 31% and the language model 28%. A step is a quarter of π0's 4.38 T, mostly because the language model reads 141 tokens instead of 816.
-- **The output layer is wasted.** The code turns all 141 tokens into scores over 151,936 words, and GR00T never reads them.
-- **So is some of the cross-attention.** The keys and values of the 141 features are computed again in each of the 4 steps, though the features never change. Keeping them would save 85 G. With the output layer, that is 15% of the step.
-
 ??? note "Derivation: FLOPs"
     - Counting 2 FLOPs per multiply-add, and computing masked attention in full
     - ViT, per image of 256 patches, 24 layers of width 1024 and MLP 4096: $24 \times (2 \times 256 \times (4 \times 1024^2 + 2 \times 1024 \times 4096) + 4 \times 256^2 \times 1024) \approx 161.1$ GFLOPs, and $2 \times 256 \times 1536 \times 1024 \approx 0.8$ for the patch embedding
@@ -88,8 +84,7 @@ The released code runs the ViT on both images, the 16 language model layers over
     - Language model, per layer: attention $2048 \times (2048 + 1024 + 1024) + 2048^2 \approx 12.6$M, gated MLP $3 \times 2048 \times 6144 \approx 37.7$M, 50.3M in all. 16 layers over 141 tokens: $2 \times 805.3\text{M} \times 141 + 4 \times 16 \times 141^2 \times 2048 \approx 229.7$ GFLOPs
     - Output layer: $2 \times 141 \times 2048 \times 151{,}936 \approx 87.7$ GFLOPs
     - Refining layers, 4 of width 2048 and MLP 8192: $2 \times 201.3\text{M} \times 141 + 4 \times 4 \times 141^2 \times 2048 \approx 57.4$ GFLOPs
-    - Diffusion transformer, one step over 41 tokens. Self-attention, 16 layers: $16 \times (2 \times 41 \times 4 \times 1536^2 + 4 \times 41^2 \times 1536) \approx 12.5$. Cross-attention, 16 layers: $16 \times (2 \times 41 \times 2 \times 1536^2 + 2 \times 141 \times 2 \times 2048 \times 1536 + 4 \times 41 \times 141 \times 1536) \approx 35.1$, of which 28.4 are the keys and values. MLPs and adaptive norms, 32 layers: $32 \times (2 \times 41 \times 2 \times 1536 \times 6144 + 2 \times 1536 \times 3072) \approx 49.8$. The robot's encoder and decoder and the output projection: 0.8. That is 98.3 GFLOPs per step and $4 \times 98.3 \approx 393.4$ in all
-    - Repeated keys and values: $3 \times 28.4 \approx 85.2$ GFLOPs. With the output layer: $(85.2 + 87.7) \div 1{,}118 \approx 15\%$
+    - Diffusion transformer, one step over 41 tokens. Self-attention, 16 layers: $16 \times (2 \times 41 \times 4 \times 1536^2 + 4 \times 41^2 \times 1536) \approx 12.5$. Cross-attention, 16 layers: $16 \times (2 \times 41 \times 2 \times 1536^2 + 2 \times 141 \times 2 \times 2048 \times 1536 + 4 \times 41 \times 141 \times 1536) \approx 35.1$. MLPs and adaptive norms, 32 layers: $32 \times (2 \times 41 \times 2 \times 1536 \times 6144 + 2 \times 1536 \times 3072) \approx 49.8$. The robot's encoder and decoder and the output projection: 0.8. That is 98.3 GFLOPs per step and $4 \times 98.3 \approx 393.4$ in all
     - Total: $349.5 + 229.7 + 87.7 + 57.4 + 393.4 \approx 1{,}118$ GFLOPs
     - Parameters from the same shapes: ViT and mergers 407M, language model layers 805M, its embedding table, shared with the output layer, $151{,}936 \times 2048 \approx 311$M, refining layers 201M, diffusion transformer 1,092M with its step and output layers, and the robots' encoders and decoders 326M, 3.14B in all
 

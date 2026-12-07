@@ -94,16 +94,11 @@ The released code encodes all three cameras, runs Gemma 2B once over the padded 
 | Total per step | 4.38 T | 5.02 T |
 | Per action | 88 G | 100 G |
 
-- **Gemma's prefill is 76% of π0's work and 79% of π0.5's.** The vision encoder is 13 to 15% and the action expert 8 to 9%.
-- **π0.5 does 15% more work,** nearly all of it from its longer prompt. The expert's new norm layers add under 1% to a denoising step.
-- **Part of the prefill is wasted.** Only the last layer's keys and values are used, not its attention output or MLP, which are 183 G in π0 and 219 G in π0.5.
-
 ??? note "Derivation: FLOPs"
     - Counting 2 FLOPs per multiply-add, and computing masked attention in full
     - SigLIP So400m/14 at 224, 256 tokens, 27 layers of width 1152 and MLP 4304: $27 \times (2 \times 256 \times (4 \times 1152^2 + 2 \times 1152 \times 4304) + 4 \times 256^2 \times 1152) + 2 \times 256 \times 588 \times 1152 \approx 219.0$ GFLOPs. Projector: $2 \times 256 \times 1152 \times 2048 \approx 1.2$ GFLOPs. Three cameras: $3 \times 220.2 \approx 660.5$
     - Gemma 2B, per layer: attention $2048 \times (2048 + 256 + 256) + 2048 \times 2048 \approx 9.4$M, gated MLP $3 \times 2048 \times 16{,}384 \approx 100.7$M, 110.1M in all and $18 \times 110.1\text{M} \approx 1.98$B in the 18 layers
     - Prefill over $N$ tokens: $2 \times 1.98\text{B} \times N + 4 \times 18 \times N^2 \times 2048$. π0 at $N = 816$: $3{,}234.3 + 98.2 \approx 3{,}332.5$ GFLOPs. π0.5 at $N = 968$: $3{,}836.8 + 138.2 \approx 3{,}975.0$
-    - Unused work in the last layer, everything but its K and V projections: $2N \times (110.1\text{M} - 1.0\text{M}) + 4 \times N^2 \times 2048$, 183.4 GFLOPs in π0 and 218.8 in π0.5
     - Action expert, per layer: attention $1024 \times (2048 + 256 + 256) + 2048 \times 1024 \approx 4.7$M, gated MLP $3 \times 1024 \times 4096 \approx 12.6$M, 17.3M in all and 311M in the 18 layers
     - One π0 denoising step, 51 tokens attending to 867: $2 \times 311.4\text{M} \times 51 + 4 \times 18 \times 51 \times 867 \times 2048 \approx 31.8 + 6.5$, plus 0.3 in the action and step layers, 38.6 GFLOPs
     - One π0.5 denoising step, 50 tokens attending to 1,018: $2 \times 311.4\text{M} \times 50 + 4 \times 18 \times 50 \times 1{,}018 \times 2048 \approx 31.1 + 7.5$, plus $37 \times 2 \times 1024 \times 3072 \approx 0.2$ in the norm layers, 38.9 GFLOPs

@@ -89,23 +89,17 @@ The released code runs the image side once per step. Then OpenVLA runs Llama 2 o
 | Total per step | 4.17 T | 8.81 T |
 | Per action | 4.17 T | 1.10 T |
 
-- **Llama 2's pass is 88% of OpenVLA's work and 90% of OpenVLA-OFT's.** The image side is about 10% in both.
-- **The 6 decode steps are only 2% of OpenVLA's FLOPs,** but section 2.2 shows they move most of its bytes.
-- **OpenVLA-OFT does 2.1× the work of an OpenVLA step,** but for 8 actions instead of 1, so 3.8× less per action.
-- **Both pay for work the actions never use.** Llama 2's output layer turns every position into 32,064 logits, though OpenVLA uses only the last and OpenVLA-OFT none, 72 G and 155 G. And each encoder runs its last layer, whose output is dropped, 15 G per camera.
-
 ??? note "Derivation: FLOPs"
     - Counting 2 FLOPs per multiply-add, and computing masked attention in full
     - DINOv2 ViT-L/14 at 224, 261 tokens (256 patches, a class token and 4 registers), 24 layers of width 1024 and MLP 4096: $24 \times (2 \times 261 \times 12 \times 1024^2 + 4 \times 261^2 \times 1024) + 2 \times 256 \times 588 \times 1024 \approx 164.6$ GFLOPs
     - SigLIP So400m/14 at 224, 256 tokens, 27 layers of width 1152 and MLP 4304: $27 \times (2 \times 256 \times (4 \times 1152^2 + 2 \times 1152 \times 4304) + 4 \times 256^2 \times 1152) + 2 \times 256 \times 588 \times 1152 \approx 219.0$ GFLOPs
-    - Unused last layers: 6.8 GFLOPs in DINOv2 and 8.1 in SigLIP, 15 per camera
     - Projector, per camera: $2 \times 256 \times (2176 \times 8704 + 8704 \times 4096 + 4096^2) \approx 36.5$ GFLOPs. OpenVLA-OFT's state MLP adds 0.03
     - Llama 2 7B over $N$ tokens: $2 P_\text{blocks} N + 4LN^2D + 2N \times 4096 \times 32{,}064$, with $P_\text{blocks} \approx 6.48$B in the 32 layers, $L = 32$ and $D = 4096$. The last term is the output layer at every position
     - OpenVLA at $N = 275$: $3{,}561.8 + 39.7 + 72.2 \approx 3{,}673.7$ GFLOPs
     - OpenVLA-OFT at $N = 589$: $7{,}628.7 + 181.9 + 154.7 \approx 7{,}965.3$ GFLOPs
     - Decode step with $n$ tokens in view, 276 to 281: $2 \times 6.48\text{B} + 2 \times 4096 \times 32{,}064 + 4 \times 32 \times n \times 4096 \approx 13.36$ GFLOPs, $6 \times 13.36 \approx 80.2$ for all six
     - Action head over 8 rows: $2 \times 8 \times (28{,}672 \times 4096 + 2 \times 4096^2 + 4096 \times 7) \approx 2.4$ GFLOPs
-    - Totals: OpenVLA $164.6 + 219.0 + 36.5 + 3{,}673.7 + 80.2 \approx 4{,}174$ GFLOPs. OpenVLA-OFT $2 \times (164.6 + 219.0 + 36.5) + 7{,}965.3 + 2.4 \approx 8{,}808$ GFLOPs, $8{,}808 \div 8 \approx 1{,}101$ per action, and $4{,}174 \div 1{,}101 \approx 3.8\times$
+    - Totals: OpenVLA $164.6 + 219.0 + 36.5 + 3{,}673.7 + 80.2 \approx 4{,}174$ GFLOPs. OpenVLA-OFT $2 \times (164.6 + 219.0 + 36.5) + 7{,}965.3 + 2.4 \approx 8{,}808$ GFLOPs, $8{,}808 \div 8 \approx 1{,}101$ per action
     - Parameters from the same shapes: DINOv2 303.2M, SigLIP 427.7M, 15.2M of it an attention-pooling head that never runs, projector 71.4M and Llama 2 7B 6,738.9M, 7.54B in all. OpenVLA-OFT adds 16.8M in the state MLP and 151.1M in the action head, 7.71B
 
 ### 2.2 Bytes and intensity

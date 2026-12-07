@@ -74,16 +74,12 @@ The released code, whose schedule section 3 measures, encodes only the newest fr
 | Transformer, 11 passes over 114 tokens | 53.3 G |
 | Total | 56.7 G |
 
-The transformer's repeated passes are 94% of the work, and encoding the new frame is 6%. Since every pass gets the same input, a single pass would give the same 11 action tokens for 8.2 GFLOPs, 6.9× less.
-
 ??? note "Derivation: FLOPs"
     - EfficientNet-B3 at 300 × 300: a 3 × 3 stem, then 26 MBConv blocks, each a 1 × 1 expansion (6×, except the first stage), a depthwise 3 × 3 or 5 × 5 convolution and a 1 × 1 projection, then a 1 × 1 top convolution to 1536 channels and one to 512. Counting 2 FLOPs per multiply-add: 3.38 GFLOPs per frame, 0.25 G of it in the depthwise convolutions
     - TokenLearner, per frame: the MLP on 81 positions and 8 weighted averages of 512, $2 \times 81 \times (512 \times 64 + 64 \times 8) + 2 \times 8 \times 81 \times 512 \approx 6$ MFLOPs
     - Transformer layers, $T$ tokens: $2T \times 8 \times (3 \times 512 \times 1024 + 1024 \times 512 + 512 \times 512) + 4 \times 8 \times T^2 \times 1024$
     - Around the layers, per pass: $2T \times 512 \times (512 + 114 + 256)$ for the input, position and output layers, and $2 \times 66 \times 256 \times 512$ to embed the action slots, which are then set to zero
     - At $T = 114$: 4.85 GFLOPs per pass, $11 \times 4.85 \approx 53.3$ GFLOPs per step
-    - A single pass: $3.38 + 0.01 + 4.85 \approx 8.2$ GFLOPs, $56.7 \div 8.2 \approx 6.9\times$ less
-    - A single pass over the 48 image tokens only, the sequence the paper describes, without the 66 zeroed action slots: $3.38 + 0.01 + 1.92 \approx 5.3$ GFLOPs. The released weights were trained with the slots, so this needs retraining
     - Parameters from the same shapes: 11.4M in the EfficientNet, 4.2M in the FiLM layers and 0.03M in TokenLearner, 15.6M on the image side, and 19.3M in the transformer, 35.0M in all. The paper gives 16M, 19M and 35M
 
 ### 2.2 Bytes and intensity
