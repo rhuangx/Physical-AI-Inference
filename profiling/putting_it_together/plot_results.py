@@ -63,9 +63,9 @@ def fig_utilization():
 
 
 def fig_block_split():
-    """Matmul, attention, elementwise and idle ms per GPU, one panel per block: SigLIP 224 at batch 1, π0's prefill, one expert step."""
+    """Matmul, vector and idle ms per GPU, one panel per block: SigLIP 224 at batch 1, π0's prefill, one expert step."""
     panels = [charts.fig_stacked([(label, ve.op_split(tl)) for label, tl in ve.load_timelines(RESULTS / note, case)],
-                                 ve.KERNEL_TYPES, "Time per pass (ms)") for _, note, case in PASSES]
+                                 ve.OP_CLASSES, "Time per pass (ms)") for _, note, case in PASSES]
     return ve.stack_panels(panels, ["Vision encoder, SigLIP 224 at batch 1", "Language model, π0's prefill of 800 tokens",
                                     "Action expert, one denoising step of 50 actions"])
 

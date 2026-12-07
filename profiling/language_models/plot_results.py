@@ -19,9 +19,8 @@ ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
-KERNELS = ve.KERNELS[:3]                                   # matmul, attention, elementwise
 
-charts, KERNEL_TYPES = ve.charts, ve.KERNEL_TYPES
+charts, OP_CLASSES = ve.charts, ve.OP_CLASSES
 
 # The two VLA cases: π0 = Gemma prefill at N=800, OpenVLA = Llama prefill at N=280 + 6 decode steps.
 CASES = [("π0, Gemma 2B", "gemma2b", 800, 0), ("OpenVLA, Llama 2 7B", "llama2_7b", 280, 6)]
@@ -124,7 +123,7 @@ def floor_per_action(model, steps, peaks):
 
 
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time of each VLA's language model passes in one action, split by kernel type."""
+    """Roofline and measured (CUDA-graph) time of each VLA's language model passes in one action, split into matmul and vector."""
     panels = []
     for title, model, kind, n, times in (("π0: prefill, 800 tokens", "gemma2b", "prefill", 800, 1),
                                          ("OpenVLA: prefill, 280 tokens", "llama2_7b", "prefill", 280, 1),
@@ -143,9 +142,9 @@ TIMELINES = [("π0 prefill", "gemma2b-prefill-800"), ("OpenVLA decode", "llama2_
 
 
 def fig_op_split():
-    """Matmul, attention, elementwise and idle ms for π0's prefill and one OpenVLA decode step, per GPU."""
+    """Matmul, vector and idle ms for π0's prefill and one OpenVLA decode step, per GPU."""
     rows = [(f"{label} {kind.split()[-1]}", ve.op_split(tl)) for kind, case in TIMELINES for label, tl in ve.load_timelines(RESULTS, case)]
-    return charts.fig_stacked(rows, KERNEL_TYPES, "Time per pass (ms)")
+    return charts.fig_stacked(rows, OP_CLASSES, "Time per pass (ms)")
 
 
 def main():
@@ -157,7 +156,7 @@ def main():
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
     for name, case in (("timeline-prefill.svg", "gemma2b-prefill-800"), ("timeline-decode.svg", "llama2_7b-decode-280")):
-        (OUT / name).write_text(charts.fig_timeline(ve.timeline_rows(RESULTS, case), KERNEL_TYPES[:3], ve.attention_block))
+        (OUT / name).write_text(charts.fig_timeline(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], ve.attention_block))
         print("wrote", OUT / name)
     for title, model, n, steps in CASES:
         for g in data.values():
@@ -177,7 +176,7 @@ def write_util():
     for case, flops in (("gemma2b-prefill-800", 3.27e12), ("llama2_7b-prefill-280", 3.67e12), ("llama2_7b-decode-280", 13.2e9)):
         panels = ncu.panels(RESULTS, case, flops, plot_style.GPUS)
         if panels:
-            body = charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Elementwise"), ("step", "Whole pass")])
+            body = charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Vector"), ("step", "Whole pass")])
             (OUT / f"utilization-{case}.svg").write_text(body)
             print("wrote", OUT / f"utilization-{case}.svg")
 

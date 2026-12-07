@@ -8,7 +8,6 @@ Usage (from the repo root):  python profiling/rt1/plot_results.py
 
 import importlib.util
 import json
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +20,8 @@ INK, MUTED = vla.INK, vla.MUTED
 _spec = importlib.util.spec_from_file_location("ve_plot", ROOT / "profiling" / "vision_encoders" / "plot_results.py")
 ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
+import charts  # noqa: E402 (common/ is on the path once ve is loaded)
+import vla_blocks as vb  # noqa: E402
 TORCH = ROOT / "results" / "rt-1" / "torch"
 
 
@@ -252,145 +253,28 @@ def fig_action_tokens():
 
 
 # ---------------------------------------------------------------- section 3
-# Each figure is drawn only when its data exists. The rest stay TODO placeholders in the note until RUNS.md fills them.
-
-sys.path.insert(0, str(ROOT / "profiling" / "common"))
-import charts  # noqa: E402
-import op_class  # noqa: E402
-import plot_style as ps  # noqa: E402
 
 STEP_FLOPS, STEP_BYTES = 56.7e9, 1.94e9                   # section 2.1 and 2.2, released schedule, FP32
-# Peak FLOP/s and DRAM bandwidth, and the precision each assumes.
-PEAKS = {"nvidia-a100-sxm4-80gb": (156e12, 2039e9), "nvidia-geforce-rtx-4090": (82.6e12, 1008e9)}
 
 
-def floor_ms(slug):
-    f, b = PEAKS[slug]
-    return max(STEP_FLOPS / f, STEP_BYTES / b) * 1e3
-
-
-def _json(path):
-    return json.loads(path.read_text()) if path.exists() else None
-
-
-def torch_runs(slug):
-    """{(schedule, mode): run} from the PyTorch results. Runs before the schedules existed are 'released'."""
-    d = _json(TORCH / slug / f"{slug}.json")
-    if not d:
-        return {}
-    return {(r.get("schedule", "released"), r["mode"]): r for r in d["model"]["runs"]}
-
-
-def fig_ideal_vs_measured():
-    """Roofline and measured (CUDA-graph) time per step, split by the kernel profile. RT-1 has no fused attention."""
-    bars = []
-    for slug, label, _ in ps.GPUS[:2]:
-        run, prof = torch_runs(slug).get(("released", "graph")), _json(TORCH / slug / "profile" / "profile-summary.json")
-        if run and prof:
-            mm, att, el = ve.kernel_terms(run["median_ms"], prof["profile"]["share_by_category_pct"])
-            bars.append((label, floor_ms(slug), [mm + att, el]))
-    return ve.fig_roofline_bars([("RT-1, one step", bars)], "Time per step (ms)", parts=[("Matmul", ve.KERNELS[0][2]), ("Elementwise", ve.KERNELS[2][2])])
-
-
-def timeline_with_blocks(slug):
-    d = _json(TORCH / slug / "timeline" / "timeline-rt1-b1.json")
-    return d if d and d.get("blocks") else None
-
-
-def fig_blocks():
-    """Stacked time per model block per GPU (blocks + time with no kernel running), from block-labelled timelines."""
-    rows, inner = [], []
-    for slug, label, _ in ps.GPUS[:2]:
-        tl = timeline_with_blocks(slug)
-        if not tl:
-            continue
-        ks, blk = tl["kernels"], tl["blocks"]
-        t_ms = tl["checks"]["timed_graph_median_ms"]
-        split = op_class.split_step(ks, t_ms)
-        scale = split["busy_ms"] / (sum(k[1] for k in ks) / 1e3)
-        per = {b: sum(k[1] for k, bb in zip(ks, blk) if (bb or "other") == b) / 1e3 * scale for b, _, _ in ps.BLOCKS[:4]}
-        per["idle"] = split["idle"]
-        rows.append((label, per))
-        for b, blab, _ in ps.BLOCKS[:4]:
-            cls = [op_class.classify(k[5]) for k, bb in zip(ks, blk) if (bb or "other") == b]
-            tms = [k[1] for k, bb in zip(ks, blk) if (bb or "other") == b]
-            if tms:
-                inner.append((f"{label}, {blab}", {c: sum(t for t, cc in zip(tms, cls) if cc == c) / 1e3 * scale for c in ("matmul", "vector")}))
-    if not rows:
-        return None, None
-    return (charts.fig_stacked(rows, [(k, lab, c) for k, lab, c in ps.BLOCKS], title="RT-1, one released step"),
-            charts.fig_stacked(inner, [(k, lab, c) for k, lab, c in ps.OP_CLASSES[:2]], title="Inside each block"))
-
-
-def fig_timeline_blocks():
-    rows = []
-    for slug, label, _ in ps.GPUS[:2]:
-        tl = timeline_with_blocks(slug)
-        if tl:
-            rows.append((label, tl, op_class.classify_all([k[5] for k in tl["kernels"]]), [b or "other" for b in tl["blocks"]]))
-    if not rows:
-        return None
-
-    def zoom(ks):          # pass 6 of 11, layer 4 of 8: RT-1's LayerNorms are 1 in TokenLearner, then 2 per layer
-        idx = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
-        i0 = 1 + (5 * 8 + 3) * 2
-        return ks[idx[i0]][0], ks[idx[i0 + 2]][0], "one transformer layer"
-    return charts.fig_timeline(rows, ps.OP_CLASSES[:2], zoom=zoom, block_items=ps.BLOCKS[:4])
-
-
-def ncu_summary(slug):
-    return _json(TORCH / slug / "ncu" / "ncu-summary.json")
-
-
-def fig_util():
-    panels = []
-    for slug, label, _ in ps.GPUS[:2]:
-        s = ncu_summary(slug)
-        if s:
-            comp = {b: {"flops_pct": v.get("flops_pct"), "dram_pct": v.get("dram_pct"), "sm_busy_pct": v.get("sm_busy_pct")}
-                    for b, v in s["blocks"].items()}
-            comp["step"] = {"flops_pct": s["step"].get("flops_pct"), "dram_pct": s["step"].get("dram_pct"), "sm_busy_pct": s["step"].get("sm_busy_pct")}
-            panels.append((label, comp))
-    comps = [(k, lab) for k, lab, _ in ps.BLOCKS[:4] if k != "diffusion"] + [("step", "Whole step")]
-    return charts.fig_util_panels(panels, comps) if panels else None
-
-
-def fig_rooflines():
-    out = {}
-    for slug, label, _ in ps.GPUS[:2]:
-        s = ncu_summary(slug)
-        if not s:
-            continue
-        pts = []
-        for b, v in list(s["blocks"].items()) + [("step", s["step"])]:
-            if v.get("flops") and v.get("dram_bytes") and v.get("time_ms"):
-                color = ps.BLOCK_COLOR.get(b, ps.INK)
-                pts.append((ps.BLOCK_LABEL.get(b, "Whole step"), v["flops"] / v["dram_bytes"], v["flops"] / (v["time_ms"] / 1e3), color, False))
-        pts.append(("Section 2.2 prediction", STEP_FLOPS / STEP_BYTES, STEP_FLOPS / (floor_ms(slug) / 1e3), ps.INK, True))
-        out[f"roofline-{slug.split('-')[-1] if 'thor' in slug else label.lower().replace(' ', '')}.svg"] = charts.fig_roofline(PEAKS[slug], pts)
-    return out
+def one_pass(ks):
+    """Zoom window: transformer pass 6 of 11, from its first LayerNorm to the next pass's (one LayerNorm in TokenLearner, then 16 per pass)."""
+    idx = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
+    return ks[idx[1 + 5 * 16]][0], ks[idx[1 + 6 * 16]][0], "one transformer pass"
 
 
 def latency_plots():
     """Per-step latency of every timed run, written next to its results file."""
-    for slug, label, _ in ps.GPUS[:2]:
+    for slug, label, _ in ve.GPUS[:2]:
         f = TORCH / slug / f"{slug}.json"
-        d = _json(f)
-        if not d:
+        if not f.exists():
             continue
+        d = json.loads(f.read_text())
         for r in d["model"]["runs"]:
             if r.get("times_ms"):
                 name = f"{r.get('schedule', 'released')}-{r['mode']}-latency.svg"
                 (f.parent / name).write_text(charts.fig_latency(r["times_ms"], f"RT-1 {label}, {r.get('schedule', 'released')}, {r['mode']}"))
                 print("wrote", f.parent / name)
-
-
-def section3():
-    figs = {"ideal-vs-measured.svg": fig_ideal_vs_measured(),
-            "timeline-blocks.svg": fig_timeline_blocks(), "utilization.svg": fig_util()}
-    figs["time-by-block.svg"], figs["block-op-classes.svg"] = fig_blocks()
-    figs.update(fig_rooflines())
-    return {k: v for k, v in figs.items() if v}
 
 
 def main():
@@ -399,7 +283,7 @@ def main():
                      ("transformer.svg", fig_transformer), ("action-tokens.svg", fig_action_tokens)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in section3().items():
+    for name, chart in vb.section3(ve, TORCH, "rt1-b1", vb.rt1, "RT-1, one step", STEP_FLOPS, STEP_BYTES, one_pass):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
     latency_plots()

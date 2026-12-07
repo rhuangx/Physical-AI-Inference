@@ -8,8 +8,8 @@ title: "Language Models"
 
 The [language model](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison){ target="_blank" } reads the image tokens from the vision encoder together with the text prompt. Some VLAs hand its state to a separate action head, others decode the actions as tokens. This note covers how a language model runs, using the two that VLAs use most: Gemma 2B in π0 and π0.5, and Llama 2 7B in OpenVLA.
 
-- **Result:** π0's prefill takes 22 to 27 ms on the A100 and RTX 4090 and 59 ms on Thor, but OpenVLA's six decode steps push its language model to 101 to 425 ms, with each step streaming every weight at 75 to 91% of peak bandwidth.
-- **What to do:** for VLAs that decode, memory bandwidth sets the speed, so pick the GPU with the most of it and keep the decode steps few. CUDA graphs cut a Gemma decode step from 14.9 to 5.2 ms on the A100, and fusing the elementwise kernels would save up to 2.6 ms per token there.
+- **Result:** π0's prefill takes 22 to 27 ms on the A100 and RTX 4090 and 59 ms on Thor, but OpenVLA's six decode steps push its language model to 101 to 425 ms, with each step streaming every weight at 72 to 90% of peak bandwidth.
+- **What to do:** for VLAs that decode, memory bandwidth sets the speed, so pick the GPU with the most of it and keep the decode steps few. CUDA graphs cut a Gemma decode step from 14.9 to 5.2 ms on the A100, and fusing the vector kernels would save up to 2.6 ms per token there.
 
 
 
@@ -178,31 +178,30 @@ Without CUDA graphs, a Gemma decode step took 14.9 ms instead of 5.2 ms on the A
 Each VLA's language model work for one action, with its roofline time from section 2.2 against its measured time. π0 only runs a prefill. OpenVLA runs a prefill and then 6 decode steps:
 
 <figure markdown="span">
-  ![Time per action in three panels, each with its own axis, with the roofline next to the measured time per GPU. The measured bars are split into matmul, attention and elementwise. π0's prefill of 800 tokens: A100 10.5 and 22.4 ms, RTX 4090 19.8 and 26.7 ms, Thor 14.5 and 58.8 ms. OpenVLA's prefill of 280 tokens: A100 11.8 and 32.4 ms, RTX 4090 22.2 and 34.8 ms, Thor 48.4 and 81.1 ms. OpenVLA's 6 decode steps: A100 38.8 and 68.7 ms, RTX 4090 78.6 and 96.5 ms, Thor 290 and 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
+  ![Time per action in three panels, each with its own axis, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. π0's prefill of 800 tokens: A100 10.5 and 22.4 ms, RTX 4090 19.8 and 26.7 ms, Thor 14.5 and 58.8 ms. OpenVLA's prefill of 280 tokens: A100 11.8 and 32.4 ms, RTX 4090 22.2 and 34.8 ms, Thor 48.4 and 81.1 ms. OpenVLA's 6 decode steps: A100 38.8 and 68.7 ms, RTX 4090 78.6 and 96.5 ms, Thor 290 and 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **π0's language model takes 22 to 27 ms** on the A100 and 4090, and 59 ms on Thor.
-- **OpenVLA's takes 101 to 131 ms, and 425 ms on Thor.** Decode is 68 to 81% of it. On Thor that caps OpenVLA at about 2.4 actions per second.
-- **Decode runs closest to its roofline,** 1.2× on the 4090 and Thor and 1.8× on the A100, because it mostly streams weights from memory.
-- **The A100 is 1.8 to 2.8× off and the 4090 1.2 to 1.6×,** which is how the 4090 stays close at half the peak FLOPS and bandwidth.
-- **Thor is furthest off in π0's prefill,** at 4.1×. Its elementwise kernels alone take 18 ms there, longer than the whole 14.5 ms roofline.
+- **Matmuls take 69 to 95% of every pass.** In π0's prefill they take 18 ms on the A100, 24 ms on the 4090 and 41 ms on Thor. In OpenVLA's 6 decode steps they take 53, 89 and 327 ms.
+- **Vector kernels cost the A100 and Thor the most.** They take 19% of both prefills and 23% of decode on the A100, against 8 to 11% on the 4090. On Thor they take 18 ms of π0's prefill, longer than its whole 14.5 ms roofline, but only 5% of decode.
+- **Decode runs closest to its roofline,** 1.2× on the 4090 and Thor and 1.8× on the A100, because its matmuls mostly stream weights from memory.
+- **In total, π0's language model takes 22 to 27 ms** on the A100 and 4090 and 59 ms on Thor. OpenVLA's takes 101 to 131 ms, and 425 ms on Thor, which caps it at about 2.4 actions per second. Decode is 68 to 81% of that.
 
 ### 3.3 Utilization over time
 
-Each figure is one pass with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, a fused attention kernel, or an elementwise kernel, which here includes norms and copies. Gaps are time with no kernel running.
+Each figure is one pass with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
 
 <figure markdown="span">
-  ![One π0 prefill of 800 tokens per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Long matmul bars fill most of each pass, with short elementwise and attention kernels between them. A100: 22.5 ms, 59% on average. RTX 4090: 25.9 ms, 87%. Thor: 61.0 ms, 63%](../assets/language-models/timeline-prefill.svg){ width="100%" }
+  ![One π0 prefill of 800 tokens per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Long matmul bars fill most of each pass, with short vector kernels between them. A100: 22.5 ms, 59% on average. RTX 4090: 25.9 ms, 87%. Thor: 61.0 ms, 63%](../assets/language-models/timeline-prefill.svg){ width="100%" }
 </figure>
 
-- **π0's prefill is a train of long matmuls.** They average about 130 µs on the A100 and 4090 and 320 µs on Thor, so the GPU stays near one limit for most of the pass: 87% on average on the 4090, 59% on the A100 and 63% on Thor.
-- **The A100's matmuls reach 61% of peak FLOPS,** against 89% on the 4090.
+- **π0's prefill is a train of long matmuls.** They average about 110 µs on the A100 and 4090 and 300 µs on Thor, so the GPU stays near one limit for most of the pass: 87% on average on the 4090, 59% on the A100 and 63% on Thor.
+- **The A100's matmuls reach 59% of peak FLOPS,** against 87% on the 4090.
 
 <figure markdown="span">
-  ![One OpenVLA decode step with 280 cached tokens per GPU, drawn the same way. Tall matmul bars alternate with runs of tiny elementwise kernels near 0%. A100: 11.7 ms, matmuls at about 70 to 80%, 56% on average. RTX 4090: 16.1 ms, matmuls near 90%, 82%. Thor: 58.3 ms, 84%](../assets/language-models/timeline-decode.svg){ width="100%" }
+  ![One OpenVLA decode step with 280 cached tokens per GPU, drawn the same way. Tall matmul bars alternate with runs of tiny vector kernels near 0%. A100: 11.7 ms, matmuls at about 70 to 80%, 56% on average. RTX 4090: 16.1 ms, matmuls near 90%, 82%. Thor: 58.3 ms, 84%](../assets/language-models/timeline-decode.svg){ width="100%" }
 </figure>
 
-- **A decode step alternates.** A matmul streams a weight matrix at 75 to 91% of peak bandwidth, then a run of tiny elementwise kernels does almost nothing. The low stretches between the tall bars are those runs.
+- **A decode step alternates.** A matmul streams a weight matrix at 72 to 90% of peak bandwidth, then a run of tiny vector kernels does almost nothing. The low stretches between the tall bars are those runs.
 - **The 4090 and Thor average 82 and 84%,** and the A100 56%.
 - **Neither pass leaves the GPU idle.** Time with no kernel running is at most 3.3% of a pass, on the A100's decode step, and under 1.5% elsewhere.
 
@@ -228,12 +227,12 @@ Each figure is one pass with CUDA graphs. Each bar is a kernel: width is its run
 ### 3.6 Where the time goes
 
 <figure markdown="span">
-  ![Time per pass with CUDA graphs, split into matmul, attention, elementwise and time with no kernel running, for π0's prefill of 800 tokens and one OpenVLA decode step with 280 cached tokens. Prefill: A100 16.8, 1.11, 4.41 and 0.11 ms, 22.4 ms in all, RTX 4090 21.5, 1.11, 3.07 and 0.26 ms, 25.9 ms, Thor 39.8, 2.72, 18.5 and 0 ms, 60.9 ms. Decode: A100 8.64, 0.42, 2.56 and 0.40 ms, 12.0 ms, RTX 4090 14.4, 0.36, 1.30 and 0.21 ms, 16.3 ms, Thor 55.2, 0.77, 2.24 and 0 ms, 58.3 ms](../assets/language-models/lm-kernel-mix.svg){ width="100%" }
+  ![Time per pass with CUDA graphs, split into matmul, vector and time with no kernel running, for π0's prefill of 800 tokens and one OpenVLA decode step with 280 cached tokens. Prefill: A100 17.9, 4.41 and 0.12 ms, 22.4 ms in all, RTX 4090 22.6, 3.07 and 0.26 ms, 25.9 ms, Thor 42.5, 18.5 and 0 ms, 60.9 ms. Decode: A100 9.05, 2.56 and 0.40 ms, 12.0 ms, RTX 4090 14.7, 1.30 and 0.21 ms, 16.3 ms, Thor 56.0, 2.24 and 0 ms, 58.3 ms](../assets/language-models/lm-kernel-mix.svg){ width="100%" }
 </figure>
 
-- **A decode step launches 800 to 1,600 kernels.** Most are elementwise kernels that move almost no data, yet they take 2.6 ms per Llama token on the A100 and 1.3 ms on the 4090.
-- **The A100's matmuls are slower too.** In Llama's decode they read the weights at 75% of peak bandwidth, against 91% on the 4090 and 87% on Thor.
-- **Thor spends 30% of π0's prefill on elementwise kernels,** against 20% on the A100 and 12% on the 4090, as it did on the vision encoders.
+- **A decode step launches 800 to 1,600 kernels.** Most are vector kernels that move almost no data, yet they take 2.6 ms per Llama token on the A100 and 1.3 ms on the 4090.
+- **The A100's matmuls are slower too.** In Llama's decode they read the weights at 72% of peak bandwidth, against 90% on the 4090 and 87% on Thor.
+- **Thor spends 30% of π0's prefill on vector kernels,** against 20% on the A100 and 12% on the 4090, as it did on the vision encoders.
 
-<!-- TODO(run): run.sh timeline on A100, RTX 4090 and Thor for llama2_7b-prefill-280 → OpenVLA prefill matmul / attention / elementwise / idle split -->
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and elementwise kernels), one panel per GPU -->
+<!-- TODO(run): run.sh timeline on A100, RTX 4090 and Thor for llama2_7b-prefill-280 → OpenVLA prefill matmul / vector / idle split -->
+<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->

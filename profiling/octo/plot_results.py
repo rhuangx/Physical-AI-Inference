@@ -2,14 +2,12 @@
 
 Writes SVGs to docs/assets/octo/. The token diagram embeds the camera frames
 docs/assets/history-of-vlas/rt1-camera.jpg and rt1-robot.jpg. The section 3 charts read results/octo/<gpu>/
-(<gpu>.json, profile/profile-summary.json and timeline/timeline-octo-base-b1.json). The RT-1 note's plot script
-reuses the section 3 helpers below.
+(<gpu>.json and timeline/timeline-octo-base-b1.json).
 
 Usage (from the repo root):  python profiling/octo/plot_results.py
 """
 
 import importlib.util
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +20,7 @@ INK, MUTED = vla.INK, vla.MUTED
 _spec = importlib.util.spec_from_file_location("ve_plot", ROOT / "profiling" / "vision_encoders" / "plot_results.py")
 ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
+import vla_blocks as vb  # noqa: E402 (common/ is on the path once ve is loaded)
 RESULTS = ROOT / "results" / "octo"
 
 # Same colours as Octo's architecture diagram: task, observations, readout and head, actions.
@@ -249,75 +248,15 @@ def fig_diffusion_head():
     return svg(W, H, b)
 
 
-# ---------------------------------------------------------------- section 3, shared with the RT-1 note
+# ---------------------------------------------------------------- section 3
 
-# Neither model has fused attention kernels: attention is two matmuls and a softmax. So two kinds of GPU time:
-# matmuls (with the convolutions, also implicit GEMMs) and everything else (elementwise, norms, softmax).
-CATS = [("matmul", "Matmul and convolution", "#6250d6", ("matmul", "conv")),
-        ("elementwise", "Elementwise, norm and softmax", "#e87ba4", ("elementwise", "norm", "attention"))]
+STEP_FLOPS, STEP_BYTES = 140.7e9, 2.87e9                  # section 2.1 and 2.2, Octo-Base in FP32
 
 
-def load_runs(results):
-    """{slug: label, colour, CUDA-graph and eager medians, kernel-type shares} for every GPU with results."""
-    data = {}
-    for slug, label, color in ve.GPUS:
-        f = results / slug / f"{slug}.json"
-        if not f.exists():
-            continue
-        runs = {r["mode"]: r["median_ms"] for r in json.loads(f.read_text())["model"]["runs"]}
-        prof = results / slug / "profile" / "profile-summary.json"
-        share = json.loads(prof.read_text())["profile"]["share_by_category_pct"] if prof.exists() else {}
-        data[slug] = {"label": label, "color": color, "graph": runs.get("graph"), "eager": runs.get("eager"),
-                      "share": {key: sum(share.get(k, 0) for k in parts) for key, _, _, parts in CATS}}
-    return data
-
-
-def fig_per_step(data, title, tick):
-    """Measured CUDA-graph time per step, split by kernel type."""
-    bars = [(g["label"].replace("RTX ", ""), [(g["graph"] * g["share"][k] / 100, c) for k, _, c, _ in CATS], f"{g['graph']:.1f}")
-            for g in data.values()]
-    return ve.fig_vbars([(title, bars)], [(lab, c) for _, lab, c, _ in CATS], "Time per step (ms)", tick)
-
-
-def fig_kernel_mix(data, title):
-    """100% stacked bars: share of GPU time by kernel type for one step."""
-    left, right, top, bh, gap, w = 200, 110, 70, 26, 10, 900
-    pw = w - left - right
-    h = top + len(data) * (bh + gap) + 24 + 10
-    b, lx = [], left
-    for _, lab, color, _ in CATS:
-        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
-        lx += 250
-    y = top
-    b.append(text(16, y + 4, title, 13, INK, 700))
-    y += 14
-    for g in data.values():
-        b.append(text(left - 12, y + bh / 2 + 4.5, g["label"], 13, MUTED, anchor="end"))
-        x = left
-        for key, _, color, _ in CATS:
-            seg = g["share"][key] / 100 * pw
-            b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
-            if seg > 30:
-                b.append(text(x + (seg - 2) / 2, y + bh / 2 + 4.5, f"{g['share'][key]:.0f}%", 12, "#ffffff", 600, "middle"))
-            x += seg
-        y += bh + gap
-    return svg(w, h, b)
-
-
-def layer_block(first_norm):
-    """one_block() for ve.fig_timeline: one transformer layer, from its first LayerNorm to the next layer's.
-    first_norm is the position of that LayerNorm among the step's LayerNorm kernels."""
-    def block(kernels):
-        idx = [i for i, k in enumerate(kernels) if "layer_norm" in k[5]]
-        return kernels[idx[first_norm]][0], kernels[idx[first_norm + 2]][0]
-    return block
-
-
-def fig_layer_timeline(results, case, first_norm):
-    """The other notes' utilization timeline, enlarged on one transformer layer instead of one attention block."""
-    ve.one_block = layer_block(first_norm)
-    ve.KERNELS = [k for k in ve.KERNELS if k[0] != "attention"]      # no fused attention kernels in these models
-    return ve.fig_timeline(ve.load_timelines(results, case))
+def one_layer(ks):
+    """Zoom window: layer 6 of the transformer's 12, from its first LayerNorm to the next layer's."""
+    idx = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
+    return ks[idx[10]][0], ks[idx[12]][0], "one transformer layer"
 
 
 def main():
@@ -325,14 +264,9 @@ def main():
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("diffusion-head.svg", fig_diffusion_head)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    data = load_runs(RESULTS)
-    if data:
-        # Octo's LayerNorms: 24 in the transformer's 12 layers, then 60 in the head. Layer 6 starts at the 11th.
-        for name, chart in (("per-step.svg", fig_per_step(data, "Octo-Base, one step", 2)),
-                            ("kernel-time-mix.svg", fig_kernel_mix(data, "Octo-Base, one step")),
-                            ("timeline.svg", fig_layer_timeline(RESULTS, "octo-base-b1", 10))):
-            (OUT / name).write_text(chart)
-            print("wrote", OUT / name)
+    for name, chart in vb.section3(ve, RESULTS, "octo-base-b1", vb.octo, "Octo-Base, one step", STEP_FLOPS, STEP_BYTES, one_layer):
+        (OUT / name).write_text(chart)
+        print("wrote", OUT / name)
 
 
 if __name__ == "__main__":

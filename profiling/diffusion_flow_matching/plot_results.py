@@ -20,9 +20,8 @@ ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
-KERNELS = ve.KERNELS[:3]                                   # matmul, attention, elementwise
 STEPS, CHUNKS = [1, 2, 4, 6, 8, 10], [10, 25, 50, 100, 200]
-charts, KERNEL_TYPES = ve.charts, ve.KERNEL_TYPES
+charts, OP_CLASSES = ve.charts, ve.OP_CLASSES
 # Section 2: one action is 10 steps of 50 actions, 382 GFLOPs, reading the 0.62 GB of weights and the 15 MB KV cache each step.
 ACTION_FLOPS, ACTION_BYTES = 382e9, 6.4e9
 
@@ -84,7 +83,7 @@ def fig_steps_chunk(data):
 
 
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time per action, 10 steps of 50 actions, split by kernel type."""
+    """Roofline and measured (CUDA-graph) time per action, 10 steps of 50 actions, split into matmul and vector."""
     bars = [(g["label"], ve.floor_ms(ACTION_FLOPS, ACTION_BYTES, g["sweep"]["peaks"]),
              ve.kernel_terms(measured(g["sweep"], 10, 50), g["profile"]["share_by_category_pct"])) for g in data.values()]
     return ve.fig_roofline_bars([("π0 action expert, 10 steps of 50 actions", bars)], "Time per action (ms)")
@@ -96,7 +95,7 @@ def main():
     case = "expert-1step-50actions"
     figs = (("steps-chunk.svg", fig_steps_chunk(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)), ("kernel-time-mix.svg", ve.fig_op_split(RESULTS, case)),
-            ("timeline.svg", charts.fig_timeline(ve.timeline_rows(RESULTS, case), KERNEL_TYPES[:3], ve.attention_block)))
+            ("timeline.svg", charts.fig_timeline(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], ve.attention_block)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
@@ -113,7 +112,7 @@ def fig_util():
     import ncu
     import plot_style
     panels = ncu.panels(RESULTS, "expert-1step-50actions", 38e9, plot_style.GPUS)
-    return charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Elementwise"), ("step", "Whole pass")]) if panels else None
+    return charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Vector"), ("step", "Whole pass")]) if panels else None
 
 
 def write_util():

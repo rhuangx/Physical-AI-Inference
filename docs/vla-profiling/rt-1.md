@@ -8,7 +8,7 @@ title: "RT-1"
 
 [RT-1](https://arxiv.org/pdf/2212.06817) was the first robot transformer trained at scale. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the smallest VLA in this series and the first one profiled end to end. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100 and RTX 4090.
 
-- **Result:** one RT-1 step takes 9.0 ms on the RTX 4090 and 13.7 ms on the A100 in PyTorch with CUDA graphs, 4.7× and 14× its roofline time, which is moving its 1.94 GB at full bandwidth. A step is about 2,300 short kernels with a median of 2 to 3 µs, and the A100 averages 9% of its limit.
+- **Result:** one RT-1 step takes 9.0 ms on the RTX 4090 and 13.7 ms on the A100 in PyTorch with CUDA graphs, 4.7× and 14× its roofline time, which is moving its 1.94 GB at full bandwidth. The language model takes about 80% of the step, because the transformer runs 11 times, the vision encoder 15 to 18% and the action part 1%. The A100 averages 9% of its limit.
 - **What to do:** run the step as one CUDA graph. Without one it takes 57 ms on both GPUs, 4.2× and 6.4× slower. Then run the transformer once instead of 11 times, which gives the same actions from 6.9× fewer FLOPs. <!-- TODO(run): bench_torch.py single-pass timing on A100 and 4090 → add the measured single-pass speedup here --> At batch 1 the 4090 beats the A100.
 
 
@@ -107,7 +107,6 @@ That is far below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), s
     - Transformer activations per layer, $T = 114$: the inputs and outputs of the two LayerNorms, Q, K and V, the output projection, the feed-forward layer and the two residual adds come to 30 tensors of $T \times 512$, and the attention scores, their softmax and the weighted sum read or write 4 tensors of $8 \times T \times T$. In FP32 that is 8.7 MB per layer, 69 MB per pass and $11 \times 69 \approx 0.76$ GB per step
     - Intensity: $56.7\text{ G} \div (0.91 + 0.27 + 0.76)\text{ GB} \approx 29$ FLOP/byte. Weights only: $56.7\text{ G} \div 0.91\text{ GB} \approx 62$
     - TF32 ridge points: A100 $156\text{ TFLOPS} \div 2{,}039\text{ GB/s} \approx 77$, RTX 4090 $82.6 \div 1{,}008 \approx 82$
-    - One transformer layer's weights: Q, K, V, output projection, feed-forward layer and two LayerNorms, $2.37\text{M} \times 4$ bytes $\approx 9.5$ MB
     - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(56.7\text{ G} \div 156\text{ T}, 1.94\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.36, 0.95) = 0.95$ ms, RTX 4090 $\max(0.69, 1.92) = 1.92$ ms. Both are set by bandwidth
 
 
@@ -125,42 +124,36 @@ This section measures RT-1 on the A100 and RTX 4090 in PyTorch.
 
 ### 3.2 Roofline vs measured
 
+One step's roofline time from section 2.2, against its measured time. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
+
 <figure markdown="span">
-  ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into matmul and elementwise. A100: roofline 0.95 ms, measured 13.7 ms, 9.4 ms of it matmul and 4.3 ms elementwise. RTX 4090: roofline 1.9 ms, measured 9.0 ms, 6.7 and 2.3 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
+  ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 0.95 ms, measured 13.7 ms, of which 2.5 ms vision encoder, 11.1 ms language model and 0.15 ms action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4, 7.5 and 0.09 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The roofline here is the time to move a step's 1.94 GB at full DRAM bandwidth, 0.95 ms on the A100 and 1.92 ms on the 4090, since bandwidth, not compute, bounds RT-1 on both. **The fastest run still takes 14× the roofline on the A100 and 4.7× on the 4090.**
+- **The language model takes over 80% of the step,** 11.1 ms on the A100 and 7.5 ms on the 4090, because the transformer runs 11 times, at about 1.0 and 0.7 ms per pass.
+- **The vision encoder takes 2.5 ms on the A100 and 1.4 ms on the 4090.** Only the new frame is encoded, since the other five come from the policy state.
+- **The action part takes 1%.** It is one small output layer and an argmax per token.
+- **A step takes 14× its roofline on the A100 and 4.7× on the 4090.** The roofline is the time to move the step's 1.94 GB at full bandwidth.
 
-### 3.3 Where the time goes
+### 3.3 Utilization over time
 
-<!-- TODO(run): run_torch.sh timeline on A100 and 4090 → time-by-block.svg (stacked: Vision encoder, Language model, Diffusion / flow matching, Other, time with no kernel running) and block-op-classes.svg (matmul vs elementwise inside each block), then the bullets on block shares -->
+One step with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
-Over the whole step, with CUDA graphs:
+<figure markdown="span">
+  ![One RT-1 step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer pass. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 15.3 ms, 2,406 kernels, vision encoder 15%, language model 8%, 9% on average. RTX 4090: 10.1 ms, 2,294 kernels, vision encoder 45%, language model 25%, 25% on average](../assets/rt-1/timeline.svg){ width="100%" }
+</figure>
 
-- **Matmuls take 67% of the A100's step and 73% of the 4090's.** These are the transformer's projections and its single feed-forward layer, run again in every pass, and the encoder's convolutions.
-- **Elementwise work takes 30% and 25%.** Each activation, add, norm, softmax and depthwise convolution is its own kernel.
+- **The step is one encoder pass and 11 identical transformer passes.** Each pass is 8 layers of the same short kernels.
+- **The A100 averages 9% of its limit and the 4090 25%.** On the A100, 84% of the step runs below 20%.
+- **The language model runs lowest of the two large blocks,** at 8% on the A100 and 25% on the 4090, against 15% and 45% for the vision encoder. Its matmuls have only 114 rows. The action kernels, a sliver at the end of each pass, reach 3% and 10%.
+
+### 3.4 Where the time goes
+
+<figure markdown="span">
+  ![Time per RT-1 step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. A100: 2.49, 11.0, 0.15 and 0.34 ms, 14.0 ms in all. RTX 4090: 1.40, 7.45, 0.09 and 0.23 ms, 9.18 ms](../assets/rt-1/time-by-block.svg){ width="100%" }
+</figure>
+
+- **The language model takes 79% of the A100's step and 81% of the 4090's,** the vision encoder 18% and 15%, and the action part 1%.
 - **Time with no kernel running is 2.4% and 2.5%,** so the GPU is busy almost all the step, just not with much work per kernel.
-- **A step is 2,406 kernels on the A100 and 2,294 on the 4090,** with a median kernel time of 3.3 µs and 2.0 µs.
-
-RT-1 has no diffusion or flow-matching head, so that block stays at zero in every chart, as the legend keeps the same five entries in every VLA note.
-
-### 3.4 Utilization by block
-
-<!-- TODO(run): run_torch.sh ncu on A100 and 4090 → utilization.svg (per block: % of peak FLOP/s with section 2.1's FLOPs, % of peak DRAM bandwidth from measured bytes, SM busy, one panel per GPU) -->
-
-<!-- TODO(run): run_torch.sh timeline on A100 and 4090 → timeline-blocks.svg (one step, kernels coloured matmul or elementwise, block regions marked, one transformer layer enlarged), then bullets on the 11 identical passes -->
-
-Peaks are dense TF32 on the A100 (156 TFLOP/s, 2,039 GB/s) and the RTX 4090 (82.6 TFLOP/s, 1,008 GB/s).
-
-### 3.5 Roofline
-
-<!-- TODO(run): run_torch.sh ncu on A100 and 4090 → roofline-a100.svg, roofline-rtx4090.svg (one point per block and one for the whole step from measured DRAM bytes, section 2.2's prediction hollow), then compare measured bytes with 1.94 GB -->
-
-The [roofline](../gpu-fundamentals/roofline-batch-1.md) places each block by its FLOPs per byte of DRAM traffic. Section 2.2 predicts 29 FLOP/byte for the step, below every ridge point. If the measured traffic comes in well under 1.94 GB, the cache is why: the transformer's 77 MB of weights nearly fits in the 4090's 72 MB L2, and one 9.5 MB layer fits easily in the A100's 40 MB, so the 11 passes need not reread every weight from DRAM.
-
-### 3.6 Takeaways
-
-- **RT-1 takes 4.7 to 14× its roofline time even at its best.**
-- **Kernel count limits it, not bandwidth or FLOPs.** About 2,300 kernels of 2 to 3 µs each do too little work per launch, and the GPU is busy almost the whole step.
-- **The fixes, in order:** capture the step as one CUDA graph (4.2 to 6.4× measured), then run the transformer once (6.9× fewer FLOPs, same actions). <!-- TODO(run): measured single-pass speedup --> Retraining without the action slots would save a little more.
-- **What carries over to larger VLAs:** at batch 1 the A100's extra FLOPs go unused and the 4090 wins, launch overhead dominates small models, and repeated passes over the same input are worth looking for before any kernel work.
+- **Kernel count limits RT-1, not bandwidth or FLOPs.** A step is about 2,300 kernels with a median of 2 to 3 µs, and 1,600 to 1,700 of them are in the language model.
+- **So the transformer is the block to fix.** Running it once instead of 11 times gives the same actions from 6.9× fewer FLOPs.

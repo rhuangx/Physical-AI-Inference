@@ -4,8 +4,8 @@ Reads results/vision-encoders/<gpu>/<gpu>.json, <gpu>/profile/profile-summary.js
 <gpu>/timeline/ and writes SVGs to docs/assets/vision-encoders/. A GPU whose results are
 missing is skipped, so Thor appears once its folder exists.
 
-The helpers below fig_vbars, fig_timeline and one_block are also loaded by the other notes'
-plot scripts, so they stay here. stack_panels and attention_block are shared the same way.
+The other notes' plot scripts load the helpers below (fig_vbars, fig_roofline_bars, stack_panels,
+attention_block and so on), so they stay here.
 
 Usage (from the repo root):  python profiling/vision_encoders/plot_results.py
 """
@@ -20,8 +20,8 @@ RESULTS = ROOT / "results" / "vision-encoders"
 OUT = ROOT / "docs" / "assets" / "vision-encoders"
 sys.path.insert(0, str(ROOT / "profiling" / "common"))
 import charts                                              # noqa: E402
-from op_class import classify, split_step                  # noqa: E402
-from plot_style import KERNEL_TYPES                        # noqa: E402
+from op_class import classify_all, split_step              # noqa: E402
+from plot_style import OP_CLASSES                          # noqa: E402
 
 # Roofline times use section 2's FLOPs and weight bytes, and the sweep's BF16 dense peaks.
 WORKLOADS = [("siglip224", "SigLIP So400m/14, 224", 219e9, 0.82e9), ("siglip384", "SigLIP So400m/14, 384", 666e9, 0.83e9),
@@ -35,9 +35,6 @@ GPUS = [
     ("nvidia-thor", "Thor", "#1baf7a"),
 ]
 MODELS = [("siglip224", "SigLIP, 224"), ("siglip384", "SigLIP, 384"), ("dinov2_224", "DINOv2, 224")]
-# Kernel types (validated categorical set, distinct from the GPU colours).
-KERNELS = [("matmul", "Matmul", "#6250d6"), ("attention", "Attention", "#eda100"),
-           ("elementwise", "Elementwise", "#e87ba4"), ("norm", "Norm", "#008300")]
 
 INK, MUTED, GRID, FONT = "#0f172a", "#64748b", "#e2e8f0", "Inter, -apple-system, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
 
@@ -79,13 +76,10 @@ def line(x1, y1, x2, y2, color=GRID, width=1, dash=""):
 
 
 def measured_terms(g, model):
-    """Measured batch-1 CUDA-graph time, split by the kernel profile's shares into matmul, attention and elementwise."""
+    """Measured batch-1 CUDA-graph time, split by the kernel profile's shares into matmul and vector."""
     ms = run(g["sweep"], model, "graph", 1)["median_ms"]
     r = next(r for r in g["profile"]["configs"][model]["runs"] if r["batch"] == 1)
-    sh = r["share_by_category_pct"]
-    mm = sh.get("matmul", 0) + sh.get("conv", 0)          # patch embedding is an implicit GEMM
-    el = sh.get("elementwise", 0) + sh.get("norm", 0)     # LayerNorm counted with the elementwise work
-    return tuple(ms * v / 100 for v in (mm, sh.get("attention", 0), el))
+    return kernel_terms(ms, r["share_by_category_pct"])
 
 
 def fig_vbars(groups, legend, ylabel, tick):
@@ -194,73 +188,6 @@ def kernel_util(k, peaks):
     return min(100.0, 100 * max(flops / s / peaks["flops"], nbytes / s / peaks["bandwidth"]))
 
 
-def one_block(kernels):
-    """(start, end) of one block in the middle of the pass: from one attention kernel to the next of the same name."""
-    names = [k[5] for k in kernels if k[2] == "attention"]
-    name = max(set(names), key=names.count)
-    idx = [i for i, k in enumerate(kernels) if k[5] == name]
-    m = len(idx) // 2
-    return kernels[idx[m - 1]][0], kernels[idx[m]][0]
-
-
-def fig_timeline(rows):
-    """Per GPU: the whole pass as a thin strip and one block enlarged. Each kernel is a bar as long as it ran
-    and as tall as its share of peak, coloured by type. Gaps between kernels are idle GPU time."""
-    colors = {k: c for k, _, c in KERNELS}
-    colors["conv"] = colors["matmul"]
-    left, right, w = 150, 90, 900
-    pw = w - left - right
-    sh, zh, gap = 30, 110, 84
-    top = 72
-    h = top + len(rows) * (sh + 34 + zh + gap) - gap + 30
-    b, lx = [], left
-    for kind, lab, color in KERNELS:
-        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
-        lx += 130
-    b.append(text(w - right + 14, top - 8, "Average", 12, MUTED))
-    y = top
-    for label, tl in rows:
-        ks, peaks = tl["kernels"], tl["peaks"]
-        span = ks[-1][0] + ks[-1][1]
-        utils = [kernel_util(k, peaks) for k in ks]
-        avg = sum((u or 0) * k[1] for u, k in zip(utils, ks)) / span
-        b0, b1 = one_block(ks)
-        xs = lambda t: left + t / span * pw
-        # whole pass
-        b.append(text(16, y + 12, label, 14, INK, 700))
-        b.append(text(16, y + 30, f"{span / 1e3:.1f} ms, {len(ks)} kernels", 12, MUTED))
-        b.append(f'<rect x="{xs(b0):.1f}" y="{y - 4}" width="{xs(b1) - xs(b0):.1f}" height="{sh + 8}" fill="#eef2f6"/>')
-        b.append(line(left, y + sh, left + pw, y + sh, MUTED))
-        for k, u in zip(ks, utils):
-            x0, kw = xs(k[0]), max(xs(k[0] + k[1]) - xs(k[0]), 0.3)
-            hh = sh * (u if u is not None else 6) / 100
-            b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="{colors.get(k[2], MUTED)}" opacity="0.14"/>')
-            b.append(f'<rect x="{x0:.2f}" y="{y + sh - hh:.2f}" width="{kw:.2f}" '
-                     f'height="{hh:.2f}" fill="{colors.get(k[2], MUTED) if u is not None else GRID}"/>')
-        b.append(text(left, y + sh + 14, "0", 11, MUTED, anchor="middle"))
-        b.append(text(left + pw, y + sh + 14, f"{span / 1e3:.1f} ms", 11, MUTED, anchor="middle"))
-        b.append(text(w - right + 14, y + sh, f"{avg:.0f}%", 15, INK, 700))
-        # one block, enlarged
-        zy = y + sh + 34
-        zs = lambda t: left + (t - b0) / (b1 - b0) * pw
-        b += [line(xs(b0), y + sh + 4, left, zy - 4, MUTED, 0.8, "3 3"), line(xs(b1), y + sh + 4, left + pw, zy - 4, MUTED, 0.8, "3 3")]
-        for v in (0, 50, 100):
-            yy = zy + zh - v / 100 * zh
-            b += [line(left, yy, left + pw, yy, GRID), text(left - 8, yy + 4, f"{v}%", 11, MUTED, anchor="end")]
-        for k, u in zip(ks, utils):
-            if k[0] < b0 or k[0] >= b1:
-                continue
-            x0, kw = zs(k[0]), max(zs(min(k[0] + k[1], b1)) - zs(k[0]) - 0.4, 0.6)
-            hh = zh * (u if u is not None else 6) / 100
-            b.append(f'<rect x="{x0:.2f}" y="{zy}" width="{kw:.2f}" height="{zh}" fill="{colors.get(k[2], MUTED)}" opacity="0.14"/>')
-            b.append(f'<rect x="{x0:.2f}" y="{zy + zh - hh:.2f}" width="{kw:.2f}" '
-                     f'height="{hh:.2f}" fill="{colors.get(k[2], MUTED) if u is not None else GRID}"/>')
-        b.append(text(left, zy + zh + 16, "0", 11, MUTED, anchor="middle"))
-        b.append(text(left + pw, zy + zh + 16, f"{b1 - b0:.0f} µs, one block", 11, MUTED, anchor="end"))
-        y = zy + zh + gap
-    return svg(w, h, b)
-
-
 def floor_ms(flops, nbytes, peaks):
     """Roofline time: the larger of compute time at peak FLOP/s and memory time at peak bandwidth."""
     return 1e3 * max(flops / peaks["flops"], nbytes / peaks["bandwidth"])
@@ -283,22 +210,22 @@ def stack_panels(panels, titles, crop=44):
 
 
 def kernel_terms(ms, share):
-    """ms split by a kernel profile's shares into matmul (with conv), attention and elementwise (with norms)."""
-    sh = [share.get("matmul", 0) + share.get("conv", 0), share.get("attention", 0), share.get("elementwise", 0) + share.get("norm", 0)]
+    """ms split by a kernel profile's shares into matmul (with conv and fused attention) and vector (elementwise and norms)."""
+    sh = [sum(share.get(k, 0) for k in ("matmul", "conv", "attention")), share.get("elementwise", 0) + share.get("norm", 0)]
     return [ms * v / sum(sh) for v in sh]
 
 
 def fig_roofline_bars(panels, ylabel, ymax=None, pw=284, parts=None):
-    """Panels side by side: each GPU's roofline time (grey) next to its measured time, stacked by kernel type.
-    panels: [(title, [(GPU label, roofline ms, [ms per kernel type])])].
-    parts: [(legend label, colour)] of a measured bar's segments, bottom up, the three kernel types by default.
-    Linear axes: shared if ymax is given, else one per panel. Shared by the building-block notes."""
+    """Panels side by side: each GPU's roofline time (grey) next to its measured time, stacked by part.
+    panels: [(title, [(GPU label, roofline ms, [ms per part])])].
+    parts: [(legend label, colour)] of a measured bar's segments, bottom up, matmul and vector by default.
+    Linear axes: shared if ymax is given, else one per panel."""
     left, top, ph, bw, pair = 52, 72, 240, 34, 4
-    parts = parts or [(lab, c) for _, lab, c in KERNELS[:3]]
+    parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
     pgap = 18 if ymax else 44
     w, h = 948, top + ph + 34                          # one canvas width for every note, so the fonts match on the page
     left += max(0, (w - 8 - left - len(panels) * pw - (len(panels) - 1) * pgap) / 2)
-    lx = min(left, (w - 530) / 2) if len(panels) == 1 else left            # legend, centred over a single panel
+    lx = (w - 162 - sum(44 + 7.5 * len(lab) for lab, _ in parts)) / 2 if len(panels) == 1 else left            # legend, centred over a single panel
     halo = lambda t: t.replace("<text ", '<text stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ', 1)
     num = lambda v: f"{v:.0f}" if v >= 99.5 else f"{v:.1f}"
     b = [f'<rect x="{lx}" y="13" width="16" height="14" rx="3" fill="#94a3b8"/>',
@@ -354,30 +281,19 @@ def attention_block(kernels):
     return kernels[idx[m - 1]][0], kernels[idx[m]][0], "one block"
 
 
-def kernel_type(name):
-    """'attention' for fused attention kernels, else 'matmul', or 'elementwise' for op_class's vector kernels."""
-    if classify(name) == "vector":
-        return "elementwise"
-    return "attention" if any(k in name for k in ("flash_fwd", "fmha", "efficient_attention")) else "matmul"
-
-
 def timeline_rows(results, case):
-    """[(GPU label, timeline, op class per kernel, None)] for charts.fig_timeline."""
-    return [(label, tl, [kernel_type(k[5]) for k in tl["kernels"]], None) for label, tl in load_timelines(results, case)]
+    """[(GPU label, timeline, op class per kernel)] for charts.fig_timeline."""
+    return [(label, tl, classify_all([k[5] for k in tl["kernels"]])) for label, tl in load_timelines(results, case)]
 
 
 def op_split(tl):
-    """Matmul, attention, elementwise and idle ms for one CUDA-graph pass. Idle is the unprofiled step time minus kernel time."""
+    """Matmul, vector and idle ms for one CUDA-graph pass. Idle is the unprofiled step time minus kernel time."""
     s = split_step(tl["kernels"], tl["checks"]["timed_graph_median_ms"])
-    t = {k: 0.0 for k, _, _ in KERNEL_TYPES}
-    for k in tl["kernels"]:
-        t[kernel_type(k[5])] += k[1]
-    scale = s["busy_ms"] / sum(t.values())
-    return {k: s["idle"] if k == "idle" else v * scale for k, v in t.items()}
+    return {k: s[k] for k, _, _ in OP_CLASSES}
 
 
 def fig_op_split(results, case):
-    return charts.fig_stacked([(label, op_split(tl)) for label, tl in load_timelines(results, case)], KERNEL_TYPES, "Time per pass (ms)")
+    return charts.fig_stacked([(label, op_split(tl)) for label, tl in load_timelines(results, case)], OP_CLASSES, "Time per pass (ms)")
 
 
 def main():
@@ -385,7 +301,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     figs = (("tflops-vs-batch.svg", fig_tflops_vs_batch(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)), ("kernel-time-mix.svg", fig_op_split(RESULTS, "siglip224-b1")),
-            ("timeline.svg", charts.fig_timeline(timeline_rows(RESULTS, "siglip224-b1"), KERNEL_TYPES[:3], attention_block)))
+            ("timeline.svg", charts.fig_timeline(timeline_rows(RESULTS, "siglip224-b1"), OP_CLASSES[:2], attention_block)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
@@ -403,7 +319,7 @@ def fig_util():
     import ncu
     import plot_style
     panels = ncu.panels(RESULTS, "siglip224-b1", 219e9, plot_style.GPUS)
-    return charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Elementwise"), ("step", "Whole pass")]) if panels else None
+    return charts.fig_util_panels(panels, [("matmul", "Matmul"), ("vector", "Vector"), ("step", "Whole pass")]) if panels else None
 
 
 def write_util():

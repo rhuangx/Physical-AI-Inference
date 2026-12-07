@@ -1,0 +1,87 @@
+"""Split one VLA step into vision encoder, language model and action, for the RT-1 and Octo notes.
+
+Every step launches the same kernels in the same order, so the blocks are found by landmarks in that order, in the saved
+timeline rows [start_us, dur_us, type, flops, bytes, name]:
+
+    rt1   vision encoder  the new frame through EfficientNet and TokenLearner, up to the shift of the policy state (roll)
+          language model  the 11 transformer passes
+          action          the output layer, argmax and token write that end each pass
+    octo  language model  T5 up to its projection and position embedding, and the transformer with the token assembly
+          vision encoder  the CNNs of both cameras up to their last projection and position embedding
+          action          the diffusion head, from its first random draw to the end
+"""
+
+import json
+
+import charts
+from op_class import busy_union_us
+from plot_style import BLOCKS, GPUS
+
+PARTS = [(lab, c) for _, lab, c in BLOCKS[:3]]
+
+
+def is_gemm(k):
+    return k[2] == "matmul"
+
+
+def rt1(ks):
+    norms = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
+    assert len(norms) == 1 + 11 * 8 * 2, "expected TokenLearner's LayerNorm and 2 per layer in 11 passes of 8 layers"
+    roll = next(i for i, k in enumerate(ks) if "roll_cuda" in k[5])
+    out = ["vision" if i < roll else "language" for i in range(len(ks))]
+    for p in range(11):
+        i = norms[(p + 1) * 16] + 1                          # after the pass's last LayerNorm: feed-forward, residual add
+        while is_gemm(ks[i]):
+            i += 1
+        while not is_gemm(ks[i]):
+            i += 1
+        j = next(n for n in range(i, len(ks)) if "ArgMax" in ks[n][5])
+        assert j - i <= 4, "the output layer should run right before the argmax"
+        out[i:j + 2] = ["action"] * len(out[i:j + 2])         # output layer, argmax and the write of the token
+    return out
+
+
+def octo(ks):
+    norms = [i for i, k in enumerate(ks) if "layer_norm" in k[5]]
+    assert len(norms) == 85, "expected 25 LayerNorms in the transformer and 60 in the head"
+    conv = next(i for i, k in enumerate(ks) if k[2] == "conv")
+    t5 = max(i for i in range(conv) if is_gemm(ks[i])) + 2                  # T5's projection, then its position embedding
+    cnn = max(i for i in range(norms[0]) if is_gemm(ks[i])) + 3             # the last camera's projection, then the same
+    head = next(i for i, k in enumerate(ks) if i > norms[24] and "distribution" in k[5])
+    return ["language" if i < t5 else "vision" if i < cnn else "language" if i < head else "action" for i in range(len(ks))]
+
+
+def block_ms(tl, find, step_ms):
+    """ms per block and with no kernel running: kernel time scaled to the union of kernel intervals, against step_ms."""
+    ks, names = tl["kernels"], find(tl["kernels"])
+    busy = busy_union_us([(k[0], k[1]) for k in ks]) / 1e3
+    scale = busy / sum(k[1] for k in ks)
+    out = {b: scale * sum(k[1] for k, n in zip(ks, names) if n == b) for b, _, _ in BLOCKS[:3]}
+    out["idle"] = max(step_ms - busy, 0)
+    return out
+
+
+def scaled(ms, split):
+    """A measured step time split over the three blocks in proportion to their kernel time, for the roofline bars."""
+    v = [split[b] for b, _, _ in BLOCKS[:3]]
+    return [ms * x / sum(v) for x in v]
+
+
+def section3(ve, results, case, find, title, flops, nbytes, zoom):
+    """[(file name, SVG)]: the step's roofline against its measured time, its timeline and its time, all by block.
+    ve is the Vision Encoders plot script, which holds the roofline bars every note shares."""
+    tls = ve.load_timelines(results, case)
+    split = {label: block_ms(tl, find, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
+    bars = []
+    for slug, label, _ in GPUS:
+        if label not in split:
+            continue
+        runs = json.loads((results / slug / f"{slug}.json").read_text())["model"]["runs"]
+        ms = next(r["median_ms"] for r in runs if r["mode"] == "graph" and r.get("schedule", "released") == "released")
+        roof = ve.floor_ms(flops, nbytes, dict(tls)[label]["peaks"])
+        bars.append((label, roof, scaled(ms, split[label])))
+        print(f"{title}, {label}: roofline {roof:.2f} ms, measured {ms:.2f} ms ({ms / roof:.1f}x),",
+              [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
+    return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
+            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl["kernels"])) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True)),
+            ("time-by-block.svg", charts.fig_stacked(list(split.items()), BLOCKS))]

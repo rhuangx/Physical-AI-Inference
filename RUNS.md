@@ -33,9 +33,9 @@ Run on the A100 and the RTX 4090, in this order (the last two are slow):
 
 | Command | Writes | Feeds |
 |---|---|---|
-| `bash profiling/rt1/run_torch.sh` | `results/rt-1/torch/<gpu>/<gpu>.json`: released and single-pass schedules, eager and CUDA graph, 1,000 steps each, every step's latency, clocks and power, peak and reserved memory | 3.1 timing line, Foreword, 3.2 (`ideal-vs-measured.svg`), single-pass speedup in 3.6, per-step latency plots in the results folder |
-| `bash profiling/rt1/run_torch.sh timeline` | `results/rt-1/torch/<gpu>/timeline/timeline-rt1-b1.json` with a model block per kernel | 3.3 (`time-by-block.svg`, `block-op-classes.svg`), 3.4 (`timeline-blocks.svg`) |
-| `bash profiling/rt1/run_torch.sh ncu` | `results/rt-1/torch/<gpu>/ncu/ncu-<block>.csv` and `ncu-summary.json` | 3.4 (`utilization.svg`), 3.5 (`roofline-*.svg`), measured DRAM bytes vs 1.94 GB, the Tensor Core check of the op-class table |
+| `bash profiling/rt1/run_torch.sh` | `results/rt-1/torch/<gpu>/<gpu>.json`: released and single-pass schedules, eager and CUDA graph, 1,000 steps each, every step's latency, clocks and power, peak and reserved memory | 3.1 timing line, Foreword, 3.2 (`ideal-vs-measured.svg`) and single-pass speedup, per-step latency plots in the results folder |
+| `bash profiling/rt1/run_torch.sh timeline` | `results/rt-1/torch/<gpu>/timeline/timeline-rt1-b1.json` | 3.2 (block split), 3.3 (`timeline.svg`), 3.4 (`time-by-block.svg`) |
+| `bash profiling/rt1/run_torch.sh ncu` | `results/rt-1/torch/<gpu>/ncu/ncu-<block>.csv` and `ncu-summary.json` | inspection only: measured DRAM bytes vs 1.94 GB, the Tensor Core check of the op-class table |
 | `bash profiling/rt1/run_torch.sh nsys` | `results/rt-1/torch/<gpu>/nsys/nsys-rt1.nsys-rep` and its CSV reports | inspection only (block ranges on a timeline in the Nsight Systems GUI) |
 
 Then on the Mac: `python3 profiling/rt1/plot_results.py` draws every figure whose data now exists.
@@ -55,7 +55,7 @@ adds timm), on Thor the active venv.
 | `bash profiling/vision_encoders/run.sh` | `results/vision-encoders/<gpu>/<gpu>.json` with 1,000 steps per run, clocks, power and peak memory | refreshed timings in section 3 (no TODO needs this run) |
 | `bash profiling/vision_encoders/run.sh ncu` | `results/vision-encoders/<gpu>/ncu/ncu-siglip224-b1.csv`, `ncu-summary-siglip224-b1.json` | Vision Encoders 3.5 `utilization.svg` (matmul, vector, whole pass: % of peak FLOP/s, % of peak DRAM bandwidth, SM busy) |
 | `bash profiling/language_models/run.sh` | `results/language-models/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
-| `bash profiling/language_models/run.sh timeline` | `results/language-models/<gpu>/timeline/timeline-llama2_7b-prefill-280.json` (new case), plus the existing two | Language Models 3.6 OpenVLA prefill matmul / attention / elementwise / idle split |
+| `bash profiling/language_models/run.sh timeline` | `results/language-models/<gpu>/timeline/timeline-llama2_7b-prefill-280.json` (new case), plus the existing two | Language Models 3.6 OpenVLA prefill matmul / vector / idle split |
 | `bash profiling/language_models/run.sh ncu` | `results/language-models/<gpu>/ncu/ncu-summary-<case>.json` for `gemma2b-prefill-800`, `llama2_7b-prefill-280`, `llama2_7b-decode-280` | Language Models 3.6 `utilization-<case>.svg` |
 | `bash profiling/diffusion_flow_matching/run.sh` | `results/diffusion-flow-matching/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
 | `bash profiling/diffusion_flow_matching/run.sh ncu` | `results/diffusion-flow-matching/<gpu>/ncu/ncu-summary-expert-1step-50actions.json` | Diffusion & Flow Matching 3.5 `utilization.svg` |

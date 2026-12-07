@@ -1,26 +1,17 @@
 """One look for every post's charts: fonts, SVG helpers and one fixed colour per op class, model block and GPU.
 
-Op classes (profiling/common/op_class.py) and model blocks get separate palettes, since a VLA chart can show both,
-and neither reuses a GPU colour.
+The building-block notes split time by op class (common/op_class.py), the VLA notes by model block. The two palettes
+are separate, and neither reuses a GPU colour.
 """
 
 INK, MUTED, GRID = "#0f172a", "#64748b", "#e2e8f0"
 FONT = "Inter, -apple-system, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
 
-OP_CLASSES = [("matmul", "Matmul", "#6250d6"), ("vector", "Elementwise", "#e87ba4"), ("idle", "No kernel running", "#cbd5e1")]
-# The building-block notes split fused attention from the other matmuls.
-KERNEL_TYPES = [("matmul", "Matmul", "#6250d6"), ("attention", "Attention", "#eda100"), ("elementwise", "Elementwise", "#e87ba4"),
-                ("idle", "No kernel running", "#cbd5e1")]
-OP_COLOR = {k: c for k, _, c in OP_CLASSES + KERNEL_TYPES}
-
-# Named the way the building-block posts name them. Every VLA post shows all five, even when a block is empty.
-BLOCKS = [("vision_encoder", "Vision encoder", "#0e7490"),
-          ("language_model", "Language model", "#eda100"),
-          ("diffusion", "Diffusion / flow matching", "#c2410c"),
-          ("other", "Other", "#94a3b8"),
+OP_CLASSES = [("matmul", "Matmul", "#6250d6"), ("vector", "Vector", "#e87ba4"), ("idle", "No kernel running", "#cbd5e1")]
+# Model blocks of the VLA notes (common/vla_blocks.py finds them in a timeline).
+BLOCKS = [("vision", "Vision encoder", "#0e9aa7"), ("language", "Language model", "#eda100"), ("action", "Action", "#e5484d"),
           ("idle", "No kernel running", "#cbd5e1")]
-BLOCK_COLOR = {k: c for k, _, c in BLOCKS}
-BLOCK_LABEL = {k: lab for k, lab, _ in BLOCKS}
+COLOR = {k: c for k, _, c in OP_CLASSES + BLOCKS}
 
 GPUS = [("nvidia-a100-sxm4-80gb", "A100", "#2a78d6"),
         ("nvidia-geforce-rtx-4090", "RTX 4090", "#eb6834"),
