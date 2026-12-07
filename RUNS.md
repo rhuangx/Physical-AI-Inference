@@ -45,6 +45,15 @@ Core activity other than the known SIMT ones (`sgemm`, `gemv`, `dot`) mean a rul
 is wrong. On Thor, first confirm the tensor pipe metric's name with `ncu --query-metrics --chip <chip> | grep tensor`
 and update `TENSOR["blackwell"]` in `profiling/common/ncu.py` if it differs.
 
+## OpenVLA (docs/vla-profiling/openvla.md)
+
+Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/openvla/run.sh` | `results/openvla/<gpu>/<gpu>.json`: OpenVLA and OpenVLA-OFT, eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
+| `bash profiling/openvla/run.sh timeline` | `results/openvla/<gpu>/timeline/timeline-openvla-b1.json` and `timeline-oft-b1.json` | 3.2 (block split), 3.3 and 3.4 |
+
 ## Building-block posts
 
 Run on the A100, the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`
