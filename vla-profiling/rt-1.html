@@ -987,6 +987,123 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1297,11 +1414,27 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released checkpoint stores and runs RT-1 in FP32, and on the A100 and RTX 4090 its matrix math runs in TF32. The weights are small, 35M parameters or 140 MB, but the transformer's 77 MB is read again on every pass, so a step reads about 0.9 GB of weights. The activations add about 1 GB. The new frame's EfficientNet keeps large feature maps in its early layers, such as 144 channels at 150 × 150, 13 MB for a single tensor, and reading and writing every layer's input and output moves 0.27 GB. The 11 transformer passes move another 0.76 GB.</p>
-<div class="arithmatex">\[
-I \approx \frac{56.7\text{ GFLOPs}}{1.94\text{ GB}} \approx 29 \text{ FLOP/byte}
-\]</div>
-<p>That is far below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), and below Thor's BF16 ridge point (945), so <strong>a step is memory-bound</strong>. Even the weight traffic alone, at about 62 FLOP/byte, would keep it below the ridge.</p>
+<p>RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is for BF16.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AI</th>
+<th>A100 (77)</th>
+<th>RTX 4090 (82)</th>
+<th>Thor (945)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Whole step</strong></td>
+<td><strong>29</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+</tr>
+</tbody>
+</table>
 <details class="note">
 <summary>Derivation: bytes and intensity</summary>
 <ul>

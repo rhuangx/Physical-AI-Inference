@@ -987,6 +987,123 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1393,38 +1510,53 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>Both run in BF16. SigLIP reads its 0.8 GB of weights once per camera, and Gemma reads its 4.0 GB once. The action expert reads its 0.62 GB in every denoising step, 6.2 GB per action chunk. π0.5's norm layers stay in FP32 in the released code, so they add another 0.47 GB to every step. The activations cost more than the weights. Gemma's 816 or 968 tokens move 8.4 or 10.6 GB through its MLP, its residual stream and its attention scores, which the released code computes without a fused kernel.</p>
-<div class="arithmatex">\[
-I_{\pi_0} \approx \frac{4.38\text{ TFLOPs}}{29.0\text{ GB}} \approx 151 \text{ FLOP/byte} \qquad I_{\pi_{0.5}} \approx \frac{5.02\text{ TFLOPs}}{36.6\text{ GB}} \approx 137 \text{ FLOP/byte}
-\]</div>
-<p>Over the whole step, both are just below the BF16 ridge point of the A100 (153) and the RTX 4090 (164), and far below Thor's (945). But that average hides three very different blocks:</p>
+<p>Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>π0</th>
-<th>π0.5</th>
+<th>π0 AI</th>
+<th>π0.5 AI</th>
+<th>A100 (153)</th>
+<th>RTX 4090 (164)</th>
+<th>Thor (945)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>SigLIP and projector</td>
-<td>4.3 GB, 155 FLOP/byte</td>
-<td>4.3 GB, 155 FLOP/byte</td>
+<td>Vision encoder</td>
+<td>155</td>
+<td>155</td>
+<td>compute-bound</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
 </tr>
 <tr>
-<td>Gemma 2B, prefill</td>
-<td>12.4 GB, 270 FLOP/byte</td>
-<td>14.5 GB, 274 FLOP/byte</td>
+<td>Language model</td>
+<td>270</td>
+<td>274</td>
+<td>compute-bound</td>
+<td>compute-bound</td>
+<td>memory-bound</td>
 </tr>
 <tr>
-<td>Action expert, 10 steps</td>
-<td>12.4 GB, 31 FLOP/byte</td>
-<td>17.8 GB, 22 FLOP/byte</td>
+<td>Action</td>
+<td>31</td>
+<td>22</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
+</tr>
+<tr>
+<td><strong>Whole step</strong></td>
+<td><strong>151</strong></td>
+<td><strong>137</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>The prefill is compute-bound on the A100 and 4090, and the action expert is memory-bound on every GPU.</strong> The vision encoder sits right at the ridge point of both. On Thor all three are memory-bound. The expert does 8 to 9% of the FLOPs but moves 43% of π0's bytes and 49% of π0.5's, so π0.5's extra cost is mostly in its denoising steps: 1.4× the bytes of π0's for the same FLOPs.</p>
 <details class="note">
 <summary>Derivation: bytes and intensity</summary>
 <ul>
@@ -1462,7 +1594,8 @@ I_{\pi_0} \approx \frac{4.38\text{ TFLOPs}}{29.0\text{ GB}} \approx 151 \text{ F
 <li><strong>π0.5 is slower for two reasons.</strong> Gemma reads a longer prompt, and the action expert reads more weights in every step.</li>
 </ul>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<p>The first figure is one step of π0 and the second one step of π0.5, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<p><strong>One π0 step:</strong> SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.</p>
 <figure>
   <img alt="One π0 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then Gemma's prefill with the tallest bars, then 10 identical denoising steps of short kernels. A100: 83.7 ms, 12,471 kernels, vision encoder 22%, language model 61%, action 13%, 28% on average. RTX 4090: 67.0 ms, 13,056 kernels, 49%, 91% and 42%, 62% on average. Thor: 158.0 ms, 11,823 kernels, 69%, 74% and 58%, 66% on average" src="../assets/pi/timeline-pi0.svg" width="100%" />
 </figure>
@@ -1470,6 +1603,7 @@ I_{\pi_0} \approx \frac{4.38\text{ TFLOPs}}{29.0\text{ GB}} \approx 151 \text{ F
 <li><strong>Gemma's prefill is well used.</strong> Its long prompt gives the GPU plenty to do at once.</li>
 <li><strong>The action expert's kernels are too small.</strong> It has few tokens, so it leaves most of the A100 empty. Thor is small enough to come close to its memory limit instead.</li>
 </ul>
+<p><strong>One π0.5 step:</strong> the same stages, with a longer prompt and adaptive norms.</p>
 <figure>
   <img alt="One π0.5 step per GPU, drawn the same way. A100: 90.3 ms, 13,881 kernels, vision encoder 22%, language model 66%, action 18%, 32% on average. RTX 4090: 76.7 ms, 14,516 kernels, 49%, 96% and 50%, 68% on average. Thor: 195.7 ms, 13,253 kernels, 69%, 75% and 70%, 68% on average" src="../assets/pi/timeline-pi05.svg" width="100%" />
 </figure>

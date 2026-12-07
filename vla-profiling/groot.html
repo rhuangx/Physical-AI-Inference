@@ -16,6 +16,8 @@
         <link rel="prev" href="pi.html">
       
       
+        <link rel="next" href="putting-it-together.html">
+      
       
         
       
@@ -926,10 +928,177 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1090,6 +1259,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1112,7 +1331,7 @@
 
 <h1 class="note-title" id="gr00t-n17">GR00T N1.7</h1>
 <h2 id="foreword">Foreword</h2>
-<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs and what it should cost.</p>
+<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and <a href="https://arxiv.org/pdf/2602.16710">20,854 hours of human video</a> in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-one-step">1.1 One step</h3>
 <p>Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the instruction and the robot's state, and outputs a chunk of 40 actions. Three stages do the work: a ViT on each image, the language model of Cosmos-Reason2 once over the image and text tokens, and a diffusion transformer that runs 4 times.</p>
@@ -1207,38 +1426,48 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released policy runs in BF16. The ViT, the language model and the refining layers read their weights once, 0.8, 2.2 and 0.4 GB, with the output layer's 0.6 GB counted in the language model. The diffusion transformer reads its 2.2 GB in each of the 4 steps, 8.7 GB in all, more than half of the whole step's traffic. The activations are small next to that, since no stage has more than a few hundred tokens: 1.0 GB in the ViT, 0.5 GB in the language model and 1.0 GB in the diffusion transformer.</p>
-<div class="arithmatex">\[
-I \approx \frac{1.12\text{ TFLOPs}}{14.8\text{ GB}} \approx 76 \text{ FLOP/byte}
-\]</div>
-<p>That is half the BF16 ridge point of the A100 (153) and the RTX 4090 (164), and far below Thor's (945), so <strong>a step is memory-bound</strong>. The three blocks differ:</p>
+<p>The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Bytes</th>
-<th>FLOP/byte</th>
+<th>AI</th>
+<th>A100 (153)</th>
+<th>RTX 4090 (164)</th>
+<th>Thor (945)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Vision encoder</td>
-<td>1.8 GB</td>
 <td>196</td>
+<td>compute-bound</td>
+<td>compute-bound</td>
+<td>memory-bound</td>
 </tr>
 <tr>
 <td>Language model</td>
-<td>2.8 GB</td>
 <td>114</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
 </tr>
 <tr>
-<td>Action, the refining layers and the diffusion transformer</td>
-<td>10.2 GB</td>
+<td>Action</td>
 <td>44</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
+<td>memory-bound</td>
+</tr>
+<tr>
+<td><strong>Whole step</strong></td>
+<td><strong>76</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Only the vision encoder is compute-bound, and only on the A100 and 4090.</strong> The action part does 40% of the FLOPs but moves 69% of the bytes. Its 41 tokens are too few to spread 2.2 GB of weights over, as with π0's action expert.</p>
 <details class="note">
 <summary>Derivation: bytes and intensity</summary>
 <ul>
@@ -1253,6 +1482,35 @@ I \approx \frac{1.12\text{ TFLOPs}}{14.8\text{ GB}} \approx 76 \text{ FLOP/byte}
 <li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each of the three blocks, added up: A100 <span class="arithmatex">\(1.1 + 1.4 + 5.0 \approx 7.5\)</span> ms, RTX 4090 <span class="arithmatex">\(2.1 + 2.8 + 10.1 \approx 15.0\)</span> ms, Thor <span class="arithmatex">\(6.5 + 10.2 + 37.4 \approx 54.1\)</span> ms</li>
 </ul>
 </details>
+<h2 id="3-profiling">3. Profiling</h2>
+<p>This section measures GR00T N1.7 on the A100, RTX 4090 and Thor in PyTorch, version 2.9.0 on the first two and 2.13 on Thor.</p>
+<h3 id="31-setup">3.1 Setup</h3>
+<ul>
+<li><strong>Model:</strong> NVIDIA's released code with the checkpoint fine-tuned on LIBERO, in BF16 with fused attention.</li>
+<li><strong>Inputs:</strong> two random camera frames at 256 × 256, a random robot state, and the prompt for "pick up the apple". The frames are already on the GPU, so preprocessing is not included.</li>
+<li><strong>One step:</strong> the ViT on each frame, one pass of the language model over 141 tokens, the 4 refining layers, and 4 denoising steps for a chunk of 40 actions.</li>
+<li><strong>Timing:</strong> batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.</li>
+</ul>
+<p>CUDA graphs matter most on the 4090 and A100, because the diffusion transformer launches thousands of small kernels. Thor gains less.</p>
+<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
+<p>One step's roofline time from section 2.2, against its measured time. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:</p>
+<figure>
+  <img alt="GR00T N1.7 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 7.5 ms, measured 31.5 ms, of which 5.7 ms vision encoder, 5.8 ms language model and 20.0 ms action. RTX 4090: roofline 15.0 ms, measured 28.0 ms, of which 4.5, 5.3 and 18.3 ms. Thor: roofline 54.1 ms, measured 74.3 ms, of which 11.3, 14.1 and 48.9 ms" src="../assets/groot/ideal-vs-measured.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The action part is the slowest, as the roofline predicts.</strong> The diffusion transformer is large, and every denoising step reads all of its weights again.</li>
+<li><strong>A bigger GPU does not help.</strong> The 4090 beats the A100, which is the furthest from its roofline. Thor is the slowest but comes the closest to its own.</li>
+</ul>
+<h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
+<p>One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<figure>
+  <img alt="One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. A100: 37.7 ms, 4,814 kernels, vision encoder 35%, language model 29%, action 26%, 24% on average. RTX 4090: 29.0 ms, 5,241 kernels, 72%, 63% and 57%, 58% on average. Thor: 78.8 ms, 4,790 kernels, 75%, 80% and 76%, 75% on average" src="../assets/groot/timeline-groot.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Kernels too small.</strong> Every block has few tokens, so the A100 finishes each kernel before it can fill up.</li>
+<li><strong>Waiting on memory.</strong> Thor is well used in every block, and its memory bandwidth sets the pace. Fewer denoising steps would cut both the kernels and the bytes.</li>
+<li><strong>Repeated work.</strong> Each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses. Dropping both would save a little on every GPU.</li>
+</ul>
 
 
 

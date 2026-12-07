@@ -976,6 +976,123 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1314,11 +1431,34 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released checkpoints store and run Octo in FP32, and JAX does the matrix math in TF32 on the A100 and RTX 4090. The weights are read once per step: 0.37 GB for Octo-Base or 0.11 GB for Octo-Small, plus 0.34 GB for T5's layers. In Octo-Small, T5 is three quarters of the weight bytes. The activations cost more than the weights. The transformer's 690 tokens make every layer's attention scores large: 690 × 690 per head, which in Octo-Base comes to 1.1 GB a step, more than all the weights. All the transformer's activations come to 2.06 GB in Octo-Base and 1.03 GB in Octo-Small, against 0.1 GB for the CNNs and T5.</p>
-<div class="arithmatex">\[
-I_{\text{Base}} \approx \frac{140.7\text{ GFLOPs}}{2.87\text{ GB}} \approx 49 \text{ FLOP/byte} \qquad I_{\text{Small}} \approx \frac{43.8\text{ GFLOPs}}{1.58\text{ GB}} \approx 28 \text{ FLOP/byte}
-\]</div>
-<p>Both are below the TF32 ridge point of the A100 (77) and the RTX 4090 (82), and below Thor's BF16 ridge point (945), so <strong>a step is memory-bound</strong>. It is the activations that make it so. The weight traffic alone gives about 198 FLOP/byte for Octo-Base and 97 for Octo-Small, both above the ridge on the A100 and 4090.</p>
+<p>Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is for BF16.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AI</th>
+<th>A100 (77)</th>
+<th>RTX 4090 (82)</th>
+<th>Thor (945)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Octo-Base, whole step</strong></td>
+<td><strong>49</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+</tr>
+<tr>
+<td><strong>Octo-Small, whole step</strong></td>
+<td><strong>28</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+</tr>
+</tbody>
+</table>
 <details class="note">
 <summary>Derivation: bytes and intensity</summary>
 <ul>
