@@ -844,10 +844,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-05" class="md-nav__link">
+  <a href="#15-what-05-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.5 π0.5
+        1.5 What π0.5 changes
       
     </span>
   </a>
@@ -1008,10 +1008,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#15-05" class="md-nav__link">
+  <a href="#15-what-05-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.5 π0.5
+        1.5 What π0.5 changes
       
     </span>
   </a>
@@ -1159,14 +1159,14 @@
 <li><strong>Each step predicts a velocity</strong> for the whole chunk and moves the actions a tenth of the way along it. Ten steps turn the noise into actions.</li>
 <li><strong>Only the expert repeats.</strong> SigLIP and Gemma run once, however many steps follow.</li>
 </ul>
-<h3 id="15-05">1.5 π0.5</h3>
+<h3 id="15-what-05-changes">1.5 What π0.5 changes</h3>
 <figure>
-  <img alt="Where the robot state and the step go in, π0 on the left and π0.5 on the right. π0: the robot state goes through a linear layer into the action expert as 1 token, and an MLP mixes the step into each noisy action, so the expert reads 51 tokens. π0.5: the robot state becomes prompt tokens, 256 bins per number, which Gemma 2B reads, the noisy actions go through a linear layer, and the step goes through an MLP and scales, shifts and gates the expert at all 37 of its norms, so the expert reads 50 tokens" src="../assets/pi/pi05.svg" width="100%" />
+  <img alt="π0 above π0.5 in the same layout: Gemma 2B passes its KV cache to the action expert, which outputs 50 actions. In π0, Gemma reads the images and the instruction, and the action expert's input is the robot state and the noisy actions mixed with the step. In π0.5, the robot state moves up to Gemma, next to the images and the instruction. Only the noisy actions go into the action expert's input, and the step goes into every one of its layers" src="../assets/pi/pi05.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>The robot's state moves into the prompt.</strong> Each number is split into 256 bins and written as text after the task, so the prompt grows to 200 tokens and the expert loses its state token.</li>
-<li><strong>The step enters at every norm.</strong> In π0 an MLP mixes it into each action once. In π0.5 each of the expert's 37 RMSNorms has its own linear layer of 1024 → 3072 that turns the step into a scale, a shift and a gate. Those layers add 117M parameters, 37% more than the expert had.</li>
-<li><strong>Subtasks are left out.</strong> The paper's π0.5 first writes the next subtask as text. The released code goes straight from the prompt to the actions, and that is what section 2 counts.</li>
+<li><strong>The robot's state goes to Gemma, not the action expert.</strong> Each number of the state becomes a whole number from 0 to 255, written as text after the instruction. That is why π0.5's prompt is 200 tokens instead of 48.</li>
+<li><strong>The step reaches every layer, not just the input.</strong> The step tells the expert how much noise is left, from the first of the 10 to the last. π0 mixes it into the noisy actions once. π0.5 uses it to rescale the numbers inside every layer, which takes an extra small layer at each of the expert's 37 norms. Those add 117M parameters, 37% on top of the expert's 311M.</li>
+<li><strong>The released code skips subtasks.</strong> In the paper, π0.5 first writes the next subtask as text. The released code goes straight from the prompt to the actions, and that is what section 2 counts.</li>
 </ul>
 <table>
 <thead>

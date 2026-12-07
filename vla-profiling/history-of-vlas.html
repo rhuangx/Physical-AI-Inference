@@ -1180,7 +1180,7 @@
 <p><a href="https://arxiv.org/pdf/2504.16054">π0.5</a> (2025) kept π0's design but trained it on far broader data, so it can clean a kitchen or a bedroom in homes it has never seen.</p>
 <ul>
 <li><strong>Data:</strong> about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on every episode, and verbal instructions from expert users.</li>
-<li><strong>Architecture:</strong> a 2B VLM initialized from PaliGemma, plus a 300M action expert.</li>
+<li><strong>Architecture:</strong> the same 3B PaliGemma VLM as π0, plus an action expert that grows from 300M to about 430M, 3.35B parameters in all.</li>
 <li><strong>Actions:</strong> pretraining writes actions as FAST tokens, and post-training adds a flow-matching action expert. At run time π0.5 first predicts the next subtask as text, then the actions for it.</li>
 <li><strong>What it showed:</strong> it was tested in three real homes that were not in its training data.</li>
 </ul>
@@ -1255,7 +1255,7 @@
 <tr>
 <td>π0.5</td>
 <td>2025</td>
-<td>2.3B</td>
+<td>3.35B</td>
 <td>PaliGemma and an action expert</td>
 <td>FAST tokens, then flow matching</td>
 </tr>
