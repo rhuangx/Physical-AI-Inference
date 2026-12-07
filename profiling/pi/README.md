@@ -7,13 +7,17 @@ step is and how it differs from the released `sample_actions`. `plot_results.py`
 
 ## Run
 
-On a RunPod A100 SXM 80GB or RTX 4090, template `x9ybswpi6c`, with a container disk of at least 60 GB:
+On a RunPod A100 SXM 80GB or RTX 4090, template `x9ybswpi6c`, with a container disk of at least 60 GB, or on
+Thor in the active venv with PyTorch for Thor, in the maximum power mode (`sudo nvpmodel -m 0 && sudo jetson_clocks`):
 
 ```bash
 git checkout <commit>               # the commit recorded in run-info.txt
 bash profiling/pi/run.sh            # quick test, then eager and CUDA-graph timing of both models
 bash profiling/pi/run.sh timeline   # kernel-by-kernel timeline of one step of each
 ```
+
+To use a π0.5 checkpoint that is already on the machine, set `PI05_DIR` to its folder for both commands. Thor's runs use the
+LIBERO fine-tune this way, which has the same layers and sizes as `pi05_base`.
 
 ## Output
 

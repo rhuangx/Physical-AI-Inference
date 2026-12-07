@@ -52,7 +52,7 @@ Done on all three GPUs with `bash profiling/octo/run.sh` and `bash profiling/oct
 
 ## OpenVLA (docs/vla-profiling/openvla.md)
 
-Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
+Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -61,7 +61,7 @@ Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 6
 
 ## π0 and π0.5 (docs/vla-profiling/pi.md)
 
-Run on the A100 and the RTX 4090. Pods need a container disk of at least 60 GB for the two checkpoints.
+Run on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
 
 | Command | Writes | Feeds |
 |---|---|---|
