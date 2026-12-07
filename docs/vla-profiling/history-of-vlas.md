@@ -156,4 +156,4 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 
 ## 11. What comes next
 
-The next notes profile these VLAs one at a time on the A100, RTX 4090 and Thor: RT-1, Octo, OpenVLA, OpenVLA-OFT, π0, π0.5 and GR00T N1. RT-2 and Gemini Robotics are left out because they are closed.
+The next notes profile these VLAs one at a time on the A100, RTX 4090 and Thor: RT-1, Octo, OpenVLA, OpenVLA-OFT, π0, π0.5 and GR00T N1.7. RT-2 and Gemini Robotics are left out because they are closed.

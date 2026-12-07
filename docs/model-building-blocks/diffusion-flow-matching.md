@@ -8,9 +8,6 @@ title: "Diffusion & Flow Matching"
 
 A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
 
-- **Result:** π0's 0.3B action expert takes 22 to 31 ms per action on the A100 and RTX 4090 and 49 ms on Thor, as long as its 2.5B language model, because each of its 10 steps is about 900 tiny kernels, and the A100 runs them at 11% of its limit.
-- **What to do:** time grows linearly with the steps, so fewer steps is the biggest lever. Without CUDA graphs it runs 4.4 to 6.7× slower on the A100 and 4090. At batch 1 the 4090 beats the A100, 22 against 31 ms. Fusing the vector kernels targets 29 to 50% of the expert's time.
-
 
 
 ## 1. Background
@@ -132,7 +129,7 @@ This section measures π0's action expert on the A100, RTX 4090 and Thor.
 - **Sweeps:** 1 to 10 steps, and chunks of 10 to 200 actions.
 - **Timing:** batch 1, 20 warmup runs, then the median of 100, with CUDA graphs, which capture the whole action once and replay it with a single launch.
 
-Without CUDA graphs, one action took 137 ms instead of 30.9 ms on the A100, 4.4× slower, almost all of the difference spent launching its 9,000 kernels.
+CUDA graphs matter a lot here, because the model launches thousands of small kernels.
 
 ### 3.2 Roofline vs measured
 
@@ -142,10 +139,8 @@ One action's roofline time from section 2.2, against its measured time:
   ![Time per action, 10 steps of 50 actions, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. A100: 3.1 and 30.9 ms. RTX 4090: 6.3 and 22.3 ms. Thor: 23.4 and 49.4 ms. Vector kernels are the larger part on the A100, and matmuls on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **Vector kernels take as long as the matmuls on the A100,** 16.1 against 14.9 ms. On the 4090 it is 8.6 against 13.6 ms, and on Thor 14.6 against 34.8 ms.
-- **The A100 is furthest from its roofline,** at 9.9×, against 3.5× on the 4090 and 2.1× on Thor. Its vector kernels alone take 5× the 3.1 ms roofline, which leaves that work out, and its matmuls another 4.7×.
-- **The 4090 beats the A100 with half its bandwidth,** 22 against 31 ms. Vector kernels are most of the gap, 7.5 of 8.6 ms.
-- **On the A100 the action expert takes longer than π0's whole language model prefill,** 30.9 against 22.4 ms. On the 4090 and Thor it takes 0.8× the prefill time.
+- **A small model can still be slow if it runs many times.** The action expert takes about as long as a language model many times its size.
+- **More bandwidth does not help by itself.** The 4090 beats the A100, which spends as long on the small operations as on the matmuls.
 
 ### 3.3 Utilization over time
 
@@ -155,9 +150,10 @@ One denoising step with CUDA graphs. Each bar is a kernel: width is its run time
   ![One denoising step of 50 actions per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Many short kernels, mostly vector, sit low with a few taller matmuls between them. A100: 3.9 ms, 905 kernels, matmul bars mostly under 35%, 11% on average. RTX 4090: 2.4 ms, 960 kernels, 37%. Thor: 5.1 ms, 849 kernels, matmul bars up to 90%, 62%](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
 </figure>
 
-- **A step is about 900 short kernels.** The median vector kernel runs 1 to 2 µs and the average matmul 5 to 20 µs, so no kernel runs long enough to fill the GPU.
-- **The A100 averages 11% of its limit, the 4090 37% and Thor 62%.** On the A100, 71% of the step runs below 20%.
-- **A kernel is almost always running.** Time with no kernel running is at most 2% of the step.
+- **Kernels too small.** Each step is a long chain of tiny operations, and none of them can fill a large GPU.
+- **Fusing operations would help most.** Every norm, add and cache update runs on its own today.
+
+<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
 
 ### 3.4 Steps and chunk length
 
@@ -165,18 +161,4 @@ One denoising step with CUDA graphs. Each bar is a kernel: width is its run time
   ![Two panels, one line per GPU. Left, time per action against denoising steps from 1 to 10 at 50 actions: straight lines through the origin, reaching 31 ms on A100, 22 ms on RTX 4090 and 49 ms on Thor. Right, time per action against chunk length from 10 to 200 actions at 10 steps: shallow lines, rising from 28 to 40 ms on A100, 21 to 30 ms on RTX 4090 and 43 to 72 ms on Thor](../assets/diffusion-flow-matching/steps-chunk.svg){ width="100%" }
 </figure>
 
-- **Time grows linearly with the steps,** as section 2.3 predicted. Ten steps take 10.0× one step on every GPU, which is 3.1, 2.2 and 4.9 ms per step.
-- **Chunk length matters little.** Going from 50 to 100 actions adds 9 to 10% on the A100 and 4090 and 20% on Thor.
-- **But no GPU reaches the bandwidth limit of section 2.2.** The weights are read at 10% of peak bandwidth on the A100, 29% on the 4090 and 48% on Thor.
-
-### 3.5 Where the time goes
-
-<figure markdown="span">
-  ![Time per denoising step of 50 actions with CUDA graphs, split into matmul, vector and time with no kernel running. A100: 1.95, 1.92 and 0 ms, 3.87 ms in all. RTX 4090: 1.47, 0.88 and 0 ms, 2.35 ms. Thor: 3.57, 1.49 and 0.10 ms, 5.16 ms](../assets/diffusion-flow-matching/kernel-time-mix.svg){ width="100%" }
-</figure>
-
-- **Vector kernels take half of the A100's step,** 37% of the 4090's and 29% of Thor's. Every norm, residual add, rotary embedding, cache write and Euler update is its own kernel on a 51-token tensor.
-- **The A100's matmuls leave SMs idle.** With 51 rows they launch 63 thread blocks on average for 108 SMs, and 90% of their time runs with fewer blocks than SMs. The 4090's library splits them into 144 blocks for its 128 SMs.
-- **So the expert is limited by its kernel count, not by bandwidth.** Fusing the vector kernels into their neighbors would remove most of the 850 to 960 kernels per step.
-
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
+- **Extra steps are expensive, and extra actions are nearly free.** Cutting the denoising steps is the biggest lever, and a longer chunk costs little.

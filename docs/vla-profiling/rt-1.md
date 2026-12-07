@@ -8,9 +8,6 @@ title: "RT-1"
 
 [RT-1](https://arxiv.org/pdf/2212.06817) was the first robot transformer trained at scale. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the smallest VLA in this series and the first one profiled end to end. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
 
-- **Result:** one RT-1 step takes 9.0 ms on the RTX 4090, 13.5 ms on Thor and 13.7 ms on the A100 in PyTorch with CUDA graphs, 4.7×, 1.9× and 14× its roofline time, which is moving its 1.94 GB at full bandwidth. The language model takes 69 to 81% of the step, because the transformer runs 11 times, the vision encoder 15 to 30% and the action part 1%. The A100 averages 9% of its limit and Thor 63%, which is how Thor keeps up with it.
-- **What to do:** run the step as one CUDA graph. Without one it takes 57 ms on the A100 and 4090 and 41 ms on Thor, 3.1 to 6.4× slower. Then run the transformer once instead of 11 times, which gives the same actions from 6.9× fewer FLOPs and cuts Thor's step from 13.5 to 5.0 ms. <!-- TODO(run): bench_torch.py single-pass timing on A100 and 4090 → add the measured single-pass speedup here --> At batch 1 the 4090 beats the A100.
-
 
 
 ## 1. Background
@@ -122,6 +119,8 @@ This section measures RT-1 on the A100, RTX 4090 and Thor in PyTorch, version 2.
 - **One step:** what the released code does once the six-frame history is full: encode the new frame, then run the transformer 11 times over 114 tokens and detokenize the 11 action tokens.
 - **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with the whole step captured as one CUDA graph. <!-- TODO(run): run_torch.sh on both GPUs with the 1,000-step default → replace with "then 1,000 timed steps, with every step's latency kept and the SM clock, memory clock and power sampled ten times a second during the timed loop", refresh every timing in this section, and mention the per-step latency plot only if it shows outliers or two modes -->
 
+CUDA graphs matter a lot here, because the model launches thousands of small kernels.
+
 ### 3.2 Roofline vs measured
 
 One step's roofline time from section 2.2, against its measured time. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
@@ -130,10 +129,8 @@ One step's roofline time from section 2.2, against its measured time. The vision
   ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 0.95 ms, measured 13.7 ms, of which 2.5 ms vision encoder, 11.1 ms language model and 0.15 ms action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4, 7.5 and 0.09 ms. Thor: roofline 7.1 ms, measured 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **The language model takes most of the step,** 11.1 ms on the A100, 7.5 ms on the 4090 and 9.3 ms on Thor, because the transformer runs 11 times, at 0.7 to 1.0 ms per pass.
-- **The vision encoder takes 2.5 ms on the A100, 1.4 ms on the 4090 and 4.1 ms on Thor.** Only the new frame is encoded, since the other five come from the policy state.
-- **The action part takes 1%.** It is one small output layer and an argmax per token.
-- **A step takes 14× its roofline on the A100, 4.7× on the 4090 and 1.9× on Thor.** The roofline is the time to move the step's 1.94 GB at full bandwidth. Thor has an eighth of the A100's bandwidth, yet it runs the step just as fast.
+- **The transformer dominates because it runs again for every action token.** The vision encoder runs only once, on the newest frame.
+- **A bigger GPU does not help.** The A100 is the furthest from its roofline, and Thor runs the step just as fast.
 
 ### 3.3 Utilization over time
 
@@ -143,17 +140,5 @@ One step with CUDA graphs. Each bar is a kernel: width is its run time, height i
   ![One RT-1 step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer pass. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 15.3 ms, 2,406 kernels, vision encoder 15%, language model 8%, 9% on average. RTX 4090: 10.1 ms, 2,294 kernels, vision encoder 45%, language model 25%, 25% on average. Thor: 14.1 ms, 2,301 kernels, vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
 </figure>
 
-- **The step is one encoder pass and 11 identical transformer passes.** Each pass is 8 layers of the same short kernels.
-- **The A100 averages 9% of its limit, the 4090 25% and Thor 63%.** On the A100, 84% of the step runs below 20%. On Thor, 10% does.
-- **The language model's matmuls have only 114 rows, too few for the larger GPUs.** It reaches 8% on the A100 and 25% on the 4090, below the vision encoder's 15% and 45%. On Thor it reaches 69%, above the encoder's 54%. The action kernels, a sliver at the end of each pass, reach 3%, 10% and 26%.
-
-### 3.4 Where the time goes
-
-<figure markdown="span">
-  ![Time per RT-1 step with CUDA graphs, split into vision encoder, language model, action and time with no kernel running. A100: 2.49, 11.0, 0.15 and 0.34 ms, 14.0 ms in all. RTX 4090: 1.40, 7.45, 0.09 and 0.23 ms, 9.18 ms. Thor: 4.24, 9.58, 0.13 and 0 ms, 14.0 ms](../assets/rt-1/time-by-block.svg){ width="100%" }
-</figure>
-
-- **The language model takes 79% of the A100's step, 81% of the 4090's and 69% of Thor's,** the vision encoder 18%, 15% and 30%, and the action part 1%.
-- **Time with no kernel running is at most 2.5%,** so the GPU is busy almost all the step, just not with much work per kernel.
-- **On the A100 and 4090, kernel count limits RT-1, not bandwidth or FLOPs.** A step is about 2,300 kernels with a median of 2 to 4 µs, and 1,600 to 1,700 of them are in the language model. Thor is small enough for those kernels to fill it, so it runs close to its bandwidth limit.
-- **So the transformer is the block to fix.** Running it once instead of 11 times gives the same actions from 6.9× fewer FLOPs, and on Thor it takes 5.0 ms instead of 13.5, 2.7× faster.
+- **Repeated work.** Every transformer pass gets the same input, so a single pass would give the same action.
+- **Kernels too small.** A large GPU finishes each one before it can fill up. Thor is small enough to be well used, which is how it keeps up with the A100.

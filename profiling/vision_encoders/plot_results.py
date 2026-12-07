@@ -291,15 +291,11 @@ def op_split(tl):
     return {k: s[k] for k, _, _ in OP_CLASSES}
 
 
-def fig_op_split(results, case):
-    return charts.fig_stacked([(label, op_split(tl)) for label, tl in load_timelines(results, case)], OP_CLASSES, "Time per pass (ms)")
-
-
 def main():
     data = load()
     OUT.mkdir(parents=True, exist_ok=True)
     figs = (("tflops-vs-batch.svg", fig_tflops_vs_batch(data)),
-            ("ideal-vs-measured.svg", fig_ideal(data)), ("kernel-time-mix.svg", fig_op_split(RESULTS, "siglip224-b1")),
+            ("ideal-vs-measured.svg", fig_ideal(data)),
             ("timeline.svg", charts.fig_timeline(timeline_rows(RESULTS, "siglip224-b1"), OP_CLASSES[:2], attention_block)))
     for name, body in figs:
         (OUT / name).write_text(body)

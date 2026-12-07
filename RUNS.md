@@ -33,8 +33,8 @@ The default and `timeline` commands are done on all three GPUs. The single-pass 
 
 | Command | Writes | Feeds |
 |---|---|---|
-| `bash profiling/rt1/run_torch.sh` | `results/rt-1/torch/<gpu>/<gpu>.json`: released and single-pass schedules, eager and CUDA graph, 1,000 steps each, every step's latency, clocks and power, peak and reserved memory | 3.1 timing line, Foreword, 3.2 (`ideal-vs-measured.svg`) and single-pass speedup, per-step latency plots in the results folder |
-| `bash profiling/rt1/run_torch.sh timeline` | `results/rt-1/torch/<gpu>/timeline/timeline-rt1-b1.json` | 3.2 (block split), 3.3 (`timeline.svg`), 3.4 (`time-by-block.svg`) |
+| `bash profiling/rt1/run_torch.sh` | `results/rt-1/torch/<gpu>/<gpu>.json`: released and single-pass schedules, eager and CUDA graph, 1,000 steps each, every step's latency, clocks and power, peak and reserved memory | 3.1 timing line, 3.2 (`ideal-vs-measured.svg`) and single-pass speedup, per-step latency plots in the results folder |
+| `bash profiling/rt1/run_torch.sh timeline` | `results/rt-1/torch/<gpu>/timeline/timeline-rt1-b1.json` | 3.2 (block split) and 3.3 (`timeline.svg`) |
 | `bash profiling/rt1/run_torch.sh ncu` | `results/rt-1/torch/<gpu>/ncu/ncu-<block>.csv` and `ncu-summary.json` | inspection only: measured DRAM bytes vs 1.94 GB, the Tensor Core check of the op-class table |
 | `bash profiling/rt1/run_torch.sh nsys` | `results/rt-1/torch/<gpu>/nsys/nsys-rt1.nsys-rep` and its CSV reports | inspection only (block ranges on a timeline in the Nsight Systems GUI) |
 
@@ -57,7 +57,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 | Command | Writes | Feeds |
 |---|---|---|
 | `bash profiling/openvla/run.sh` | `results/openvla/<gpu>/<gpu>.json`: OpenVLA and OpenVLA-OFT, eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
-| `bash profiling/openvla/run.sh timeline` | `results/openvla/<gpu>/timeline/timeline-openvla-b1.json` and `timeline-oft-b1.json` | 3.2 (block split), 3.3 and 3.4 |
+| `bash profiling/openvla/run.sh timeline` | `results/openvla/<gpu>/timeline/timeline-openvla-b1.json` and `timeline-oft-b1.json` | 3.2 (block split) and 3.3 |
 
 ## π0 and π0.5 (docs/vla-profiling/pi.md)
 
@@ -66,7 +66,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 | Command | Writes | Feeds |
 |---|---|---|
 | `bash profiling/pi/run.sh` | `results/pi/<gpu>/<gpu>.json`: π0 and π0.5, eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
-| `bash profiling/pi/run.sh timeline` | `results/pi/<gpu>/timeline/timeline-pi0-b1.json` and `timeline-pi05-b1.json` | 3.2 (block split), 3.3 and 3.4 |
+| `bash profiling/pi/run.sh timeline` | `results/pi/<gpu>/timeline/timeline-pi0-b1.json` and `timeline-pi05-b1.json` | 3.2 (block split) and 3.3 |
 
 ## Building-block posts
 
@@ -76,12 +76,12 @@ adds timm), on Thor the active venv.
 | Command | Writes | Feeds |
 |---|---|---|
 | `bash profiling/vision_encoders/run.sh` | `results/vision-encoders/<gpu>/<gpu>.json` with 1,000 steps per run, clocks, power and peak memory | refreshed timings in section 3 (no TODO needs this run) |
-| `bash profiling/vision_encoders/run.sh ncu` | `results/vision-encoders/<gpu>/ncu/ncu-siglip224-b1.csv`, `ncu-summary-siglip224-b1.json` | Vision Encoders 3.5 `utilization.svg` (matmul, vector, whole pass: % of peak FLOP/s, % of peak DRAM bandwidth, SM busy) |
+| `bash profiling/vision_encoders/run.sh ncu` | `results/vision-encoders/<gpu>/ncu/ncu-siglip224-b1.csv`, `ncu-summary-siglip224-b1.json` | Vision Encoders 3.3 `utilization.svg` (matmul, vector, whole pass: % of peak FLOP/s, % of peak DRAM bandwidth, SM busy) |
 | `bash profiling/language_models/run.sh` | `results/language-models/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
-| `bash profiling/language_models/run.sh timeline` | `results/language-models/<gpu>/timeline/timeline-llama2_7b-prefill-280.json` (new case), plus the existing two | Language Models 3.6 OpenVLA prefill matmul / vector / idle split |
-| `bash profiling/language_models/run.sh ncu` | `results/language-models/<gpu>/ncu/ncu-summary-<case>.json` for `gemma2b-prefill-800`, `llama2_7b-prefill-280`, `llama2_7b-decode-280` | Language Models 3.6 `utilization-<case>.svg` |
+| `bash profiling/language_models/run.sh timeline` | `results/language-models/<gpu>/timeline/timeline-llama2_7b-prefill-280.json` (new case), plus the existing two | Language Models 3.3 OpenVLA prefill matmul / vector / idle split |
+| `bash profiling/language_models/run.sh ncu` | `results/language-models/<gpu>/ncu/ncu-summary-<case>.json` for `gemma2b-prefill-800`, `llama2_7b-prefill-280`, `llama2_7b-decode-280` | Language Models 3.3 `utilization-<case>.svg` |
 | `bash profiling/diffusion_flow_matching/run.sh` | `results/diffusion-flow-matching/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
-| `bash profiling/diffusion_flow_matching/run.sh ncu` | `results/diffusion-flow-matching/<gpu>/ncu/ncu-summary-expert-1step-50actions.json` | Diffusion & Flow Matching 3.5 `utilization.svg` |
+| `bash profiling/diffusion_flow_matching/run.sh ncu` | `results/diffusion-flow-matching/<gpu>/ncu/ncu-summary-expert-1step-50actions.json` | Diffusion & Flow Matching 3.3 `utilization.svg` |
 
 `nsys` mode exists for each of the three (`run.sh nsys`) for inspection in the Nsight Systems GUI. It feeds no figure.
 

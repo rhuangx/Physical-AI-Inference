@@ -82,7 +82,7 @@ def scaled(ms, split):
 
 
 def section3(ve, results, case, find, title, flops, nbytes, zoom):
-    """[(file name, SVG)]: the step's roofline against its measured time, its timeline and its time, all by block.
+    """[(file name, SVG)]: the step's roofline against its measured time, and its timeline, both by block.
     ve is the Vision Encoders plot script, which holds the roofline bars every note shares."""
     tls = ve.load_timelines(results, case)
     split = {label: block_ms(tl, find, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
@@ -97,15 +97,14 @@ def section3(ve, results, case, find, title, flops, nbytes, zoom):
         print(f"{title}, {label}: roofline {roof:.2f} ms, measured {ms:.2f} ms ({ms / roof:.1f}x),",
               [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
     return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
-            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True)),
-            ("time-by-block.svg", charts.fig_stacked(list(split.items()), BLOCKS))]
+            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True))]
 
 
 def section3_pair(ve, results, models):
     """section3() for a note with two models, on one time axis: [(file name, SVG)].
     models: [(key, title, phases, zoom)]. phases are section 2's (FLOPs, bytes), and a step's roofline time is the sum over
     them. zoom(timeline) gives the enlarged window."""
-    panels, figs, splits = [], [], []
+    panels, figs = [], []
     for key, title, phases, zoom in models:
         tls, bars = ve.load_timelines(results, f"{key}-b1"), []
         split = {label: block_ms(tl, recorded, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
@@ -122,7 +121,4 @@ def section3_pair(ve, results, models):
         windows = {id(tl["kernels"]): zoom(tl) for _, tl in tls}
         figs.append((f"timeline-{key}.svg", charts.fig_timeline([(label, tl, recorded(tl)) for label, tl in tls], BLOCKS[:3],
                                                                 lambda ks, w=windows: w[id(ks)], section_avg=True)))
-        splits.append(list(split.items()))
-    vmax = max(sum(r.values()) for rows in splits for _, r in rows)
-    stacked = ve.stack_panels([charts.fig_stacked(rows, BLOCKS, vmax=vmax) for rows in splits], [m[1] for m in models])
-    return [("ideal-vs-measured.svg", ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)), *figs, ("time-by-block.svg", stacked)]
+    return [("ideal-vs-measured.svg", ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)), *figs]

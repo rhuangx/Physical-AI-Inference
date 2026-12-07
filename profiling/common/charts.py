@@ -21,12 +21,11 @@ def _fmt(v, unit=""):
     return s + unit
 
 
-def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None, vmax=None):
-    """rows: [(label, {key: ms})], items: [(key, legend label, colour)]. One horizontal stacked bar per row.
-    vmax: the time at the right end of the axis, to share it between charts."""
+def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None):
+    """rows: [(label, {key: ms})], items: [(key, legend label, colour)]. One horizontal stacked bar per row."""
     left, right, top, bh, gap, w = 150, 90, 66, 26, 12, 900
     pw = w - left - right
-    vmax = vmax or max(sum(v for v in r.values()) for _, r in rows)
+    vmax = max(sum(v for v in r.values()) for _, r in rows)
     h = top + len(rows) * (bh + gap) + 46 + (20 if title else 0)
     b = legend([(lab, c) for _, lab, c in items], left, 28)
     y = top

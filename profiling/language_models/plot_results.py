@@ -141,17 +141,10 @@ def fig_ideal(data):
 TIMELINES = [("π0 prefill", "gemma2b-prefill-800"), ("OpenVLA decode", "llama2_7b-decode-280")]
 
 
-def fig_op_split():
-    """Matmul, vector and idle ms for π0's prefill and one OpenVLA decode step, per GPU."""
-    rows = [(f"{label} {kind.split()[-1]}", ve.op_split(tl)) for kind, case in TIMELINES for label, tl in ve.load_timelines(RESULTS, case)]
-    return charts.fig_stacked(rows, OP_CLASSES, "Time per pass (ms)")
-
-
 def main():
     data = load()
     figs = (("prefill-tflops.svg", fig_prefill(data)),
-            ("decode-bandwidth.svg", fig_decode(data)), ("ideal-vs-measured.svg", fig_ideal(data)),
-            ("lm-kernel-mix.svg", fig_op_split()))
+            ("decode-bandwidth.svg", fig_decode(data)), ("ideal-vs-measured.svg", fig_ideal(data)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
