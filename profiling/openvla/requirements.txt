@@ -1,0 +1,13 @@
+# The released OpenVLA code checks for timm 0.9.10 to 0.9.16, transformers 4.40.1 and tokenizers 0.19.1. Python 3.10.
+torch==2.5.1
+torchvision==0.20.1
+timm==0.9.10
+transformers==4.40.1
+tokenizers==0.19.1
+huggingface_hub==0.23.5
+accelerate==0.30.1
+safetensors==0.4.3
+sentencepiece==0.2.0
+numpy==1.26.4
+pillow==10.4.0
+nvidia-ml-py==12.560.30
