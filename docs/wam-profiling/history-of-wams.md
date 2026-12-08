@@ -260,4 +260,11 @@ That comparison is the **real-time ratio**: the time to compute a chunk divided 
 
 ## 11. What comes next
 
-The next notes profile six WAMs one at a time and measure what runs before each action: Cosmos Policy, Fast-WAM, LingBot-VA, DreamZero, V-JEPA 2-AC and Cosmos 3 Edge. Together they cover the main ways a WAM can act: generating the future, skipping it, or searching over plans.
+The next notes profile six WAMs one at a time and measure what runs before each action. Each one adds a new idea:
+
+1. **Cosmos Policy** denoises the future and the actions together in one transformer.
+2. **DreamZero** does the same chunk by chunk, with a KV cache and 14B parameters.
+3. **LingBot-VA** splits video and actions into two streams and only partly denoises the video.
+4. **Fast-WAM** keeps the two streams but skips the future video.
+5. **V-JEPA 2-AC** generates no video and searches over plans instead.
+6. **Cosmos 3 Edge** is made to run on the robot itself.
