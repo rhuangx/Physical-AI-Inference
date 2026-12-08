@@ -1089,10 +1089,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#62-fast-wam" class="md-nav__link">
+  <a href="#62-lingbot-va" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6.2 Fast-WAM
+        6.2 LingBot-VA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-fast-wam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Fast-WAM
       
     </span>
   </a>
@@ -1369,10 +1380,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#62-fast-wam" class="md-nav__link">
+  <a href="#62-lingbot-va" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6.2 Fast-WAM
+        6.2 LingBot-VA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-fast-wam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 Fast-WAM
       
     </span>
   </a>
@@ -1463,7 +1485,7 @@
 <h2 id="foreword">Foreword</h2>
 <p>A vision-language-action model (VLA) goes from camera images and an instruction straight to actions. A World Action Model (WAM) also learns to predict what happens next, usually as video. This note traces how WAMs changed from 2023 to 2026, and it asks the same question of each one: what has to run before an action is ready?</p>
 <figure>
-  <img alt="Timeline of eleven models from January 2023 to June 2026, colored by family. Cascaded, predicting the future and then the actions: UniPi in January 2023 generates video, then actions, AVDC in October 2023 recovers actions using optical flow, and VPP in December 2024 acts on the video model's features. Joint video-action training: GR-1 in December 2023 predicts a frame and an action in one pass, UVA in February 2025 can skip the video head, UWM in April 2025 has separate noise levels for video and action, DreamZero in February 2026 puts real frames in its KV cache, Fast-WAM in March 2026 skips future video when acting, and Flash-WAM in June 2026 takes one denoising step per stream. Predicting embeddings instead of video: DINO-WM in November 2024 plans with predicted visual features, and V-JEPA 2-AC in June 2025 searches for actions with embeddings" src="../assets/history-of-wams/timeline.svg" width="100%" />
+  <img alt="Timeline of twelve models from January 2023 to June 2026, colored by family. Cascaded, predicting the future and then the actions: UniPi in January 2023 generates video, then actions, AVDC in October 2023 recovers actions using optical flow, and VPP in December 2024 acts on the video model's features. Joint video-action training: GR-1 in December 2023 predicts a frame and an action in one pass, UVA in February 2025 can skip the video head, UWM in April 2025 has separate noise levels for video and action, LingBot-VA in January 2026 alternates video and actions, DreamZero in February 2026 puts real frames in its KV cache, Fast-WAM in March 2026 skips future video when acting, and Flash-WAM in June 2026 takes one denoising step per stream. Predicting embeddings instead of video: DINO-WM in November 2024 plans with predicted visual features, and V-JEPA 2-AC in June 2025 searches for actions with embeddings" src="../assets/history-of-wams/timeline.svg" width="100%" />
 </figure>
 <h2 id="1-from-vlas-to-wams">1. From VLAs to WAMs</h2>
 <h3 id="11-why-look-beyond-vlas">1.1 Why look beyond VLAs?</h3>
@@ -1485,7 +1507,7 @@
 </figure>
 <p>The same five branches, with how each one gets from the prediction to the action:</p>
 <figure>
-  <img alt="The five branches of World Action Models. Cascaded models predict the future, then derive the actions. Explicit ones generate future frames or motion before the actions, such as UniPi, and implicit ones use the video model's features, such as VPP. Joint models predict the future and the actions together. Autoregressive ones predict both in sequence with a transformer, such as GR-1. Unified-stream ones use one denoiser for both, such as UWM, Cosmos Policy and DreamZero. Multi-stream ones use separate video and action streams that share information, such as UVA and Fast-WAM" src="../assets/history-of-wams/taxonomy.svg" width="100%" />
+  <img alt="The five branches of World Action Models. Cascaded models predict the future, then derive the actions. Explicit ones generate future frames or motion before the actions, such as UniPi, and implicit ones use the video model's features, such as VPP. Joint models predict the future and the actions together. Autoregressive ones predict both in sequence with a transformer, such as GR-1. Unified-stream ones use one denoiser for both, such as UWM, Cosmos Policy and DreamZero. Multi-stream ones use separate video and action streams that share information, such as UVA, LingBot-VA and Fast-WAM" src="../assets/history-of-wams/taxonomy.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>Cascaded:</strong> the action waits for the prediction. The two parts can be trained separately, but the slow one always runs first.</li>
@@ -1523,7 +1545,7 @@
 <li><strong>Actions:</strong> it predicts the next action and a future image in the same pass.</li>
 <li><strong>What it showed:</strong> on the CALVIN benchmark, success rose from 88.9% to 94.9%, and from 53.3% to 85.4% in an unseen scene.</li>
 </ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2410.06158">GR-2</a> (2024) scales GR-1 to 38 million video clips and outputs a chunk of actions instead of one.</p>
+<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2410.06158">GR-2</a> (2024) scales GR-1 to 38 million video clips and outputs a chunk of actions instead of one. <a href="https://arxiv.org/pdf/2503.22020">CoT-VLA</a> (2025) is a 7B VLA that first generates an image of its next goal, token by token, and then a short chunk of actions to reach it.</p>
 <h2 id="5-joint-unified-stream-one-denoiser-for-both">5. Joint, unified stream: One denoiser for both</h2>
 <h3 id="51-uwm">5.1 UWM</h3>
 <p><a href="https://arxiv.org/pdf/2504.02792">UWM</a> (2025) put future images and actions into one diffusion transformer, with a separate noise level for each.</p>
@@ -1566,7 +1588,17 @@
 <li><strong>Actions:</strong> 16 per pass. The shared transformer and the action head run on the robot, and the video head does not. That takes 0.23 s, against 24 s for the paper's UniPi baseline.</li>
 <li><strong>What it showed:</strong> skipping the video at run time works, a year before Fast-WAM tested it with a large video model.</li>
 </ul>
-<h3 id="62-fast-wam">6.2 Fast-WAM</h3>
+<h3 id="62-lingbot-va">6.2 LingBot-VA</h3>
+<p><a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> (2026) takes turns. It predicts a short piece of video, then the actions that lead there, and then looks at the real world again.</p>
+<figure>
+  <img alt="LingBot-VA, 5.3B parameters. T5 encodes the instruction, a video VAE encodes the camera images, and a small MLP encodes the past actions. The video stream, Wan2.2 with 5B parameters, takes 3 denoising steps and gives a rough future video. The action stream, 350M parameters, uses it and takes 10 denoising steps to output an action chunk, with 4 actions per video frame. Both streams read a KV cache of real frames and past actions" src="../assets/history-of-wams/lingbot-va.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Architecture:</strong> the Wan2.2 5B video model and a 350M action stream, joined at every layer. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.</li>
+<li><strong>Actions:</strong> 3 denoising steps for the video, which stop partway because the actions only need a rough future, then 10 for the actions. The robot keeps moving while the next chunk is computed. In simulation it takes 25 and 50 steps instead.</li>
+<li><strong>What it showed:</strong> 98.5% on LIBERO, and better results than π0.5 on all six real-robot tasks in the paper. <strong>What it costs:</strong> <a href="https://arxiv.org/pdf/2606.05254">8.1 s per chunk</a> on an L40S with the simulation settings.</li>
+</ul>
+<h3 id="63-fast-wam">6.3 Fast-WAM</h3>
 <p><a href="https://arxiv.org/pdf/2603.16666">Fast-WAM</a> (2026) asked whether a WAM needs to imagine the future at all when it acts.</p>
 <figure>
   <img alt="Fast-WAM, 6B parameters. T5 encodes the instruction and a video VAE encodes the current frame. The video model, Wan2.2 with 5B parameters, runs one pass, and its KV cache goes to a 1B action model, which reuses it at each of its 10 denoising steps and outputs 32 actions. Future video is predicted only in training" src="../assets/history-of-wams/fast-wam.svg" width="100%" />
@@ -1576,7 +1608,7 @@
 <li><strong>Actions:</strong> 32 per chunk, with 10 denoising steps in the action expert alone.</li>
 <li><strong>What it showed:</strong> 97.6% on LIBERO, against 98.0% for a version that generates the video first and 93.5% for one that never trains on video. The video helps mostly during training.</li>
 </ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2512.13030">Motus</a> (2025) joins a language, a video and an action model, 8B parameters in all. <a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> (2026) predicts a short piece of half-denoised video, then the actions for it, and then looks at the real world again.</p>
+<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2512.13030">Motus</a> (2025) joins a language, a video and an action model, 8B parameters in all.</p>
 <h2 id="7-making-wams-fast">7. Making WAMs fast</h2>
 <p>WAMs can run faster by skipping future-video generation, taking fewer denoising steps or using a smaller backbone. The table compares five models that do this with the slower LingBot-VA. The <a href="https://arxiv.org/pdf/2610.35850">OSWAM</a> authors timed all six on an NVIDIA H20 GPU:</p>
 <table>
@@ -1735,6 +1767,14 @@
 <td>5 steps</td>
 </tr>
 <tr>
+<td>LingBot-VA</td>
+<td>2026</td>
+<td>5.3B</td>
+<td>Wan2.2</td>
+<td>Rough video</td>
+<td>3 video steps, then 10 action steps</td>
+</tr>
+<tr>
 <td>DreamZero</td>
 <td>2026</td>
 <td>14B</td>
@@ -1766,7 +1806,7 @@
 <li><strong>Speed:</strong> from tens of seconds per plan to under 100 ms per chunk.</li>
 </ul>
 <h2 id="11-what-comes-next">11. What comes next</h2>
-<p>The next notes profile WAMs one at a time and measure what runs before each action: Cosmos Policy, Fast-WAM, Cosmos 3 Edge Policy and V-JEPA 2-AC. DreamZero is left out because at 14B it is too large for this series' GPUs to run as its authors do.</p>
+<p>The next notes profile six WAMs one at a time and measure what runs before each action: Cosmos Policy, Fast-WAM, LingBot-VA, DreamZero, V-JEPA 2-AC and Cosmos 3 Edge. Together they cover the main ways a WAM can act: generating the future, skipping it, or searching over plans.</p>
 
 
 
