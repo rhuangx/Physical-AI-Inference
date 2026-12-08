@@ -111,7 +111,7 @@ This section measures RT-1 on the A100, RTX 4090 and Thor in PyTorch, version 2.
 - **Model:** an unofficial PyTorch port of Google's code, with random weights in FP32 and TF32 matrix math.
 - **Inputs:** a random 256 × 320 camera frame, resized to 300 × 300, and a random 512-number instruction embedding. The other five frames' tokens come from the policy state.
 - **One step:** what the released code does once the six-frame history is full: encode the new frame, then run the transformer 11 times over 114 tokens and detokenize the 11 action tokens.
-- **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with the whole step captured as one CUDA graph. <!-- TODO(run): run_torch.sh on both GPUs with the 1,000-step default → replace with "then 1,000 timed steps, with every step's latency kept and the SM clock, memory clock and power sampled ten times a second during the timed loop", refresh every timing in this section, and mention the per-step latency plot only if it shows outliers or two modes -->
+- **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with the whole step captured as one CUDA graph.
 
 CUDA graphs matter a lot here, because the model launches thousands of small kernels.
 

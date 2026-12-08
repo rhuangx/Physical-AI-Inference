@@ -153,8 +153,6 @@ One denoising step with CUDA graphs. Each bar is a kernel: width is its run time
 - **Kernels too small.** Each step is a long chain of tiny operations, and none of them can fill a large GPU.
 - **Waiting on memory.** On Thor most of the step goes to the matmuls, which read all the weights again.
 
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
-
 ### 3.4 Steps and chunk length
 
 <figure markdown="span">

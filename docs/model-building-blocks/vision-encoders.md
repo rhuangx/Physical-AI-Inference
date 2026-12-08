@@ -208,8 +208,6 @@ One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is 
 - **Kernels too small.** The GPU is almost always busy but rarely full, because one image gives each matmul too little work to spread over a large GPU.
 - **Waiting on memory.** Thor has little bandwidth for its compute, so its matmuls wait for data even with one image.
 
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
-
 ### 3.4 Larger batches
 
 <figure markdown="span">

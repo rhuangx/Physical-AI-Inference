@@ -26,6 +26,7 @@ This series documents my learning journey into Physical AI inference. After read
 |  | [OpenVLA](vla-profiling/openvla.md) | A 7B VLA that decodes actions as tokens, and OFT, which outputs a chunk of 8 in one pass |
 |  | [π0 and π0.5](vla-profiling/pi.md) | A vision-language model that runs once, and an action expert that runs 10 times |
 |  | [GR00T N1.7](vla-profiling/groot.md) | A vision-language model cut to 16 layers, and a 1B diffusion transformer shared by many robots |
+|  | [Putting It Together](vla-profiling/putting-it-together.md) | Accuracy, speed and GPU use across seven VLAs, and how to design a fast one |
 
 </div>
 

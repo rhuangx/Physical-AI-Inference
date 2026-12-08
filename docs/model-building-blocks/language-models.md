@@ -202,9 +202,6 @@ The first figure is one prefill and the second is one decode step, both with CUD
 - **Waiting on memory.** Every decode step reads all the weights to produce a single token.
 - **The A100 also loses time between the reads.** Many tiny operations run there, and they do almost nothing with a large GPU.
 
-<!-- TODO(run): run.sh timeline on A100, RTX 4090 and Thor for llama2_7b-prefill-280 → OpenVLA prefill matmul / vector / idle split -->
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
-
 ### 3.4 Prefill
 
 <figure markdown="span">

@@ -1,8 +1,8 @@
-# Runs to fill the TODOs
+# Runs
 
-Every `<!-- TODO(run): … -->` in the posts is filled by one of the commands below. Each command writes to
+The commands behind the posts' numbers, and optional extra runs. Each command writes to
 `results/<post>/<gpu>/...` with `run-info.txt`, `pip-freeze.txt` and `nvidia-smi.txt`. After the runs, copy the
-results folders back, run the post's plot script, then replace each TODO with the numbers from the files.
+results folders back, run the post's plot script, then update the post with the numbers from the files.
 
 Check the code first, without a GPU:
 
@@ -84,12 +84,12 @@ adds timm), on Thor the active venv.
 
 | Command | Writes | Feeds |
 |---|---|---|
-| `bash profiling/vision_encoders/run.sh` | `results/vision-encoders/<gpu>/<gpu>.json` with 1,000 steps per run, clocks, power and peak memory | refreshed timings in section 3 (no TODO needs this run) |
+| `bash profiling/vision_encoders/run.sh` | `results/vision-encoders/<gpu>/<gpu>.json` with 1,000 steps per run, clocks, power and peak memory | refreshed timings in section 3 |
 | `bash profiling/vision_encoders/run.sh ncu` | `results/vision-encoders/<gpu>/ncu/ncu-siglip224-b1.csv`, `ncu-summary-siglip224-b1.json` | Vision Encoders 3.3 `utilization.svg` (matmul, vector, whole pass: % of peak FLOP/s, % of peak DRAM bandwidth, SM busy) |
-| `bash profiling/language_models/run.sh` | `results/language-models/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
+| `bash profiling/language_models/run.sh` | `results/language-models/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 |
 | `bash profiling/language_models/run.sh timeline` | `results/language-models/<gpu>/timeline/timeline-llama2_7b-prefill-280.json` (new case), plus the existing two | Language Models 3.3 OpenVLA prefill matmul / vector / idle split |
 | `bash profiling/language_models/run.sh ncu` | `results/language-models/<gpu>/ncu/ncu-summary-<case>.json` for `gemma2b-prefill-800`, `llama2_7b-prefill-280`, `llama2_7b-decode-280` | Language Models 3.3 `utilization-<case>.svg` |
-| `bash profiling/diffusion_flow_matching/run.sh` | `results/diffusion-flow-matching/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 (no TODO needs this run) |
+| `bash profiling/diffusion_flow_matching/run.sh` | `results/diffusion-flow-matching/<gpu>/<gpu>.json`, same additions | refreshed timings in section 3 |
 | `bash profiling/diffusion_flow_matching/run.sh ncu` | `results/diffusion-flow-matching/<gpu>/ncu/ncu-summary-expert-1step-50actions.json` | Diffusion & Flow Matching 3.3 `utilization.svg` |
 
 `nsys` mode exists for each of the three (`run.sh nsys`) for inspection in the Nsight Systems GUI. It feeds no figure.
