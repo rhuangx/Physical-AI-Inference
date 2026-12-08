@@ -1806,7 +1806,15 @@
 <li><strong>Speed:</strong> from tens of seconds per plan to under 100 ms per chunk.</li>
 </ul>
 <h2 id="11-what-comes-next">11. What comes next</h2>
-<p>The next notes profile six WAMs one at a time and measure what runs before each action: Cosmos Policy, Fast-WAM, LingBot-VA, DreamZero, V-JEPA 2-AC and Cosmos 3 Edge. Together they cover the main ways a WAM can act: generating the future, skipping it, or searching over plans.</p>
+<p>The next notes profile six WAMs one at a time and measure what runs before each action. Each one adds a new idea:</p>
+<ol>
+<li><strong>Cosmos Policy</strong> denoises the future and the actions together in one transformer.</li>
+<li><strong>DreamZero</strong> does the same chunk by chunk, with a KV cache and 14B parameters.</li>
+<li><strong>LingBot-VA</strong> splits video and actions into two streams and only partly denoises the video.</li>
+<li><strong>Fast-WAM</strong> keeps the two streams but skips the future video.</li>
+<li><strong>V-JEPA 2-AC</strong> generates no video and searches over plans instead.</li>
+<li><strong>Cosmos 3 Edge</strong> is made to run on the robot itself.</li>
+</ol>
 
 
 
