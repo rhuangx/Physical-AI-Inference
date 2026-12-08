@@ -813,10 +813,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-tokens" class="md-nav__link">
+  <a href="#12-image-tokens" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Tokens
+        1.2 Image tokens
       
     </span>
   </a>
@@ -1172,10 +1172,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-tokens" class="md-nav__link">
+  <a href="#12-image-tokens" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Tokens
+        1.2 Image tokens
       
     </span>
   </a>
@@ -1338,9 +1338,9 @@
 <figure>
   <img alt="π0, 3.3B parameters. The instruction &quot;pick up the apple&quot; and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple" src="../assets/history-of-vlas/pi0-architecture.svg" width="100%" />
 </figure>
-<h3 id="12-tokens">1.2 Tokens</h3>
+<h3 id="12-image-tokens">1.2 Image tokens</h3>
 <figure>
-  <img alt="Three camera images of an open drawer with an apple, a workspace, an overhead and a wrist view, each go through SigLIP, 412M parameters, giving 256 tokens each. Two sequences drawn to the same scale: π0 has 816 tokens, 3 × 256 image tokens and 48 prompt tokens. π0.5 has 968, 3 × 256 image tokens and 200 tokens for the prompt and the robot state" src="../assets/pi/tokens.svg" width="100%" />
+  <img alt="The instruction &quot;pick up the apple&quot; goes through a tokenizer that pads it to a fixed length, 48 or 200 prompt tokens. Three camera images of an open drawer with an apple at 224 × 224, a workspace, an overhead and a wrist view, each go through SigLIP, 27 layers, into a 16 × 16 grid, 256 tokens each. Gemma reads them as one sequence, drawn to the same scale for both models: 3 × 256 + 48 = 816 tokens in π0, and 3 × 256 + 200 = 968 in π0.5, whose prompt also holds the robot state" src="../assets/pi/tokens.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>SigLIP So400m/14</strong> cuts each frame into a 16 × 16 grid of 14-pixel patches, 256 tokens, and a linear layer of 1152 → 2048 maps them to Gemma's width. Each camera runs on its own.</li>

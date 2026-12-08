@@ -588,17 +588,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#15-how-vlas-use-it" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.5 How VLAs use it
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1237,17 +1226,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#15-how-vlas-use-it" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.5 How VLAs use it
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1461,7 +1439,7 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
 <figure>
   <img alt="Attention scores in prefill and decode for the prompt &quot;The quick brown fox&quot;. Prefill, a GEMM: a 4 × d matrix Q times a d × 4 matrix K transpose gives a 4 × 4 score matrix, and the model predicts &quot;jumps&quot;. Decode 1, a GEMV: &quot;jumps&quot; gives a 1 × d Q, times a d × 5 K transpose whose last column is new, gives 1 × 5 scores, and the model predicts &quot;over&quot;. Decode 2: &quot;over&quot; gives 1 × d times d × 6, giving 1 × 6, and the model predicts &quot;the&quot;. The KV cache holds The, quick, brown, fox after prefill, then reuses them and adds jumps, then adds over" src="../assets/language-models/prefill-decode.svg" width="100%" />
 </figure>
-<p>The last prefix token already gives the first new token, so generating <span class="arithmatex">\(k\)</span> tokens takes one prefill and <span class="arithmatex">\(k - 1\)</span> decode steps.</p>
+<p>The last prefix token already gives the first new token, so generating <span class="arithmatex">\(k\)</span> tokens takes one prefill and <span class="arithmatex">\(k - 1\)</span> decode steps. OpenVLA writes 7 tokens per action, so it needs one prefill and 6 decode steps, while π0 only needs the prefill.</p>
 <h3 id="14-the-kv-cache">1.4 The KV cache</h3>
 <p>Each new token attends to every earlier token. Rather than recompute their keys and values at every step, the model keeps them in a KV cache. Its size per token is</p>
 <div class="arithmatex">\[
@@ -1490,15 +1468,6 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
 </tbody>
 </table>
 <p>Gemma shares one key and value head across all 8 query heads and has fewer layers, so even with wider heads its cache is 28× smaller than Llama 2's.</p>
-<h3 id="15-how-vlas-use-it">1.5 How VLAs use it</h3>
-<figure>
-  <img alt="Image and prompt tokens branch into two pipelines, with the steps that run the language model highlighted. π0 and the released π0.5: prefill with Gemma 2B (highlighted) writes the prefix KV cache, an action expert reads it in each of 10 flow-matching steps, and outputs a 50-step action chunk. OpenVLA: prefill with Llama 2 7B gives token 1 and decode × 6 gives tokens 2 to 7 (both highlighted), and the 7 action tokens of 256 bins each become one 7-DoF action" src="../assets/language-models/vla-usage.svg" width="100%" />
-</figure>
-<ul>
-<li><strong>π0 only prefills,</strong> and so does the released π0.5. The π0.5 in the paper first writes a subtask as text, which takes decode steps too. A separate action expert reads the language model's KV cache in each flow-matching step, which the Diffusion &amp; Flow Matching note covers.</li>
-<li><strong>OpenVLA generates 7 tokens,</strong> one per action dimension, each picking one of 256 bins. Prefill gives the first, and 6 decode steps give the rest.</li>
-</ul>
-<p>So π0's language model costs one prefill, and OpenVLA's costs one prefill and 6 decode steps.</p>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
 <p>Using the matmul FLOPs from the Vision Encoders note, with <span class="arithmatex">\(P_\text{blocks}\)</span> the parameters in the <span class="arithmatex">\(L\)</span> blocks:</p>

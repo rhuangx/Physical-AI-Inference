@@ -1078,22 +1078,22 @@
 <tr>
 <td>Model Building Blocks</td>
 <td><a href="model-building-blocks/vision-encoders.html">Vision Encoders</a></td>
-<td>How ViT encoders turn images into tokens, and what they cost on A100, RTX 4090 and Thor</td>
+<td>How ViT encoders turn images into tokens, and what they cost on each GPU</td>
 </tr>
 <tr>
 <td></td>
 <td><a href="model-building-blocks/language-models.html">Language Models</a></td>
-<td>Prefill, decode and the KV cache, and the weight reads behind every decoded token</td>
+<td>Prefill, decode and the KV cache, and the weight reads behind each token</td>
 </tr>
 <tr>
 <td></td>
 <td><a href="model-building-blocks/diffusion-flow-matching.html">Diffusion &amp; Flow Matching</a></td>
-<td>From DDPM to flow matching, and how the number of denoising steps sets latency</td>
+<td>From DDPM to flow matching, and how denoising steps drive latency</td>
 </tr>
 <tr>
 <td></td>
 <td><a href="model-building-blocks/putting-it-together.html">Putting It Together</a></td>
-<td>How the three blocks compare, and where the time for one π0 action chunk goes</td>
+<td>How the three blocks compare, and where the time for a π0 chunk goes</td>
 </tr>
 <tr>
 <td>VLA Profiling</td>
@@ -1113,7 +1113,7 @@
 <tr>
 <td></td>
 <td><a href="vla-profiling/openvla.html">OpenVLA</a></td>
-<td>A 7B VLA that decodes actions as tokens, and OFT, which outputs a chunk of 8 in one pass</td>
+<td>A 7B VLA that decodes actions as tokens, and OFT, which needs one pass</td>
 </tr>
 <tr>
 <td></td>
@@ -1123,12 +1123,17 @@
 <tr>
 <td></td>
 <td><a href="vla-profiling/groot.html">GR00T N1.7</a></td>
-<td>A vision-language model cut to 16 layers, and a 1B diffusion transformer shared by many robots</td>
+<td>A 16-layer vision-language model and a diffusion transformer for many robots</td>
 </tr>
 <tr>
 <td></td>
 <td><a href="vla-profiling/putting-it-together.html">Putting It Together</a></td>
 <td>Accuracy, speed and GPU use across seven VLAs, and how to design a fast one</td>
+</tr>
+<tr>
+<td>WAM Profiling</td>
+<td><a href="wam-profiling/history-of-wams.html">A History of WAMs</a></td>
+<td>How World Action Models went from generating whole videos to skipping them</td>
 </tr>
 </tbody>
 </table>

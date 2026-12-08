@@ -757,10 +757,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-tokens" class="md-nav__link">
+  <a href="#12-image-tokens" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Tokens
+        1.2 Image tokens
       
     </span>
   </a>
@@ -1161,10 +1161,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-tokens" class="md-nav__link">
+  <a href="#12-image-tokens" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Tokens
+        1.2 Image tokens
       
     </span>
   </a>
@@ -1316,7 +1316,7 @@
 <figure>
   <img alt="Octo, 27M or 93M parameters. The instruction goes through a T5 encoder into task tokens, and the camera frames go through a CNN into observation tokens. A transformer runs over the task, observation and readout tokens, and the readout token feeds a diffusion head that outputs continuous actions, and the robot reaches into the drawer for the apple" src="../assets/history-of-vlas/octo-architecture.svg" width="100%" />
 </figure>
-<h3 id="12-tokens">1.2 Tokens</h3>
+<h3 id="12-image-tokens">1.2 Image tokens</h3>
 <figure>
   <img alt="The instruction &quot;pick up the apple&quot; goes through the frozen T5 encoder into 16 instruction tokens. The workspace frame at 256 × 256 goes through a CNN of 4 stride-2 convolutions into a 16 × 16 grid, 256 tokens, and the wrist frame at 128 × 128 into an 8 × 8 grid, 64 tokens. One step's sequence is 690 tokens: 16 instruction tokens in front, then two timesteps, each with 16 instruction tokens, 256 workspace tokens, 64 wrist tokens and 1 readout token" src="../assets/octo/tokens.svg" width="100%" />
 </figure>
