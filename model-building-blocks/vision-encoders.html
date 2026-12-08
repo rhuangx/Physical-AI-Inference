@@ -1434,7 +1434,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <h3 id="15-how-they-learn">1.5 How they learn</h3>
 <p><a href="https://openai.com/index/clip/" target="_blank">CLIP</a> and <a href="https://arxiv.org/pdf/2303.15343" target="_blank">SigLIP</a> learn from image–caption pairs. <a href="https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/" target="_blank">DINOv2</a> learns from images alone.</p>
 <figure>
-  <img alt="CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: the full image goes to a teacher and a crop of it goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's" src="../assets/vision-encoders/training-objectives.svg" width="100%" />
+  <img alt="CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: a large crop of an image goes to a teacher and a small crop of the same image goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's" src="../assets/vision-encoders/training-objectives.svg" width="100%" />
 </figure>
 <div class="nowrap-second">
 <table>
@@ -1468,10 +1468,10 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 </tbody>
 </table>
 </div>
-<p>At inference all three are a plain ViT. The text encoder and the teacher are used only during training, so the cost depends on the encoder's size and the image resolution, not on how it was trained.</p>
+<p>At inference all three are a plain ViT. A VLA leaves out the text encoder of CLIP and SigLIP, and DINOv2's released encoder is the averaged copy of the network, not the student. So the cost depends on the encoder's size and the image resolution, not on how it was trained.</p>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
-<p>Multiplying an <span class="arithmatex">\([N, D]\)</span> matrix by a <span class="arithmatex">\([D, F]\)</span> matrix costs <span class="arithmatex">\(2NDF\)</span> FLOPs (see the roofline note). With <span class="arithmatex">\(N\)</span> tokens, width <span class="arithmatex">\(D\)</span> and MLP width <span class="arithmatex">\(F\)</span>, one encoder block does five matrix multiplies:</p>
+<p>Multiplying an <span class="arithmatex">\([N, D]\)</span> matrix by a <span class="arithmatex">\([D, F]\)</span> matrix costs <span class="arithmatex">\(2NDF\)</span> FLOPs (see the roofline note). With <span class="arithmatex">\(N\)</span> tokens, width <span class="arithmatex">\(D\)</span> and MLP width <span class="arithmatex">\(F\)</span>, one encoder block does six matrix multiplies:</p>
 <table>
 <thead>
 <tr>
@@ -1656,13 +1656,13 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <li><strong>The small operations between the matmuls add up.</strong> The roofline leaves them out, but they cost real time, most of all on Thor.</li>
 </ul>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.</p>
+<p>One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.</p>
 <figure>
   <img alt="One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored matmul or vector, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, 356 kernels, matmul bars at 55 to 75%, 53% on average. Thor: 7.5 ms, 330 kernels, matmul bars near 90%, 70% on average. There are few gaps with no kernel running" src="../assets/vision-encoders/timeline.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>Kernels too small.</strong> The GPU is almost always busy but rarely full, because one image gives each matmul too little work to spread over a large GPU.</li>
-<li><strong>Thor is smaller, so the same work fills it better.</strong> It spends its time waiting on memory instead.</li>
+<li><strong>Waiting on memory.</strong> Thor has little bandwidth for its compute, so its matmuls wait for data even with one image.</li>
 </ul>
 <!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
 
@@ -1671,7 +1671,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
   <img alt="Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The A100 climbs from 57 to 93 TFLOPS at batch 1 to 141 to 160 at batch 64. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8" src="../assets/vision-encoders/tflops-vs-batch.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>Batching is what fills the GPU.</strong> Running all the cameras in one pass costs much less than running them one by one.</li>
+<li><strong>Batching helps fill a large GPU.</strong> Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.</li>
 </ul>
 
 

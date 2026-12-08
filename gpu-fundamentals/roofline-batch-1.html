@@ -1165,7 +1165,7 @@
 
 <h1 class="note-title" id="roofline-at-batch-size-1">Roofline at Batch Size 1</h1>
 <h2 id="foreword">Foreword</h2>
-<p>The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and why a robot running one inference at a time is almost always limited by memory, not compute.</p>
+<p>The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.</p>
 <h2 id="1-the-roofline-model">1. The roofline model</h2>
 <h3 id="11-compute-and-memory">1.1 Compute and memory</h3>
 <p>Any kernel does two things: arithmetic, and moving data between DRAM and the chip. Each has its own time. With <span class="arithmatex">\(P\)</span> the GPU's peak FLOPs/s and <span class="arithmatex">\(B\)</span> its memory bandwidth in bytes/s:</p>
@@ -1174,11 +1174,11 @@ T_\text{math} = \frac{\text{FLOPs}}{P}
 \qquad\qquad
 T_\text{mem} = \frac{\text{Bytes}}{B}
 \]</div>
-<p>GPUs overlap the two, so the kernel's real time sits between:</p>
+<p>GPUs overlap the two, so a kernel can run no faster than the slower one:</p>
 <div class="arithmatex">\[
-\max(T_\text{math},\, T_\text{mem}) \;\le\; T \;\le\; T_\text{math} + T_\text{mem}
+T \;\ge\; \max(T_\text{math},\, T_\text{mem})
 \]</div>
-<p>The two bounds differ by at most a factor of 2, since <span class="arithmatex">\(T_\text{math} + T_\text{mem} \le 2\max(T_\text{math}, T_\text{mem})\)</span>. The lower bound is the usual estimate. Whichever term is larger names the regime: <strong>compute-bound</strong> if <span class="arithmatex">\(T_\text{math} &gt; T_\text{mem}\)</span>, <strong>memory-bound</strong> if <span class="arithmatex">\(T_\text{mem} &gt; T_\text{math}\)</span>.</p>
+<p>This lower bound is the usual estimate. Real kernels take longer, because they rarely reach either peak. Whichever term is larger names the regime: <strong>compute-bound</strong> if <span class="arithmatex">\(T_\text{math} &gt; T_\text{mem}\)</span>, <strong>memory-bound</strong> if <span class="arithmatex">\(T_\text{mem} &gt; T_\text{math}\)</span>.</p>
 <h3 id="12-intensity">1.2 Intensity</h3>
 <p>A kernel's <strong>arithmetic intensity</strong> is the work it does per byte it moves:</p>
 <div class="arithmatex">\[
@@ -1256,11 +1256,11 @@ T_\text{math} &gt; T_\text{mem}
 <div class="arithmatex">\[
 I = \frac{2NDF}{2ND + 2DF + 2NF} = \frac{NDF}{ND + DF + NF}
 \]</div>
-<p>For inference <span class="arithmatex">\(N\)</span> is small next to the layer sizes (<span class="arithmatex">\(N \ll D, F\)</span>), so the weight term dominates the denominator:</p>
+<p>When <span class="arithmatex">\(N\)</span> is small next to the layer sizes (<span class="arithmatex">\(N \ll D, F\)</span>), as in decoding or a small action head, the weight term dominates the denominator:</p>
 <div class="arithmatex">\[
 I \;\approx\; \frac{NDF}{DF} \;=\; N
 \]</div>
-<p>So a linear layer is compute-bound only when <span class="arithmatex">\(N &gt; I^{*}\)</span>. With the exact formula, a Gemma-2B MLP layer (<span class="arithmatex">\(D = 2048\)</span>, <span class="arithmatex">\(F = 16384\)</span>) on Thor has to process about 2,000 tokens at once to become compute-bound.</p>
+<p>So a linear layer is compute-bound only when <span class="arithmatex">\(N &gt; I^{*}\)</span>. With the exact formula, a Gemma-2B MLP layer (<span class="arithmatex">\(D = 2048\)</span>, <span class="arithmatex">\(F = 16384\)</span>) on Thor has to process about 2,000 tokens at once to become compute-bound. On the A100 and 4090 about 170 and 180 are enough. So at batch size 1, a long prompt can be compute-bound on those two, while decoding one token at a time is memory-bound on all three.</p>
 <details class="note">
 <summary>Derivation: compute-bound threshold for Gemma-2B</summary>
 <div class="arithmatex">\[
@@ -1268,6 +1268,7 @@ I \;\approx\; \frac{NDF}{DF} \;=\; N
 \;\Longrightarrow\;
 N &gt; \frac{945}{1 - \frac{945}{F} - \frac{945}{D}} = \frac{945}{1 - 0.058 - 0.461} \approx \mathbf{1{,}965}
 \]</div>
+<p>The same formula with ridge points 153 and 164 gives about 167 tokens on the A100 and 180 on the 4090.</p>
 <p><span class="arithmatex">\(I \approx N\)</span> undercounts because at this size <span class="arithmatex">\(N\)</span> is no longer small next to <span class="arithmatex">\(D\)</span>.</p>
 </details>
 

@@ -1256,14 +1256,14 @@
   <img alt="Timeline of VLAs from late 2022 to late 2026, colored by how each outputs actions. Discrete action tokens: RT-1, RT-2, OpenVLA and π0-FAST. Diffusion or flow matching: Octo, π0, GR00T N1, π0.5, π0.6 and π*0.6, π0.6-MEM, π0.7 and GR00T N1.7. Continuous regression: OpenVLA-OFT. The Open X-Embodiment dataset sits in late 2023, and Gemini Robotics 2.5 in late 2026 with its action output unmarked" src="../assets/history-of-vlas/timeline.svg" width="100%" />
 </figure>
 <h2 id="1-rt-1-learning-robot-control-from-demonstrations">1. RT-1: Learning robot control from demonstrations</h2>
-<p><a href="https://arxiv.org/pdf/2212.06817">RT-1</a> (2022) learned only from robot data: over 130k demonstrations of more than 700 tasks, collected by a fleet of 13 robots over 17 months.</p>
+<p><a href="https://arxiv.org/pdf/2212.06817">RT-1</a> (2022) learned to act from robot demonstrations alone: over 130k of them across more than 700 tasks, collected by a fleet of 13 robots over 17 months.</p>
 <figure>
   <img alt="RT-1, 35M parameters. The instruction, as tokens, and a stack of camera frames of an open drawer with an apple go into a FiLM-conditioned EfficientNet, then TokenLearner reduces the image tokens to a few, and a transformer outputs action tokens: 1 for the mode, 7 for the arm and 3 for the base. The robot then reaches into the drawer for the apple" src="../assets/history-of-vlas/rt1-architecture.svg" width="100%" />
 </figure>
 <ul>
 <li><strong>Architecture:</strong> an ImageNet-pretrained EfficientNet-B3 reads each image, conditioned on the instruction through FiLM layers. TokenLearner compresses the image tokens, and an 8-layer transformer outputs the action. That is 35M parameters in all.</li>
 <li><strong>Actions:</strong> each of 11 dimensions, 7 for the arm, 3 for the base and 1 to switch modes, is split into 256 bins and predicted as a token, at 3 Hz.</li>
-<li><strong>What it showed:</strong> more varied robot data generalizes better. <strong>What it lacked:</strong> any knowledge beyond its own demonstrations.</li>
+<li><strong>What it showed:</strong> more varied robot data generalizes better. <strong>What it lacked:</strong> web knowledge. Only its image and text encoders were pretrained.</li>
 </ul>
 <h2 id="2-rt-2-bringing-web-knowledge-to-robot-control">2. RT-2: Bringing web knowledge to robot control</h2>
 <p><a href="https://arxiv.org/pdf/2307.15818">RT-2</a> (2023) started from vision-language models already trained on web images and text, PaLI-X at 5B and 55B and PaLM-E at 12B, and fine-tuned them on RT-1's robot data together with their original web data.</p>
@@ -1309,7 +1309,7 @@
 <ul>
 <li><strong>Architecture:</strong> PaliGemma, a 3B VLM made of SigLIP and Gemma 2B, plus a 300M action expert, 3.3B parameters in all.</li>
 <li><strong>Actions:</strong> the action expert generates a chunk of 50 actions with flow matching, which lets π0 control robots at up to 50 Hz.</li>
-<li><strong>Training:</strong> pretraining on over 10,000 hours of robot data from 7 robot configurations and 68 tasks, plus all of Open X-Embodiment, then post-training on harder tasks such as folding laundry.</li>
+<li><strong>Training:</strong> pretraining on over 10,000 hours of robot data from 7 robot configurations and 68 tasks, plus part of Open X-Embodiment, then post-training on harder tasks such as folding laundry.</li>
 </ul>
 <h2 id="7-gr00t-n1-two-speed-control-for-humanoid-robots">7. GR00T N1: Two-speed control for humanoid robots</h2>
 <p><a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> (2025) is NVIDIA's open foundation model for humanoid robots, trained on a mixture of real robot trajectories, human videos and synthetic data.</p>
@@ -1324,8 +1324,8 @@
 <h2 id="8-05-generalizing-to-new-homes">8. π0.5: Generalizing to new homes</h2>
 <p><a href="https://arxiv.org/pdf/2504.16054">π0.5</a> (2025) kept π0's design but trained it on far broader data, so it can clean a kitchen or a bedroom in homes it has never seen.</p>
 <ul>
-<li><strong>Data:</strong> about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on every episode, and verbal instructions from expert users.</li>
-<li><strong>Architecture:</strong> the same 3B PaliGemma VLM as π0, plus an action expert that grows from 300M to about 430M, 3.35B parameters in all.</li>
+<li><strong>Data:</strong> about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on multi-step tasks, and verbal instructions from expert users.</li>
+<li><strong>Architecture:</strong> the same 3B PaliGemma VLM as π0, plus an action expert of 300M parameters. In the released code its adaptive norms bring it to about 430M, 3.35B parameters in all.</li>
 <li><strong>Actions:</strong> pretraining writes actions as FAST tokens, and post-training adds a flow-matching action expert. At run time π0.5 first predicts the next subtask as text, then the actions for it.</li>
 <li><strong>What it showed:</strong> it was tested in three real homes that were not in its training data.</li>
 </ul>
@@ -1333,11 +1333,11 @@
 <p><strong>Faster</strong></p>
 <ul>
 <li><strong><a href="https://arxiv.org/pdf/2501.09747">π0-FAST</a> (2025):</strong> goes back to tokens with a better tokenizer. FAST compresses an action chunk with a discrete cosine transform and byte-pair encoding, which trains up to 5× faster, but decoding the tokens one at a time makes inference slower than flow matching.</li>
-<li><strong><a href="https://arxiv.org/pdf/2502.19645">OpenVLA-OFT</a> (2025):</strong> fine-tunes OpenVLA to predict a chunk of continuous actions in one parallel pass, trained with an L1 loss. It generates actions 26× faster on the LIBERO benchmark and raises its success rate from 76.5% to 97.1%.</li>
+<li><strong><a href="https://arxiv.org/pdf/2502.19645">OpenVLA-OFT</a> (2025):</strong> fine-tunes OpenVLA to predict a chunk of continuous actions in one parallel pass, trained with an L1 loss. With one camera it generates actions 26× faster on the LIBERO benchmark and raises the success rate from 76.5% to 95.3%. With a wrist camera and the robot's state it reaches 97.1% and is about 17× faster.</li>
 </ul>
 <p><strong>Broader</strong></p>
 <ul>
-<li><strong><a href="https://arxiv.org/pdf/2503.20020">Gemini Robotics</a> (2025):</strong> Google DeepMind's VLA, built on Gemini 2.0. Its backbone runs in the cloud and a local action decoder runs on the robot. Later versions run fully on the robot, and Gemini Robotics 2 controls whole humanoids. Every version is available only to partners, so this series does not profile it.</li>
+<li><strong><a href="https://arxiv.org/pdf/2503.20020">Gemini Robotics</a> (2025):</strong> Google DeepMind's VLA, built on Gemini 2.0. Its backbone runs in the cloud and a local action decoder runs on the robot. Separate On-Device versions run fully on the robot, and Gemini Robotics 2 controls whole humanoids. Every version is available only to partners, so this series does not profile it.</li>
 <li><strong><a href="https://arxiv.org/pdf/2511.14759">π0.6 and π*0.6</a> (2025):</strong> π0.6 improves π0.5 with a Gemma 3 4B VLM and an 860M action expert. π*0.6 adapts it to learn from its own experience and corrections with reinforcement learning.</li>
 <li><strong><a href="https://arxiv.org/pdf/2603.03596">π0.6-MEM</a> (2026):</strong> adds memory to π0.6, a short-term video memory and a long-term text memory, for tasks up to fifteen minutes long.</li>
 <li><strong><a href="https://arxiv.org/pdf/2604.15483">π0.7</a> (2026):</strong> a 5B model built on π0.6-MEM that can be prompted with goal images as well as language. A lightweight world model produces those goal images at run time.</li>
@@ -1414,7 +1414,7 @@
 </tbody>
 </table>
 <ul>
-<li><strong>Backbones:</strong> from a small model trained on robot data alone to a pretrained vision-language model that brings web knowledge with it.</li>
+<li><strong>Backbones:</strong> from a small model that learned from one fleet's demonstrations to a pretrained vision-language model that brings web knowledge with it.</li>
 <li><strong>Data:</strong> from one lab's 130k episodes to over 1M pooled across labs, then thousands of hours from many robot types, homes and the web.</li>
 <li><strong>Actions:</strong> from one token per action dimension, a few times a second, to whole chunks of continuous actions at up to 50 Hz.</li>
 </ul>
