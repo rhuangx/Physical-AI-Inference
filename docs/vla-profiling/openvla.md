@@ -156,12 +156,12 @@ One step's roofline time from section 2.2, against its measured time. The vision
 
 ### 3.3 Utilization over time
 
-The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 **One OpenVLA step:** both encoders, the prefill and 6 decode steps, for 1 action.
 
 <figure markdown="span">
-  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged decode step. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 117.7 ms, 11,657 kernels, vision encoder 25%, language model 50%, 48% on average. RTX 4090: 142.8 ms, 11,693 kernels, vision encoder 51%, language model 79%, 77% on average. Thor: 460.9 ms, 12,766 kernels, vision encoder 74%, language model 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
+  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged decode step. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 116.8 ms, 11,657 kernels, vision encoder 25%, language model 50%, 48% on average. RTX 4090: 142.7 ms, 11,693 kernels, vision encoder 51%, language model 79%, 77% on average. Thor: 460.9 ms, 12,766 kernels, vision encoder 74%, language model 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
 </figure>
 
 - **Waiting on memory.** Each decode step reads all of Llama 2's weights to write one token, so bandwidth sets the speed.
@@ -170,8 +170,8 @@ The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT, 
 **One OpenVLA-OFT step:** both encoders on two cameras, one pass and the action head, for 8 actions.
 
 <figure markdown="span">
-  ![One OpenVLA-OFT step per GPU, drawn the same way, plus one enlarged transformer layer. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest with long, tall matmul bars, and the action head is a sliver at the end. A100: 63.2 ms, 2,853 kernels, vision encoder 25%, language model 67%, 55% on average. RTX 4090: 75.6 ms, 2,866 kernels, vision encoder 50%, language model 89%, 80% on average. Thor: 181.5 ms, 2,765 kernels, vision encoder 74%, language model 61%, 63% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
+  ![One OpenVLA-OFT step per GPU, drawn the same way, plus one enlarged transformer layer. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest with long, tall matmul bars, and the action head is a sliver at the end. A100: 61.8 ms, 2,853 kernels, vision encoder 25%, language model 67%, 57% on average. RTX 4090: 75.6 ms, 2,866 kernels, vision encoder 50%, language model 89%, 80% on average. Thor: 181.5 ms, 2,765 kernels, vision encoder 74%, language model 61%, 63% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
 </figure>
 
-- **Without decoding, compute matters more.** A single pass over many tokens keeps the A100 and 4090 much busier.
-- **The vision encoder is the weak spot.** Its kernels are too small for a large GPU, since each camera runs alone.
+- **Without decoding, compute matters more.** A single pass over many tokens keeps the A100's language model much busier.
+- **The vision encoder is the weak spot on the A100 and 4090.** Its kernels are too small for a large GPU, since each camera runs alone. On Thor the language model is the less busy part.

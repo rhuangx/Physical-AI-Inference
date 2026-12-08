@@ -57,7 +57,7 @@ Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the i
 </figure>
 
 - **Each robot type has its own encoders and decoder.** Small MLPs map its state and actions into the shared transformer and back. There are 32 sets, 326M parameters in all, and a step uses one.
-- **The chunk has a fixed size:** 40 actions of 132 numbers, enough for a humanoid. The LIBERO arm uses the first 16 actions and 7 of the numbers, and the rest is computed and ignored.
+- **The chunk has a fixed size:** 40 actions of 132 numbers, enough for a humanoid. The LIBERO checkpoint keeps the first 16 actions and 7 of the numbers, and the rest is computed and ignored.
 - **Four flow-matching steps** turn noise into actions, against 10 in π0.
 
 
@@ -123,7 +123,7 @@ This section measures GR00T N1.7 on the A100, RTX 4090 and Thor in PyTorch, vers
 - **One step:** the ViT on each frame, one pass of the language model over 141 tokens, the 4 refining layers, and 4 denoising steps for a chunk of 40 actions.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
 
-CUDA graphs matter most on the 4090 and A100, because the diffusion transformer launches thousands of small kernels. Thor gains less.
+CUDA graphs matter most on the 4090 and A100, because the diffusion transformer launches thousands of small kernels. Thor gains less, since each kernel runs longer there and hides the launch cost.
 
 ### 3.2 Roofline vs measured
 
@@ -134,14 +134,14 @@ One step's roofline time from section 2.2, against its measured time. The vision
 </figure>
 
 - **The action part is the slowest, as the roofline predicts.** The diffusion transformer is large, and every denoising step reads all of its weights again.
-- **A bigger GPU does not help.** The 4090 beats the A100, which is the furthest from its roofline. Thor is the slowest but comes the closest to its own.
+- **A bigger GPU does not always help.** The 4090 beats the A100, which is the furthest from its roofline. Thor is the slowest but comes the closest to its own.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. A100: 37.7 ms, 4,814 kernels, vision encoder 35%, language model 29%, action 26%, 24% on average. RTX 4090: 29.0 ms, 5,241 kernels, 72%, 63% and 57%, 58% on average. Thor: 78.8 ms, 4,790 kernels, 75%, 80% and 76%, 75% on average](../assets/groot/timeline-groot.svg){ width="100%" }
+  ![One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. A100: 32.4 ms, 4,814 kernels, vision encoder 35%, language model 29%, action 26%, 28% on average. RTX 4090: 28.7 ms, 5,241 kernels, 72%, 63% and 57%, 59% on average. Thor: 75.6 ms, 4,790 kernels, 75%, 80% and 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }
 </figure>
 
 - **Kernels too small.** Every block has few tokens, so the A100 finishes each kernel before it can fill up.

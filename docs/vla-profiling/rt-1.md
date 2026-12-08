@@ -6,7 +6,7 @@ title: "RT-1"
 
 ## Foreword
 
-[RT-1](https://arxiv.org/pdf/2212.06817) was the first robot transformer trained at scale. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the smallest VLA in this series and the first one profiled end to end. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
+[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
 
 
 
@@ -57,7 +57,7 @@ Every step, RT-1 reads the six most recent camera frames, each resized to 300 ×
 
 - **11 action dimensions:** 7 for the arm (x, y, z, roll, pitch, yaw and the gripper), 3 for the base (x, y and yaw) and 1 that switches between three modes.
 - **256 bins each.** The output layer maps each token to 256 logits, and the most likely bin becomes the command for that dimension.
-- **All 11 come out of one pass,** not one at a time. Predicting them one after another did not help and made inference more than 2× slower.
+- **One pass is enough for all 11,** because no token depends on another. Predicting each from the ones before it did not help and made inference more than 2× slower. The released code still runs one pass per token.
 
 
 
@@ -124,14 +124,14 @@ One step's roofline time from section 2.2, against its measured time. The vision
 </figure>
 
 - **The transformer dominates because it runs again for every action token.** The vision encoder runs only once, on the newest frame.
-- **A bigger GPU does not help.** The A100 is the furthest from its roofline, and Thor runs the step just as fast.
+- **A bigger GPU does not always help.** The 4090 is the fastest, but the A100 is the furthest from its roofline and no faster than Thor.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One RT-1 step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer pass. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 15.3 ms, 2,406 kernels, vision encoder 15%, language model 8%, 9% on average. RTX 4090: 10.1 ms, 2,294 kernels, vision encoder 45%, language model 25%, 25% on average. Thor: 14.1 ms, 2,301 kernels, vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
+  ![One RT-1 step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer pass. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 14.6 ms, 2,406 kernels, vision encoder 15%, language model 8%, 9% on average. RTX 4090: 9.4 ms, 2,294 kernels, vision encoder 45%, language model 25%, 27% on average. Thor: 14.1 ms, 2,301 kernels, vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
 </figure>
 
 - **Repeated work.** Every transformer pass gets the same input, so a single pass would give the same action.

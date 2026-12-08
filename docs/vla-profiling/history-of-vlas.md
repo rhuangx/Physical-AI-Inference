@@ -16,7 +16,7 @@ A vision-language-action model (VLA) takes camera images and an instruction and 
 
 ## 1. RT-1: Learning robot control from demonstrations { data-toc-label="1. RT-1" }
 
-[RT-1](https://arxiv.org/pdf/2212.06817) (2022) learned only from robot data: over 130k demonstrations of more than 700 tasks, collected by a fleet of 13 robots over 17 months.
+[RT-1](https://arxiv.org/pdf/2212.06817) (2022) learned to act from robot demonstrations alone: over 130k of them across more than 700 tasks, collected by a fleet of 13 robots over 17 months.
 
 <figure markdown="span">
   ![RT-1, 35M parameters. The instruction, as tokens, and a stack of camera frames of an open drawer with an apple go into a FiLM-conditioned EfficientNet, then TokenLearner reduces the image tokens to a few, and a transformer outputs action tokens: 1 for the mode, 7 for the arm and 3 for the base. The robot then reaches into the drawer for the apple](../assets/history-of-vlas/rt1-architecture.svg){ width="100%" }
@@ -24,7 +24,7 @@ A vision-language-action model (VLA) takes camera images and an instruction and 
 
 - **Architecture:** an ImageNet-pretrained EfficientNet-B3 reads each image, conditioned on the instruction through FiLM layers. TokenLearner compresses the image tokens, and an 8-layer transformer outputs the action. That is 35M parameters in all.
 - **Actions:** each of 11 dimensions, 7 for the arm, 3 for the base and 1 to switch modes, is split into 256 bins and predicted as a token, at 3 Hz.
-- **What it showed:** more varied robot data generalizes better. **What it lacked:** any knowledge beyond its own demonstrations.
+- **What it showed:** more varied robot data generalizes better. **What it lacked:** web knowledge. Only its image and text encoders were pretrained.
 
 
 
@@ -89,7 +89,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 
 - **Architecture:** PaliGemma, a 3B VLM made of SigLIP and Gemma 2B, plus a 300M action expert, 3.3B parameters in all.
 - **Actions:** the action expert generates a chunk of 50 actions with flow matching, which lets π0 control robots at up to 50 Hz.
-- **Training:** pretraining on over 10,000 hours of robot data from 7 robot configurations and 68 tasks, plus all of Open X-Embodiment, then post-training on harder tasks such as folding laundry.
+- **Training:** pretraining on over 10,000 hours of robot data from 7 robot configurations and 68 tasks, plus part of Open X-Embodiment, then post-training on harder tasks such as folding laundry.
 
 
 
@@ -111,8 +111,8 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 
 [π0.5](https://arxiv.org/pdf/2504.16054) (2025) kept π0's design but trained it on far broader data, so it can clean a kitchen or a bedroom in homes it has never seen.
 
-- **Data:** about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on every episode, and verbal instructions from expert users.
-- **Architecture:** the same 3B PaliGemma VLM as π0, plus an action expert that grows from 300M to about 430M, 3.35B parameters in all.
+- **Data:** about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on multi-step tasks, and verbal instructions from expert users.
+- **Architecture:** the same 3B PaliGemma VLM as π0, plus an action expert of 300M parameters. In the released code its adaptive norms bring it to about 430M, 3.35B parameters in all.
 - **Actions:** pretraining writes actions as FAST tokens, and post-training adds a flow-matching action expert. At run time π0.5 first predicts the next subtask as text, then the actions for it.
 - **What it showed:** it was tested in three real homes that were not in its training data.
 
@@ -123,11 +123,11 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 **Faster**
 
 - **[π0-FAST](https://arxiv.org/pdf/2501.09747) (2025):** goes back to tokens with a better tokenizer. FAST compresses an action chunk with a discrete cosine transform and byte-pair encoding, which trains up to 5× faster, but decoding the tokens one at a time makes inference slower than flow matching.
-- **[OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) (2025):** fine-tunes OpenVLA to predict a chunk of continuous actions in one parallel pass, trained with an L1 loss. It generates actions 26× faster on the LIBERO benchmark and raises its success rate from 76.5% to 97.1%.
+- **[OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) (2025):** fine-tunes OpenVLA to predict a chunk of continuous actions in one parallel pass, trained with an L1 loss. With one camera it generates actions 26× faster on the LIBERO benchmark and raises the success rate from 76.5% to 95.3%. With a wrist camera and the robot's state it reaches 97.1% and is about 17× faster.
 
 **Broader**
 
-- **[Gemini Robotics](https://arxiv.org/pdf/2503.20020) (2025):** Google DeepMind's VLA, built on Gemini 2.0. Its backbone runs in the cloud and a local action decoder runs on the robot. Later versions run fully on the robot, and Gemini Robotics 2 controls whole humanoids. Every version is available only to partners, so this series does not profile it.
+- **[Gemini Robotics](https://arxiv.org/pdf/2503.20020) (2025):** Google DeepMind's VLA, built on Gemini 2.0. Its backbone runs in the cloud and a local action decoder runs on the robot. Separate On-Device versions run fully on the robot, and Gemini Robotics 2 controls whole humanoids. Every version is available only to partners, so this series does not profile it.
 - **[π0.6 and π*0.6](https://arxiv.org/pdf/2511.14759) (2025):** π0.6 improves π0.5 with a Gemma 3 4B VLM and an 860M action expert. π*0.6 adapts it to learn from its own experience and corrections with reinforcement learning.
 - **[π0.6-MEM](https://arxiv.org/pdf/2603.03596) (2026):** adds memory to π0.6, a short-term video memory and a long-term text memory, for tasks up to fifteen minutes long.
 - **[π0.7](https://arxiv.org/pdf/2604.15483) (2026):** a 5B model built on π0.6-MEM that can be prompted with goal images as well as language. A lightweight world model produces those goal images at run time.
@@ -148,7 +148,7 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 | π0.5 | 2025 | 3.35B | PaliGemma and an action expert | FAST tokens, then flow matching |
 | OpenVLA-OFT | 2025 | 7B | OpenVLA | Continuous chunks |
 
-- **Backbones:** from a small model trained on robot data alone to a pretrained vision-language model that brings web knowledge with it.
+- **Backbones:** from a small model that learned from one fleet's demonstrations to a pretrained vision-language model that brings web knowledge with it.
 - **Data:** from one lab's 130k episodes to over 1M pooled across labs, then thousands of hours from many robot types, homes and the web.
 - **Actions:** from one token per action dimension, a few times a second, to whole chunks of continuous actions at up to 50 Hz.
 

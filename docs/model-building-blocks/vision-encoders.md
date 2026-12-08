@@ -67,7 +67,7 @@ $M$ is the number of prompt tokens. The language model then reads the image toke
 [CLIP](https://openai.com/index/clip/){ target="_blank" } and [SigLIP](https://arxiv.org/pdf/2303.15343){ target="_blank" } learn from image–caption pairs. [DINOv2](https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/){ target="_blank" } learns from images alone.
 
 <figure markdown="span">
-  ![CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: the full image goes to a teacher and a crop of it goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's](../assets/vision-encoders/training-objectives.svg){ width="100%" }
+  ![CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: a large crop of an image goes to a teacher and a small crop of the same image goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's](../assets/vision-encoders/training-objectives.svg){ width="100%" }
 </figure>
 
 <div class="nowrap-second" markdown>
@@ -80,7 +80,7 @@ $M$ is the number of prompt tokens. The language model then reads the image toke
 
 </div>
 
-At inference all three are a plain ViT. The text encoder and the teacher are used only during training, so the cost depends on the encoder's size and the image resolution, not on how it was trained.
+At inference all three are a plain ViT. A VLA leaves out the text encoder of CLIP and SigLIP, and DINOv2's released encoder is the averaged copy of the network, not the student. So the cost depends on the encoder's size and the image resolution, not on how it was trained.
 
 
 
@@ -88,7 +88,7 @@ At inference all three are a plain ViT. The text encoder and the teacher are use
 
 ### 2.1 FLOPs
 
-Multiplying an $[N, D]$ matrix by a $[D, F]$ matrix costs $2NDF$ FLOPs (see the roofline note). With $N$ tokens, width $D$ and MLP width $F$, one encoder block does five matrix multiplies:
+Multiplying an $[N, D]$ matrix by a $[D, F]$ matrix costs $2NDF$ FLOPs (see the roofline note). With $N$ tokens, width $D$ and MLP width $F$, one encoder block does six matrix multiplies:
 
 | Step | Shapes | FLOPs |
 |---|---|---|
@@ -199,14 +199,14 @@ Each encoder's roofline time at batch 1 from section 2.2, against its measured t
 
 ### 3.3 Utilization over time
 
-One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
+One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
 
 <figure markdown="span">
   ![One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored matmul or vector, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, 356 kernels, matmul bars at 55 to 75%, 53% on average. Thor: 7.5 ms, 330 kernels, matmul bars near 90%, 70% on average. There are few gaps with no kernel running](../assets/vision-encoders/timeline.svg){ width="100%" }
 </figure>
 
 - **Kernels too small.** The GPU is almost always busy but rarely full, because one image gives each matmul too little work to spread over a large GPU.
-- **Thor is smaller, so the same work fills it better.** It spends its time waiting on memory instead.
+- **Waiting on memory.** Thor has little bandwidth for its compute, so its matmuls wait for data even with one image.
 
 <!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
 
@@ -216,4 +216,4 @@ One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is 
   ![Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The A100 climbs from 57 to 93 TFLOPS at batch 1 to 141 to 160 at batch 64. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8](../assets/vision-encoders/tflops-vs-batch.svg){ width="100%" }
 </figure>
 
-- **Batching is what fills the GPU.** Running all the cameras in one pass costs much less than running them one by one.
+- **Batching helps fill a large GPU.** Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.

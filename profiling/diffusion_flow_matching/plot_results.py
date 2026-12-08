@@ -22,7 +22,7 @@ svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
 STEPS, CHUNKS = [1, 2, 4, 6, 8, 10], [10, 25, 50, 100, 200]
 charts, OP_CLASSES = ve.charts, ve.OP_CLASSES
-# Section 2: one action is 10 steps of 50 actions, 382 GFLOPs, reading the 0.62 GB of weights and the 15 MB KV cache each step.
+# Section 2: one chunk is 10 steps of 50 actions, 382 GFLOPs, reading the 0.62 GB of weights and the 15 MB KV cache each step.
 ACTION_FLOPS, ACTION_BYTES = 382e9, 6.4e9
 
 
@@ -43,7 +43,7 @@ def measured(sweep, steps, chunk, mode="graph"):
 
 
 def fig_steps_chunk(data):
-    """Two panels, one line per GPU: time per action against denoising steps, and against chunk length."""
+    """Two panels, one line per GPU: time per chunk against denoising steps, and against chunk length."""
     gpus = list(data.values())
     pw, ph, gapx, left, top, ymax = 340, 210, 90, 64, 70, 80
     w = left + 2 * pw + gapx + 70
@@ -78,15 +78,15 @@ def fig_steps_chunk(data):
             ends[i][0] = max(ends[i][0], ends[i - 1][0] + 15)
         for y, v, color in ends:
             b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, f"{v:.0f}", 12, INK, 600)]
-    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">Time per action (ms)</text>')
+    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">Time per chunk (ms)</text>')
     return svg(w, h, b)
 
 
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time per action, 10 steps of 50 actions, split into matmul and vector."""
+    """Roofline and measured (CUDA-graph) time per chunk, 10 steps of 50 actions, split into matmul and vector."""
     bars = [(g["label"], ve.floor_ms(ACTION_FLOPS, ACTION_BYTES, g["sweep"]["peaks"]),
              ve.kernel_terms(measured(g["sweep"], 10, 50), g["profile"]["share_by_category_pct"])) for g in data.values()]
-    return ve.fig_roofline_bars([("π0 action expert, 10 steps of 50 actions", bars)], "Time per action (ms)")
+    return ve.fig_roofline_bars([("π0 action expert, 10 steps of 50 actions", bars)], "Time per chunk (ms)")
 
 
 def main():

@@ -6,7 +6,7 @@ title: "Putting It Together"
 
 ## Foreword
 
-A VLA runs three blocks for every action: a vision encoder, a language model and an action head. The previous notes measured each one alone. This page lines them up on the same three GPUs.
+A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a language model and an action expert. The previous notes measured each one alone. This page lines them up on the same three GPUs.
 
 
 
@@ -20,33 +20,35 @@ A VLA runs three blocks for every action: a vision encoder, a language model and
 |---|---|---|---|
 | Example | SigLIP at 224 px | Gemma 2B | π0's action expert |
 | Tokens per pass | 256 per camera image | About 800, from the images and the prompt | 51, the robot state and 50 noisy actions |
-| Passes per action | 1, with all cameras in one batch | 1 prefill | 10 denoising steps |
-| In theory | Compute-bound, except on Thor | Compute-bound, except on Thor | Memory-bound on every GPU |
+| Passes per chunk | 1 per camera, 3 in all | 1 prefill | 10 denoising steps |
+| In theory, without activations | Compute-bound, except on Thor | Compute-bound, except on Thor | Memory-bound on every GPU |
 | What sets its cost | The number of cameras and the image resolution | The prompt length | The number of denoising steps |
 
 
 
-## 2. One π0 action
+## 2. One π0 chunk
+
+π0 outputs a chunk of 50 actions at a time. These are the three blocks timed on their own and added up, with all three cameras in one batch:
 
 <figure markdown="span">
-  ![Measured time for one π0 action, as stacked bars split into vision encoder, language model and action expert. A100: 6.6 + 22.4 + 30.9, about 60 ms. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="522" }
+  ![Time of π0's three blocks, each timed on its own, added up for one chunk of 50 actions as stacked bars split into vision encoder, language model and action expert. A100: 6.6 + 22.4 + 30.9, about 60 ms. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="522" }
 </figure>
 
-- **A π0 action takes 57 to 60 ms on the A100 and RTX 4090, and 121 ms on Thor.**
-- **The language model and the action expert split most of it.** The vision encoder takes 11 to 14%.
-- **The 4090 keeps up with the A100** at half its peak FLOPS and bandwidth. The A100 is faster on the vision encoder and the prefill, the 4090 on the action expert.
+- **The blocks add up to 57 to 60 ms on the A100 and RTX 4090, and 121 ms on Thor.** The language model and the action expert take most of it, and the vision encoder 11 to 14%.
+- **The released π0 is slower.** Its full step takes 80 ms on the A100, 65 ms on the 4090 and 153 ms on Thor, as [π0 and π0.5](../vla-profiling/pi.md) measures. It runs the cameras one at a time, and its action expert does not use fused attention.
+- **The 4090 keeps up with the A100** at half its peak FLOPS and bandwidth. In the full step it is ahead, because the A100 loses the most time in the action expert.
 
 
 
 ## 3. What limits each block
 
-Each bar is one block's average utilization over a pass: every kernel's share of peak FLOPS or DRAM bandwidth, whichever is higher, weighted by its run time, with idle gaps counted as 0.
+Each bar is one block's average utilization over a pass: every kernel's estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, weighted by its run time, with idle gaps counted as 0.
 
 <figure markdown="span">
   ![Average utilization over one pass as bars, one group per GPU with one bar per block. A100: vision encoder 23%, language model prefill 59%, action expert 11%. RTX 4090: 53%, 87%, 37%. Thor: 70%, 63%, 62%](../assets/putting-it-together/utilization.svg){ width="576" }
 </figure>
 
-- **Large kernels use more of the GPU.** The language model's prefill reaches 59 to 87%.
+- **Large kernels use more of a large GPU.** The language model's prefill reaches 59% on the A100 and 87% on the 4090.
 - **Small kernels use less.** The vision encoder at batch 1 and the action expert drop to 23% and 11% on the A100.
 - **Thor is the most even,** at 62 to 70% for every block.
 
@@ -65,5 +67,5 @@ Each block's time per pass, split into matmuls, which include fused attention, v
 ## 4. What it means
 
 - **The smallest block is not the cheapest.** π0's 0.3B-parameter action expert takes about as long as its 2.5B-parameter language model, because it runs 10 times and each run is hundreds of tiny kernels.
-- **At batch 1, a desktop GPU matches a data-center one.** The RTX 4090 runs a π0 action in 57 ms against the A100's 60.
-- **Kernel count is the next bottleneck.** The blocks that run far below their limit are the ones built from many small kernels, so fusing kernels is the next step.
+- **At batch 1, a desktop GPU can beat a data-center one.** The released π0 takes 65 ms per chunk on the RTX 4090 against 80 ms on the A100.
+- **Work per kernel decides how full a large GPU gets.** The prefill launches more than twice as many kernels as the vision encoder, but each does far more work, so it uses the A100 and 4090 best.

@@ -167,13 +167,24 @@ def fig_tflops_vs_batch(data):
     return svg(w, h, b)
 
 
+def close_start_gap(tl):
+    """Remove the pause the profiler can leave after the first few kernels. The step timed without the profiler is
+    shorter by about that pause, so it is not part of a normal step. Later kernels move forward, nothing else changes."""
+    ks = tl["kernels"]
+    gap, i = max((ks[i][0] - ks[i - 1][0] - ks[i - 1][1], i) for i in range(1, min(6, len(ks))))
+    if gap > 20:                                             # µs, normal gaps between kernels are a few
+        for k in ks[i:]:
+            k[0] -= gap
+    return tl
+
+
 def load_timelines(results, case):
     """[(GPU label, timeline dict)] for every GPU with results/<note>/<gpu>/timeline/timeline-<case>.json."""
     rows = []
     for slug, label, _ in GPUS:
         path = results / slug / "timeline" / f"timeline-{case}.json"
         if path.exists():
-            rows.append((label, json.loads(path.read_text())))
+            rows.append((label, close_start_gap(json.loads(path.read_text()))))
     return rows
 
 

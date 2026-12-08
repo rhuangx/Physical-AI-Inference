@@ -6,7 +6,7 @@ title: "Roofline at Batch Size 1"
 
 ## Foreword
 
-The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and why a robot running one inference at a time is almost always limited by memory, not compute.
+The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.
 
 
 
@@ -22,13 +22,13 @@ T_\text{math} = \frac{\text{FLOPs}}{P}
 T_\text{mem} = \frac{\text{Bytes}}{B}
 $$
 
-GPUs overlap the two, so the kernel's real time sits between:
+GPUs overlap the two, so a kernel can run no faster than the slower one:
 
 $$
-\max(T_\text{math},\, T_\text{mem}) \;\le\; T \;\le\; T_\text{math} + T_\text{mem}
+T \;\ge\; \max(T_\text{math},\, T_\text{mem})
 $$
 
-The two bounds differ by at most a factor of 2, since $T_\text{math} + T_\text{mem} \le 2\max(T_\text{math}, T_\text{mem})$. The lower bound is the usual estimate. Whichever term is larger names the regime: **compute-bound** if $T_\text{math} > T_\text{mem}$, **memory-bound** if $T_\text{mem} > T_\text{math}$.
+This lower bound is the usual estimate. Real kernels take longer, because they rarely reach either peak. Whichever term is larger names the regime: **compute-bound** if $T_\text{math} > T_\text{mem}$, **memory-bound** if $T_\text{mem} > T_\text{math}$.
 
 ### 1.2 Intensity
 
@@ -101,13 +101,13 @@ $$
 I = \frac{2NDF}{2ND + 2DF + 2NF} = \frac{NDF}{ND + DF + NF}
 $$
 
-For inference $N$ is small next to the layer sizes ($N \ll D, F$), so the weight term dominates the denominator:
+When $N$ is small next to the layer sizes ($N \ll D, F$), as in decoding or a small action head, the weight term dominates the denominator:
 
 $$
 I \;\approx\; \frac{NDF}{DF} \;=\; N
 $$
 
-So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula, a Gemma-2B MLP layer ($D = 2048$, $F = 16384$) on Thor has to process about 2,000 tokens at once to become compute-bound.
+So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula, a Gemma-2B MLP layer ($D = 2048$, $F = 16384$) on Thor has to process about 2,000 tokens at once to become compute-bound. On the A100 and 4090 about 170 and 180 are enough. So at batch size 1, a long prompt can be compute-bound on those two, while decoding one token at a time is memory-bound on all three.
 
 ??? note "Derivation: compute-bound threshold for Gemma-2B"
     $$
@@ -115,5 +115,7 @@ So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula
     \;\Longrightarrow\;
     N > \frac{945}{1 - \frac{945}{F} - \frac{945}{D}} = \frac{945}{1 - 0.058 - 0.461} \approx \mathbf{1{,}965}
     $$
+
+    The same formula with ridge points 153 and 164 gives about 167 tokens on the A100 and 180 on the 4090.
 
     $I \approx N$ undercounts because at this size $N$ is no longer small next to $D$.

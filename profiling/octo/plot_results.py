@@ -173,9 +173,9 @@ def fig_transformer():
 
     # block-wise causal mask: rows attend to columns
     groups = [("instr.", LM, 1), ("obs 1", VIS, 2), ("read 1", HEAD, 1), ("obs 2", VIS, 2), ("read 2", HEAD, 1)]
-    # who attends to whom: instruction -> instruction, obs t -> instr + obs <= t, readout t -> instr + obs <= t + itself
+    # who attends to whom: instruction -> instruction, obs t -> instr + obs <= t, readout t -> instr + obs <= t + readouts <= t
     allow = {
-        0: {0}, 1: {0, 1}, 2: {0, 1, 2}, 3: {0, 1, 3}, 4: {0, 1, 3, 4},
+        0: {0}, 1: {0, 1}, 2: {0, 1, 2}, 3: {0, 1, 3}, 4: {0, 1, 2, 3, 4},
     }
     cell, mx, my = 17, 838, 60
     units = [g[2] for g in groups]
@@ -192,7 +192,7 @@ def fig_transformer():
         cx, cyl = mx + (offs[j] + gu / 2) * cell, my + n * cell + 8
         b.append(f'<text transform="translate({cx + 3} {cyl}) rotate(60)" font-size="10.5" fill="{MUTED}">{gl}</text>')
     b.append(text(mx + n * cell / 2, my - 14, "rows attend to columns", 11, MUTED, anchor="middle"))
-    b.append(text(500, 246, "Nothing attends to a readout token, so it gathers what the actions need without changing the other tokens.", 13, INK, anchor="middle"))
+    b.append(text(500, 246, "No instruction or observation token attends to a readout, so it gathers what the actions need without changing them.", 13, INK, anchor="middle"))
     return svg(W, H, b)
 
 
@@ -250,7 +250,7 @@ def fig_diffusion_head():
 
 # ---------------------------------------------------------------- section 3
 
-STEP_FLOPS, STEP_BYTES = 140.7e9, 2.87e9                  # section 2.1 and 2.2, Octo-Base in FP32
+STEP_FLOPS, STEP_BYTES = 140.7e9, 3.01e9                  # section 2.1 and 2.2, Octo-Base in FP32
 
 
 def one_layer(ks):

@@ -131,8 +131,11 @@ def fig_ideal(data):
         bars = []
         for g in data.values():
             prof = next(r for r in g["profile"]["models"][model]["profile"] if r["kind"] == kind and r["n"] == n)
+            share = dict(prof["share_by_category_pct"])
+            # These models have no convolutions: "conv" in the A100 and 4090 profiles is PyTorch's dtype cast, a vector kernel.
+            share["elementwise"] = share.get("elementwise", 0) + share.pop("conv", 0)
             bars.append((g["label"], times * ve.floor_ms(*COST[model][kind], g["sweep"]["peaks"]),
-                         ve.kernel_terms(times * measured(g["sweep"], model, kind, n), prof["share_by_category_pct"])))
+                         ve.kernel_terms(times * measured(g["sweep"], model, kind, n), share)))
             print(title, g["label"], round(bars[-1][1], 1), [round(t, 1) for t in bars[-1][2]], round(sum(bars[-1][2]), 1), f"{sum(bars[-1][2]) / bars[-1][1]:.2f}x")
         panels.append((title, bars))
     return ve.fig_roofline_bars(panels, "Time per action (ms)", pw=264)

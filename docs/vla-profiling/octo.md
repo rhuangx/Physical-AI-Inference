@@ -33,7 +33,7 @@ Every step, Octo reads the two most recent frames from a workspace camera at 256
 ### 1.3 Transformer
 
 <figure markdown="span">
-  ![Octo's transformer. 690 tokens go through 12 identical layers. Each layer normalizes, applies attention with 12 heads of 64 and adds the result back, then normalizes, applies an MLP of 768 to 3072 to 768 with GELU and adds that back. Octo-Small has width 384, 6 heads and an MLP of 1536. The readout tokens go to the head. A grid shows who attends to whom: instruction tokens see only the instruction, observation tokens see the instruction and the observations of their own and earlier timesteps, and a readout token sees those and itself, while nothing attends to a readout token](../assets/octo/transformer.svg){ width="100%" }
+  ![Octo's transformer. 690 tokens go through 12 identical layers. Each layer normalizes, applies attention with 12 heads of 64 and adds the result back, then normalizes, applies an MLP of 768 to 3072 to 768 with GELU and adds that back. Octo-Small has width 384, 6 heads and an MLP of 1536. The readout tokens go to the head. A grid shows who attends to whom: instruction tokens see only the instruction, observation tokens see the instruction and the observations of their own and earlier timesteps, and a readout token sees those, itself and earlier readouts, while no instruction or observation token attends to a readout](../assets/octo/transformer.svg){ width="100%" }
 </figure>
 
 | | Octo-Small | Octo-Base |
@@ -45,7 +45,7 @@ Every step, Octo reads the two most recent frames from a workspace camera at 256
 | Parameters | 27M | 93M |
 
 - **Standard ViT layers:** each normalizes, applies attention and adds the result back, then normalizes, applies a two-layer MLP with GELU and adds that back. Octo-Small has the shape of a ViT-S and Octo-Base of a ViT-B.
-- **A block-wise causal mask:** the instruction tokens see only each other. Observation tokens see the instruction and the observations of their own and earlier timesteps. A readout token sees all of those but nothing attends to it, so it gathers what the actions need without changing any other token.
+- **A block-wise causal mask:** the instruction tokens see only each other. Observation tokens see the instruction and the observations of their own and earlier timesteps. A readout token sees all of those and earlier readouts, but no instruction or observation token attends to it, so it gathers what the actions need without changing them.
 
 ### 1.4 Diffusion head
 
@@ -81,7 +81,7 @@ The released code runs T5 and both cameras' CNNs on both frames every step, then
     - Transformer layers, $T$ tokens, width $E$, MLP $4E$: $2T \times 12 \times 12E^2 + 4 \times 12 \times T^2 \times E$, with the masked attention computed in full
     - At $T = 690$: Octo-Small $29.3 + 8.8 = 38.1$ GFLOPs and Octo-Base $117.2 + 17.6 = 134.8$
     - Diffusion head, per step and timestep: $2 \times ((32 + E + 28) \times 256 + 3 \times 2 \times 256 \times 1024 + 256 \times 28) \approx 3.6$ MFLOPs. It runs on both timesteps and keeps the newest, so $20 \times 2 \times 3.6 \approx 0.14$ GFLOPs
-    - Parameters from the same shapes: Octo-Base has 84.9M in the transformer layers, 2.6M in position embeddings, 2.1M in the two CNNs, 1.4M in the projections and 1.8M in the head, 92.8M in all. Octo-Small has 21.2M, 1.3M, 2.1M, 0.7M and 1.7M, 27.0M in all. The T5 encoder adds 84.9M in its layers and 24.7M in its embedding table, 110M
+    - Parameters from the same shapes: Octo-Base has 85.1M in the transformer layers, 2.5M in position embeddings, 2.1M in the two CNNs, 1.4M in the projections and 1.8M in the head, 92.8M in all. Octo-Small has 21.3M, 1.2M, 2.1M, 0.7M and 1.7M, 27.0M in all. The T5 encoder adds 84.9M in its layers and 24.7M in its embedding table, 110M
 
 ### 2.2 Bytes and intensity
 
@@ -89,19 +89,19 @@ Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 
 | | AI | A100 (77) | RTX 4090 (82) | Thor (945) |
 |---|---|---|---|---|
-| **Octo-Base, whole step** | **49** | **memory-bound** | **memory-bound** | **memory-bound** |
-| **Octo-Small, whole step** | **28** | **memory-bound** | **memory-bound** | **memory-bound** |
+| **Octo-Base, whole step** | **47** | **memory-bound** | **memory-bound** | **memory-bound** |
+| **Octo-Small, whole step** | **26** | **memory-bound** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
-    - Weights: Octo-Base $93\text{M} \times 4 \approx 0.37$ GB, Octo-Small $27\text{M} \times 4 \approx 0.11$ GB, T5 layers $84.9\text{M} \times 4 \approx 0.34$ GB. Only 16 rows of T5's embedding table are read
+    - Weights: Octo-Base $93\text{M} \times 4 \approx 0.37$ GB, Octo-Small $27\text{M} \times 4 \approx 0.11$ GB, T5 layers $84.9\text{M} \times 4 \approx 0.34$ GB. The head's weights, 1.8M or 1.7M, are read again in each of its 20 steps, 0.14 or 0.13 GB more. That makes 0.85 GB of weight reads for Octo-Base and 0.58 GB for Octo-Small. Only 16 rows of T5's embedding table are read
     - Transformer activations per layer, $T = 690$: the inputs and outputs of the two LayerNorms, Q, K and V, the attention output, the output projection, the MLP's input and output and the two residual adds come to 22 reads or writes of $T \times E$, and the MLP's hidden layer before and after GELU to 4 of $T \times 4E$, 38 of $T \times E$ in all. The attention scores, their softmax and the weighted sum read or write 4 tensors of $H \times T \times T$
     - In FP32, Octo-Base: $38 \times 2.1$ MB $+ 4 \times 22.9$ MB $\approx 172$ MB per layer, $12 \times 172 \approx 2.06$ GB per step, 1.10 GB of it in the scores
     - In FP32, Octo-Small: $38 \times 1.06$ MB $+ 4 \times 11.4$ MB $\approx 86$ MB per layer, $12 \times 86 \approx 1.03$ GB per step
     - CNN activations: each layer's output written by the convolution, read and written by GroupNorm and by ReLU, and read by the next layer, about 32 MB per workspace frame and 8 MB per wrist frame, 0.08 GB for both timesteps. T5's activations over 16 tokens add 0.02 GB
-    - Totals: Octo-Base $0.71 + 2.06 + 0.10 \approx 2.87$ GB, Octo-Small $0.45 + 1.03 + 0.10 \approx 1.58$ GB
-    - Weights only: Octo-Base $140.7\text{ G} \div 0.71\text{ GB} \approx 198$, Octo-Small $43.8\text{ G} \div 0.45\text{ GB} \approx 97$
+    - Totals: Octo-Base $0.85 + 2.06 + 0.10 \approx 3.01$ GB, Octo-Small $0.58 + 1.03 + 0.10 \approx 1.71$ GB
+    - Weights only: Octo-Base $140.7\text{ G} \div 0.85\text{ GB} \approx 166$, Octo-Small $43.8\text{ G} \div 0.58\text{ GB} \approx 76$
     - TF32 ridge points: A100 $156\text{ TFLOPS} \div 2{,}039\text{ GB/s} \approx 77$, RTX 4090 $82.6 \div 1{,}008 \approx 82$
-    - Roofline time per Octo-Base step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(140.7\text{ G} \div 156\text{ T}, 2.87\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.90, 1.41) = 1.41$ ms, RTX 4090 $\max(1.70, 2.85) = 2.85$ ms, Thor $\max(0.55, 10.51) = 10.51$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. All three are set by bandwidth
+    - Roofline time per Octo-Base step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(140.7\text{ G} \div 156\text{ T}, 3.01\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.90, 1.48) = 1.48$ ms, RTX 4090 $\max(1.70, 2.99) = 2.99$ ms, Thor $\max(0.55, 11.03) = 11.03$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. All three are set by bandwidth
 
 
 
@@ -114,7 +114,7 @@ This section measures Octo-Base on the A100, RTX 4090 and Thor in PyTorch, versi
 - **Model:** Octo-Base with the released octo-base-1.5 weights, run through an unofficial PyTorch port, and T5-base's encoder, in FP32 with TF32 matrix math, as the released checkpoint stores it. On Thor, Octo's own weights are random, since the libraries that read the checkpoint do not run there, with the same shapes and operations.
 - **Inputs:** random frames for two timesteps from the 256 × 256 workspace camera and the 128 × 128 wrist camera, and the instruction "pick up the apple".
 - **One step:** T5 on the instruction, both CNNs on both frames, one transformer pass over 690 tokens, and 20 denoising steps of the head.
-- **Timing:** batch 1, 20 warmup steps, then the median of 100, with CUDA graphs, which capture the whole step once and replay it with a single launch.
+- **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with CUDA graphs, which capture the whole step once and replay it with a single launch.
 
 CUDA graphs matter most on the A100 and 4090, because the model launches many small kernels. Thor gains little.
 
@@ -123,7 +123,7 @@ CUDA graphs matter most on the A100 and 4090, because the model launches many sm
 One step's roofline time from section 2.2, against its measured time. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:
 
 <figure markdown="span">
-  ![Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 1.4 ms, measured 9.7 ms, of which 0.7 ms vision encoder, 6.4 ms language model and 2.6 ms action. RTX 4090: roofline 2.8 ms, measured 7.4 ms, of which 0.4, 5.5 and 1.5 ms. Thor: roofline 10.5 ms, measured 21.0 ms, of which 1.0, 17.8 and 2.2 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
+  ![Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 1.5 ms, measured 9.7 ms, of which 0.7 ms vision encoder, 6.4 ms language model and 2.6 ms action. RTX 4090: roofline 3.0 ms, measured 7.4 ms, of which 0.4, 5.5 and 1.5 ms. Thor: roofline 11.0 ms, measured 21.0 ms, of which 1.0, 17.8 and 2.2 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 - **The transformer is slow because it reads so many image tokens.** Turning the images into tokens is cheap by comparison.
@@ -131,12 +131,12 @@ One step's roofline time from section 2.2, against its measured time. The vision
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel: width is its run time, height its share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One Octo-Base step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer layer. T5 comes first, then the CNNs, then the transformer's taller bars, then the diffusion head's 20 steps of short kernels near 0%. A100: 10.7 ms, 1,852 kernels, T5 14%, vision encoder 14%, transformer 41%, action 3%, 24% on average. RTX 4090: 9.0 ms, 1,947 kernels, T5 34%, vision encoder 34%, transformer 69%, action 9%, 47% on average. Thor: 22.9 ms, 1,688 kernels, T5 64%, vision encoder 52%, transformer 77%, action 25%, 64% on average](../assets/octo/timeline.svg){ width="100%" }
+  ![One Octo-Base step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer layer. T5 comes first, then the CNNs, then the transformer's taller bars, then the diffusion head's 20 steps of short kernels near 0%. A100: 10.2 ms, 1,852 kernels, T5 14%, vision encoder 14%, transformer 41%, action 3%, 25% on average. RTX 4090: 8.5 ms, 1,947 kernels, T5 34%, vision encoder 34%, transformer 69%, action 9%, 49% on average. Thor: 21.4 ms, 1,688 kernels, T5 64%, vision encoder 52%, transformer 77%, action 25%, 69% on average](../assets/octo/timeline.svg){ width="100%" }
 </figure>
 
 - **Kernels too small.** The action head barely uses the GPU, and the transformer does not fill the A100 either.
 - **Repeated work.** The instruction is encoded again in every step, though it rarely changes. It could be encoded once and reused.
-- **On Thor the transformer is already well used,** so only fewer tokens would make it much faster.
+- **Waiting on memory.** On Thor the transformer is limited by how fast it can move data, so fewer tokens, lower precision or fused attention could each make it faster.

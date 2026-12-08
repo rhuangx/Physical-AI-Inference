@@ -33,7 +33,7 @@ def sweep(note, slug):
 
 
 def pi0_parts(slug):
-    """π0 per action: SigLIP 224 at batch 3, Gemma prefill at 800 tokens, 10 expert steps of 50 actions (CUDA graphs)."""
+    """π0 per chunk, the blocks timed separately: SigLIP 224 at batch 3, Gemma prefill at 800 tokens, 10 expert steps of 50 actions (CUDA graphs)."""
     vision = ve.run(sweep("vision-encoders", slug), "siglip224", "graph", 3)["median_ms"]
     prefill = next(r["median_ms"] for r in sweep("language-models", slug)["models"]["gemma2b"]["prefill"]
                    if r["mode"] == "graph" and r["n"] == 800)
@@ -45,7 +45,7 @@ def pi0_parts(slug):
 def fig_pi0():
     bars = [(label.replace("RTX ", ""), list(zip(pi0_parts(slug), [c for _, c in BLOCKS])), f"{sum(pi0_parts(slug)):.0f}")
             for slug, label, _ in ve.GPUS]
-    return ve.fig_vbars([("π0, one action", bars)], BLOCKS, "Time per action (ms)", 20)
+    return ve.fig_vbars([("π0, one chunk of 50 actions", bars)], BLOCKS, "Time per chunk (ms)", 20)
 
 
 def average_util(tl):

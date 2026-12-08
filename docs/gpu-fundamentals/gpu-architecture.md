@@ -19,8 +19,8 @@ The three GPUs side by side:
 | Class | Data center | Desktop | Edge SoC |
 | Architecture | Ampere | Ada Lovelace | Blackwell |
 | SMs | 108 | 128 | 20 |
-| Boost clock | 1.41 GHz | 2.52 GHz | 1.575 GHz |
-| Dense FP16 Tensor peak | 312 TFLOPS | 165 TFLOPS | 258 TFLOPS |
+| Boost clock | 1.41 GHz | 2.52 GHz | 1.575 GHz (MAXN mode) |
+| Dense FP16 Tensor peak | 312 TFLOPS | 165 TFLOPS | 258 TFLOPS (MAXN mode) |
 | Lowest float precision on Tensor Cores | FP16 / BF16 | FP8 | FP4 |
 | Memory | 80 GB HBM2e | 24 GB GDDR6X | 128 GB LPDDR5X, shared with CPU |
 | Memory bandwidth | 2,039 GB/s | 1,008 GB/s | 273 GB/s |
@@ -111,8 +111,8 @@ The A100 and 4090 are **discrete** GPUs: they have their own memory, and input d
 Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest. The 4090 is fast but 24 GB rules out larger models in FP16.
 
 <figure markdown="span">
-  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with private caches, over a 16 MB system cache, the memory control fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }
-  <figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory control fabric.</figcaption>
+  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }
+  <figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory controller fabric.</figcaption>
 </figure>
 
 ??? note "Derivation: peak bandwidth"
@@ -135,6 +135,6 @@ All SMs share one L2 cache in front of DRAM: **40 MB** on the A100, **72 MB** on
 The same GPU can run at different clocks, so every measurement records how the GPU was configured:
 
 - **A100 and 4090:** clocks boost up and down with temperature and power. Lock them with `nvidia-smi --lock-gpu-clocks` so runs are comparable.
-- **Thor:** power modes (`nvpmodel`) set clocks and how many TPCs are online, from 40 W to 130 W. Use the same mode for every run and pin clocks with `jetson_clocks`.
+- **Thor:** power modes (`nvpmodel`) set clocks and how many TPCs are online: 70 W, 90 W, 120 W, which is the default, and MAXN, which has no power budget. Every Thor run in this series uses MAXN, the mode behind the 1.575 GHz and 258 TFLOPS above. Pin the clocks with `jetson_clocks`.
 
 What these numbers mean for inference at batch size 1 is the topic of the next note, [Roofline at Batch Size 1](roofline-batch-1.md).

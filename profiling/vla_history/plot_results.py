@@ -286,15 +286,13 @@ def fig_openvla():
     b.append(text(120, 84, "Instruction", 16, INK, 700, "middle"))
     b.append(f'<rect x="20" y="94" width="200" height="38" rx="10" fill="#ffffff" stroke="{LM}" stroke-width="1.6"/>')
     b.append(text(120, 118, "“pick up the apple”", 13, MUTED, anchor="middle"))
-    b.append(text(110, 162, "Images", 16, INK, 700, "middle"))
-    for k in range(3, 0, -1):
-        b.append(f'<rect x="{20 + 6 * k}" y="{172 + 6 * k}" width="180" height="90" rx="8" fill="#f1f5f9" stroke="{EDGE}" stroke-width="1.2"/>')
+    b.append(text(110, 162, "Image", 16, INK, 700, "middle"))
     b.append(photo("rt1-camera.jpg", 20, 172, 180, 90, "vlacam"))
 
     # OpenVLA
     b.append(f'<rect x="300" y="28" width="480" height="252" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
     arrow(220, 113, 318, 113)
-    arrow(218, 216, 318, 216)
+    arrow(200, 216, 318, 216)
     b.append(text(540, 56, "OpenVLA", 22, INK, 800, "middle"))
     b.append(text(540, 76, "7B parameters", 13, MUTED, anchor="middle"))
     box(318, 96, 150, 34, LM, ["Llama tokenizer"])

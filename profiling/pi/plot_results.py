@@ -191,8 +191,8 @@ def one_denoising_step(tl):
 
 
 # Section 2's FLOPs and bytes per block: SigLIP, Gemma's prefill and the action expert's 10 steps.
-MODELS = [("pi0", "π0, 50 actions", [(660.5e9, 4.259e9), (3332.5e9, 12.352e9), (386.1e9, 12.431e9)], one_denoising_step),
-          ("pi05", "π0.5, 50 actions", [(660.5e9, 4.259e9), (3975.0e9, 14.518e9), (388.9e9, 17.828e9)], one_denoising_step)]
+MODELS = [("pi0", "π0, 50 actions", [(660.5e9, 4.355e9), (3332.5e9, 12.352e9), (386.1e9, 12.431e9)], one_denoising_step),
+          ("pi05", "π0.5, 50 actions", [(660.5e9, 4.355e9), (3975.0e9, 14.518e9), (388.9e9, 17.828e9)], one_denoising_step)]
 
 
 def main():
