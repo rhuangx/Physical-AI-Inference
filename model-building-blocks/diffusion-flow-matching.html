@@ -1456,8 +1456,6 @@ I \approx 60 \text{ FLOP/byte}
 <li><strong>Kernels too small.</strong> Each step is a long chain of tiny operations, and none of them can fill a large GPU.</li>
 <li><strong>Waiting on memory.</strong> On Thor most of the step goes to the matmuls, which read all the weights again.</li>
 </ul>
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
-
 <h3 id="34-steps-and-chunk-length">3.4 Steps and chunk length</h3>
 <figure>
   <img alt="Two panels, one line per GPU. Left, time per chunk against denoising steps from 1 to 10 at 50 actions: straight lines through the origin, reaching 31 ms on A100, 22 ms on RTX 4090 and 49 ms on Thor. Right, time per chunk against chunk length from 10 to 200 actions at 10 steps: shallow lines, rising from 28 to 40 ms on A100, 21 to 30 ms on RTX 4090 and 43 to 72 ms on Thor" src="../assets/diffusion-flow-matching/steps-chunk.svg" width="100%" />

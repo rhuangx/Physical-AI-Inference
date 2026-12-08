@@ -1639,9 +1639,6 @@ I_\text{decode} \approx 1
 <li><strong>Waiting on memory.</strong> Every decode step reads all the weights to produce a single token.</li>
 <li><strong>The A100 also loses time between the reads.</strong> Many tiny operations run there, and they do almost nothing with a large GPU.</li>
 </ul>
-<!-- TODO(run): run.sh timeline on A100, RTX 4090 and Thor for llama2_7b-prefill-280 → OpenVLA prefill matmul / vector / idle split -->
-<!-- TODO(run): run.sh ncu on A100, RTX 4090 and Thor → per-op-class utilization (% of peak FLOP/s, % of peak DRAM bandwidth, SM busy for matmul and vector kernels), one panel per GPU -->
-
 <h3 id="34-prefill">3.4 Prefill</h3>
 <figure>
   <img alt="Achieved prefill TFLOPS against prompt length from 64 to 2048, one panel per model. Throughput rises with prompt length and levels off. At 2048 tokens: A100 173 and 181 TFLOPS, RTX 4090 137 and 143, Thor 68 and 64 for Gemma 2B and Llama 2 7B. The A100 and 4090 drop or stall at 280 and 800 tokens" src="../assets/language-models/prefill-tflops.svg" width="100%" />
