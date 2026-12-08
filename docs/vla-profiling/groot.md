@@ -20,10 +20,10 @@ Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the i
   ![GR00T N1.7, 3.1B parameters. The instruction "pick up the apple" and two camera images of an open drawer with an apple go in, a workspace and a wrist view. Each image goes through a ViT, and Cosmos-Reason2 reads the image tokens with the instruction. Its output goes to a diffusion transformer, which reads the robot state and noise, runs 4 times and outputs a chunk of actions, and the robot reaches into the drawer for the apple](../assets/groot/architecture.svg){ width="100%" }
 </figure>
 
-### 1.2 Tokens
+### 1.2 Image tokens
 
 <figure markdown="span">
-  ![The workspace and wrist images are each cut into 256 patches, go through a ViT of 24 layers, and come out as 64 tokens. One sequence of 141 tokens holds 64 tokens per image and 13 text tokens](../assets/groot/tokens.svg){ width="100%" }
+  ![The instruction "pick up the apple" goes through a tokenizer that adds chat markers, 13 text tokens. The workspace and wrist images at 256 × 256 each go through a ViT of 24 layers into a 16 × 16 grid, and a merge step turns every 2 × 2 patches into one, giving an 8 × 8 grid, 64 tokens. One sequence of 2 × 64 + 13 = 141 tokens holds both images, with the text tokens before, between and after them](../assets/groot/tokens.svg){ width="100%" }
 </figure>
 
 - **A ViT of 24 layers** and width 1024 cuts each image into a 16 × 16 grid of 16-pixel patches, 256 in all. Each image attends only to itself.
@@ -33,7 +33,7 @@ Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the i
 ### 1.3 Vision-language model
 
 <figure markdown="span">
-  ![141 tokens of width 2048 go through the first 16 of the language model's 28 layers. The other 12 are removed. The output of layer 16 goes through 4 more layers and becomes 141 features that the diffusion transformer reads in every denoising step](../assets/groot/backbone.svg){ width="100%" }
+  ![141 tokens of width 2048 go through the language model's layer, repeated 16 times: RMSNorm, attention with 16 heads of 128 and a residual add, then RMSNorm, an MLP of 2048 to 6144 to 2048 and another residual add. Four refining layers added by GR00T follow and give 141 features. Below, the first 16 of the language model's 28 layers are kept and the last 12 removed. In the language model each token attends only to itself and earlier tokens, and in the refining layers to every token](../assets/groot/backbone.svg){ width="100%" }
 </figure>
 
 - **Cosmos-Reason2-2B** is NVIDIA's reasoning model, built on Qwen3-VL. Its language model has 28 layers of width 2048, with 16 query heads, 8 key and value heads and a gated MLP of 6144.
@@ -43,7 +43,7 @@ Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the i
 ### 1.4 Diffusion transformer
 
 <figure markdown="span">
-  ![The diffusion transformer reads 41 tokens, 1 for the robot state and 40 for the actions. A group of four layers repeats 8 times: cross-attention to the 13 text features, self-attention, cross-attention to the 128 image features, and self-attention. The output is the velocity of 40 actions](../assets/groot/diffusion-transformer.svg){ width="100%" }
+  ![The diffusion transformer reads 41 tokens, 1 for the robot state and 40 for the actions. A cross-attention layer and a self-attention layer follow each other, and the pair repeats 16 times. Each layer has an adaptive norm set by the denoising step, attention with 32 heads of 48, a residual add, a LayerNorm, an MLP of 1536 to 6144 to 1536 and another residual add. The cross-attention layers read the 13 text features and the 128 image features in turn. The output goes to the decoder](../assets/groot/diffusion-transformer.svg){ width="100%" }
 </figure>
 
 - **32 layers of width 1536,** each with 32 heads of 48 and an MLP of 6144. At 1.08B parameters it is 3.5× the size of π0's action expert.

@@ -9,7 +9,7 @@ title: "A History of VLAs"
 A vision-language-action model (VLA) takes camera images and an instruction and outputs robot actions. The VLAs profiled in the notes that follow were not designed in one step. Each fixed a limit of the one before. This note traces how their data, architecture and training changed from 2022 to 2026.
 
 <figure markdown="span">
-  ![Timeline of VLAs from late 2022 to late 2026, colored by how each outputs actions. Discrete action tokens: RT-1, RT-2, OpenVLA and π0-FAST. Diffusion or flow matching: Octo, π0, GR00T N1, π0.5, π0.6 and π*0.6, π0.6-MEM, π0.7 and GR00T N1.7. Continuous regression: OpenVLA-OFT. The Open X-Embodiment dataset sits in late 2023, and Gemini Robotics 2.5 in late 2026 with its action output unmarked](../assets/history-of-vlas/timeline.svg){ width="100%" }
+  ![Timeline of VLAs from late 2022 to late 2026, colored by how each outputs actions. Discrete action tokens: RT-1 (130k robot demos, actions as bins), RT-2 (adds knowledge from the web), OpenVLA (RT-2's recipe with open weights) and π0-FAST (compresses action tokens). Diffusion or flow matching: Octo (adapts to new robots), π0 (flow matching, chunks of 50), GR00T N1 (two-speed design for humanoids), π0.5 (works in homes it never saw), π0.6 and π*0.6 (learns from experience), π0.6-MEM (adds memory for long tasks), π0.7 (takes goal images as prompts) and GR00T N1.7 (learns from human video). Continuous regression: OpenVLA-OFT (a chunk in one pass). The Open X-Embodiment dataset, which pools robot data from 21 institutions, sits in late 2023, and Gemini Robotics 2.5 (inference-time reasoning steers around hazards) in late 2026 with its action output unmarked](../assets/history-of-vlas/timeline.svg){ width="100%" }
 </figure>
 
 

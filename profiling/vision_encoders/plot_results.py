@@ -21,7 +21,8 @@ OUT = ROOT / "docs" / "assets" / "vision-encoders"
 sys.path.insert(0, str(ROOT / "profiling" / "common"))
 import charts                                              # noqa: E402
 from op_class import classify_all, split_step              # noqa: E402
-from plot_style import OP_CLASSES                          # noqa: E402
+import plot_style                                          # noqa: E402
+from plot_style import HEADING, LABEL, OP_CLASSES, SMALL, svg       # noqa: E402
 
 # Roofline times use section 2's FLOPs and weight bytes, and the sweep's BF16 dense peaks.
 WORKLOADS = [("siglip224", "SigLIP So400m/14, 224", 219e9, 0.82e9), ("siglip384", "SigLIP So400m/14, 384", 666e9, 0.83e9),
@@ -61,11 +62,6 @@ def run(sweep, model, mode, batch):
     return None
 
 
-def svg(w, h, body):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
-            f'font-family="{FONT}"><rect width="{w}" height="{h}" fill="#ffffff"/>{"".join(body)}</svg>')
-
-
 def text(x, y, s, size=13, color=INK, weight=400, anchor="start"):
     return f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{color}" font-weight="{weight}" text-anchor="{anchor}">{s}</text>'
 
@@ -94,11 +90,11 @@ def fig_vbars(groups, legend, ylabel, tick):
     ys = lambda v: top + ph - v / ymax * ph
     b, lx = [], left
     for lab, color in legend:
-        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, 13)]
+        b += [f'<rect x="{lx}" y="20" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 31.5, lab, SMALL)]
         lx += 20 + 8 * len(lab) + 26
     for v in range(0, ymax + 1, tick):
-        b += [line(left, ys(v), w - right, ys(v)), text(left - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end")]
-    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">{ylabel}</text>')
+        b += [line(left, ys(v), w - right, ys(v)), text(left - 8, ys(v) + 4, str(v), SMALL, MUTED, anchor="end")]
+    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">{ylabel}</text>')
     content = sum(widths) + ggap * (len(groups) - 1)
     inner = sum(len(bars) - 1 for _, bars in groups)
     if inner and content < w - left - right - 16:       # spare width (wide legend): spread the bars, up to 36 px apart
@@ -113,10 +109,10 @@ def fig_vbars(groups, legend, ylabel, tick):
                 hh = v / ymax * ph
                 b.append(f'<rect x="{x:.1f}" y="{y - hh:.1f}" width="{bw}" height="{max(hh - 1, 0.5):.1f}" rx="2" fill="{color}"/>')
                 y -= hh
-            b.append(text(x + bw / 2, y - 6, tlabel, 11.5, INK, 600, "middle"))
-            b.append(text(x + bw / 2, top + ph + 16, blabel, 11, MUTED, anchor="middle"))
+            b.append(text(x + bw / 2, y - 6, tlabel, LABEL, INK, 600, "middle"))
+            b.append(text(x + bw / 2, top + ph + 16, blabel, SMALL, MUTED, anchor="middle"))
             x += bw + bgap
-        b.append(text(x - bgap - gw / 2, top + ph + 36, glabel, 12.5, INK, 700, "middle"))
+        b.append(text(x - bgap - gw / 2, top + ph + 36, glabel, HEADING, INK, 700, "middle"))
         x += ggap - bgap
     return svg(w, h, b)
 
@@ -131,21 +127,21 @@ def fig_tflops_vs_batch(data):
     b = []
     lx = left
     for g in gpus:
-        b += [line(lx, 24, lx + 22, 24, g["color"], 2.5), text(lx + 30, 28.5, g["label"], 13, INK, 600)]
+        b += [line(lx, 24, lx + 22, 24, g["color"], 2.5), text(lx + 30, 28.5, g["label"], SMALL)]
         lx += 120
     pos = {bt: i for i, bt in enumerate(batches)}
     for p, (key, mlabel) in enumerate(MODELS):
         x0 = left + p * (pw + gapx)
         xs = lambda bt: x0 + pos[bt] / (len(batches) - 1) * pw
         ys = lambda v: top + ph - min(v, ymax) / ymax * ph
-        b.append(text(x0, top - 18, mlabel, 14, INK, 700))
+        b.append(text(x0, top - 18, mlabel, HEADING, INK, 700))
         for v in range(0, ymax + 1, 40):
             b.append(line(x0, ys(v), x0 + pw, ys(v)))
             if p == 0:
-                b.append(text(x0 - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end"))
+                b.append(text(x0 - 8, ys(v) + 4, str(v), SMALL, MUTED, anchor="end"))
         for bt in batches:
-            b.append(text(xs(bt), top + ph + 18, str(bt), 12, MUTED, anchor="middle"))
-        b.append(text(x0 + pw / 2, top + ph + 38, "Batch size", 12, MUTED, anchor="middle"))
+            b.append(text(xs(bt), top + ph + 18, str(bt), SMALL, MUTED, anchor="middle"))
+        b.append(text(x0 + pw / 2, top + ph + 38, "Batch size", SMALL, MUTED, anchor="middle"))
         ends = []
         for g in gpus:
             gflops = g["sweep"]["configs"][key]["gflops_analytic"]
@@ -162,8 +158,8 @@ def fig_tflops_vs_batch(data):
         for i in range(1, len(ends)):
             ends[i][0] = max(ends[i][0], ends[i - 1][0] + 15)
         for y, v, color in ends:
-            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, f"{v:.0f}", 12, INK, 600)]
-    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">Achieved TFLOPS</text>')
+            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, f"{v:.0f}", SMALL, INK, 600)]
+    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">Achieved TFLOPS</text>')
     return svg(w, h, b)
 
 
@@ -212,7 +208,7 @@ def stack_panels(panels, titles, crop=44):
         pw, ph = (float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', s).groups())
         top, strip = (crop if i else 0), (28 if title else 0)
         if title:
-            parts.append(text(16, y + 22, title, 14, INK, 700))
+            parts.append(text(16, y + 22, title, HEADING, INK, 700))
         parts.append(f'<svg x="0" y="{y + strip}" width="{pw}" height="{ph - top}" viewBox="0 {top} {pw} {ph - top}">'
                      f'{s[s.index(">") + 1:s.rindex("</svg>")]}</svg>')
         y += strip + ph - top
@@ -235,33 +231,33 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
     parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
     pgap = 18
     pmax = 1.12 * max(max(roof, sum(terms)) for _, bars in panels for _, roof, terms in bars)
-    w, h = 948, top + ph + 34                          # one canvas width for every note, so the fonts match on the page
+    w, h = plot_style.WIDTH, top + ph + 36             # one canvas width for every note, so the fonts match on the page
     left += max(0, (w - 8 - left - len(panels) * pw - (len(panels) - 1) * pgap) / 2)
     lx = (w - 162 - sum(44 + 7.5 * len(lab) for lab, _ in parts)) / 2 if len(panels) == 1 else left            # legend, centred over a single panel
     halo = lambda t: t.replace("<text ", '<text stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ', 1)
     num = lambda v: f"{v:.0f}" if v >= 99.5 else f"{v:.1f}"
     b = [f'<rect x="{lx}" y="13" width="16" height="14" rx="3" fill="#94a3b8"/>',
-         text(lx + 23, 24.5, "Roofline", 13), text(lx + 112, 24.5, "Measured:", 13, MUTED),
-         f'<text transform="translate({left - 38} {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">{ylabel}</text>']
+         text(lx + 23, 24.5, "Roofline", SMALL), text(lx + 112, 24.5, "Measured:", SMALL, MUTED),
+         f'<text transform="translate({left - 38} {top + ph / 2}) rotate(-90)" font-size="{plot_style.SMALL}" fill="{MUTED}" text-anchor="middle">{ylabel}</text>']
     lx += 186
     for lab, color in parts:
-        b += [f'<rect x="{lx}" y="13" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 24.5, lab, 13)]
+        b += [f'<rect x="{lx}" y="13" width="14" height="14" rx="3" fill="{color}"/>', text(lx + 20, 24.5, lab, SMALL)]
         lx += 44 + 7.5 * len(lab)
     for i, (title, bars) in enumerate(panels):
         x0 = left + i * (pw + pgap)
         tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200) if pmax / t <= 6)
         ys = lambda v: top + ph - v / pmax * ph
-        b.append(text(x0 + pw / 2, 58, title, 14, INK, 700, "middle"))
+        b.append(text(x0 + pw / 2, 58, title, plot_style.HEADING, INK, 700, "middle"))
         for v in range(0, int(pmax) + 1, tick):
             b.append(line(x0, ys(v), x0 + pw, ys(v)))
             if i == 0:
-                b.append(text(x0 - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end"))
+                b.append(text(x0 - 8, ys(v) + 4, str(v), plot_style.SMALL, MUTED, anchor="end"))
         slot = pw / len(bars)
         for j, (glabel, roof, terms) in enumerate(bars):
             ms = sum(terms)
             x = x0 + j * slot + (slot - 2 * bw - pair) / 2
             b += [f'<rect x="{x:.1f}" y="{ys(roof):.1f}" width="{bw}" height="{top + ph - ys(roof):.1f}" rx="3" fill="#94a3b8"/>',
-                  halo(text(x + bw / 2, ys(roof) - 6, num(roof), 12, MUTED, 600, "middle"))]
+                  halo(text(x + bw / 2, ys(roof) - 6, num(roof), plot_style.LABEL, MUTED, 600, "middle"))]
             x += bw + pair
             y = top + ph
             for v, (_, color) in zip(terms, parts):
@@ -270,8 +266,8 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
                     continue
                 b.append(f'<rect x="{x:.1f}" y="{y - hh:.1f}" width="{bw}" height="{max(hh - 1, 0.5):.1f}" rx="2" fill="{color}"/>')
                 y -= hh
-            b += [halo(text(x + bw / 2, y - 6, num(ms), 12.5, INK, 700, "middle")),
-                  text(x - pair / 2, top + ph + 20, glabel, 12.5, INK, 600, "middle")]
+            b += [halo(text(x + bw / 2, y - 6, num(ms), plot_style.LABEL, INK, 700, "middle")),
+                  text(x - pair / 2, top + ph + 24, glabel, plot_style.HEADING, INK, 700, "middle")]
     return svg(w, h, b)
 
 

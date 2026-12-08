@@ -56,7 +56,7 @@ A language model runs in two phases:
   ![Attention scores in prefill and decode for the prompt "The quick brown fox". Prefill, a GEMM: a 4 × d matrix Q times a d × 4 matrix K transpose gives a 4 × 4 score matrix, and the model predicts "jumps". Decode 1, a GEMV: "jumps" gives a 1 × d Q, times a d × 5 K transpose whose last column is new, gives 1 × 5 scores, and the model predicts "over". Decode 2: "over" gives 1 × d times d × 6, giving 1 × 6, and the model predicts "the". The KV cache holds The, quick, brown, fox after prefill, then reuses them and adds jumps, then adds over](../assets/language-models/prefill-decode.svg){ width="100%" }
 </figure>
 
-The last prefix token already gives the first new token, so generating $k$ tokens takes one prefill and $k - 1$ decode steps.
+The last prefix token already gives the first new token, so generating $k$ tokens takes one prefill and $k - 1$ decode steps. OpenVLA writes 7 tokens per action, so it needs one prefill and 6 decode steps, while π0 only needs the prefill.
 
 ### 1.4 The KV cache
 
@@ -74,17 +74,6 @@ for $K$ and $V$, in BF16:
 | Llama 2 7B | 524 KB | 419 MB |
 
 Gemma shares one key and value head across all 8 query heads and has fewer layers, so even with wider heads its cache is 28× smaller than Llama 2's.
-
-### 1.5 How VLAs use it
-
-<figure markdown="span">
-  ![Image and prompt tokens branch into two pipelines, with the steps that run the language model highlighted. π0 and the released π0.5: prefill with Gemma 2B (highlighted) writes the prefix KV cache, an action expert reads it in each of 10 flow-matching steps, and outputs a 50-step action chunk. OpenVLA: prefill with Llama 2 7B gives token 1 and decode × 6 gives tokens 2 to 7 (both highlighted), and the 7 action tokens of 256 bins each become one 7-DoF action](../assets/language-models/vla-usage.svg){ width="100%" }
-</figure>
-
-- **π0 only prefills,** and so does the released π0.5. The π0.5 in the paper first writes a subtask as text, which takes decode steps too. A separate action expert reads the language model's KV cache in each flow-matching step, which the Diffusion & Flow Matching note covers.
-- **OpenVLA generates 7 tokens,** one per action dimension, each picking one of 256 bins. Prefill gives the first, and 6 decode steps give the rest.
-
-So π0's language model costs one prefill, and OpenVLA's costs one prefill and 6 decode steps.
 
 
 

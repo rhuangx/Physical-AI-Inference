@@ -22,6 +22,7 @@ ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
 import charts  # noqa: E402 (common/ is on the path once ve is loaded)
 import vla_blocks as vb  # noqa: E402
+from plot_style import LABEL, LAYER_H, NAME, SMALL, STEP_H  # noqa: E402 (common/ is on the path once the script above is loaded)
 TORCH = ROOT / "results" / "rt-1" / "torch"
 
 
@@ -40,31 +41,31 @@ def fig_film_efficientnet():
             b.append(line(x1, y1, x2, y2 - 9, color, 1.6))
             b.append(f'<polygon points="{x2 - 5},{y2 - 10} {x2},{y2} {x2 + 5},{y2 - 10}" fill="{color}"/>')
 
-    def box(x, y, w, h, color, label, sub=None, size=15):
+    def box(x, y, w, h, color, label, sub=None):
         b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{tint[color]}" stroke="{color}" stroke-width="1.6"/>')
         if sub:
-            b.append(text(x + w / 2, y + h / 2 - 3, label, size, INK, 700, "middle"))
-            b.append(text(x + w / 2, y + h / 2 + 15, sub, 12, MUTED, anchor="middle"))
+            b.append(text(x + w / 2, y + h / 2 - 3, label, LABEL, INK, 700, "middle"))
+            b.append(text(x + w / 2, y + h / 2 + 15, sub, SMALL, MUTED, anchor="middle"))
         else:
-            b.append(text(x + w / 2, y + h / 2 + 5, label, size, INK, 700, "middle"))
+            b.append(text(x + w / 2, y + h / 2 + 5, label, LABEL, INK, 700, "middle"))
 
     # instruction -> sentence encoder -> embedding
     b.append(f'<rect x="20" y="30" width="190" height="44" rx="10" fill="#ffffff" stroke="{LM}" stroke-width="1.6"/>')
-    b.append(text(115, 57, "“pick up the apple”", 13, MUTED, anchor="middle"))
+    b.append(text(115, 57, "“pick up the apple”", SMALL, MUTED, anchor="middle"))
     arrow(210, 52, 240, 52)
-    box(240, 30, 230, 44, LM, "Universal Sentence Encoder", size=13.5)
+    box(240, 26, 230, STEP_H, LM, "Universal Sentence Encoder")
     arrow(470, 52, 500, 52)
     box(500, 26, 150, 52, LM, "Embedding", "512 numbers")
 
     # frame -> MBConv -> FiLM -> ... -> MBConv -> FiLM -> 1x1 -> grid -> tokens
-    y, h = 140, 48
+    y, h = 138, STEP_H
     b.append(photo("rt1-camera.jpg", 20, 118, 140, 92, "filmcam"))
-    b.append(text(90, 230, "camera frame", 12, MUTED, anchor="middle"))
+    b.append(text(90, 230, "camera frame", SMALL, MUTED, anchor="middle"))
     arrow(160, y + h / 2, 180, y + h / 2)
     box(180, y, 90, h, VIS, "MBConv")
     arrow(270, y + h / 2, 290, y + h / 2)
     box(290, y, 70, h, LM, "FiLM")
-    b.append(text(392, y + h / 2 + 5, "…", 20, MUTED, 700, "middle"))
+    b.append(text(392, y + h / 2 + 5, "…", NAME, MUTED, 700, "middle"))
     arrow(360, y + h / 2, 376, y + h / 2)
     arrow(408, y + h / 2, 424, y + h / 2)
     box(424, y, 90, h, VIS, "MBConv")
@@ -76,9 +77,9 @@ def fig_film_efficientnet():
     for r in range(9):
         for c in range(9):
             b.append(f'<rect x="{750 + c * 9}" y="{124 + r * 9}" width="8" height="8" rx="1.5" fill="{tint[VIS]}" stroke="{VIS}" stroke-width="0.8"/>')
-    b.append(text(790, 222, "9 × 9 × 512", 12, MUTED, anchor="middle"))
+    b.append(text(790, 222, "9 × 9 × 512", SMALL, MUTED, anchor="middle"))
     arrow(836, y + h / 2, 856, y + h / 2)
-    box(856, y - 6, 124, h + 12, VIS, "81 tokens", "per frame")
+    box(856, y, 124, h, VIS, "81 tokens", "per frame")
 
     # the embedding feeds every FiLM layer
     b.append(line(569, 78, 569, 104, LM, 1.6))
@@ -87,7 +88,7 @@ def fig_film_efficientnet():
     arrow(569, 104, 569, y, LM)
 
     # what FiLM does
-    b.append(text(500, 272, "FiLM after each of the 26 MBConv blocks:  output = scale × input + shift, per channel", 13, INK, anchor="middle"))
+    b.append(text(500, 272, "FiLM after each of the 26 MBConv blocks:  output = scale × input + shift, per channel", SMALL, INK, anchor="middle"))
     return svg(W, H, b)
 
 
@@ -105,19 +106,19 @@ def fig_tokenlearner():
 
     def box(x, y, w, h, color, label, sub=None):
         b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{tint[color]}" stroke="{color}" stroke-width="1.6"/>')
-        b.append(text(x + w / 2, y + h / 2 + (-3 if sub else 5), label, 15, INK, 700, "middle"))
+        b.append(text(x + w / 2, y + h / 2 + (-3 if sub else 5), label, LABEL, INK, 700, "middle"))
         if sub:
-            b.append(text(x + w / 2, y + h / 2 + 15, sub, 12, MUTED, anchor="middle"))
+            b.append(text(x + w / 2, y + h / 2 + 15, sub, SMALL, MUTED, anchor="middle"))
 
     cy = 100
     # 81 feature tokens
     for r in range(9):
         for c in range(9):
             b.append(f'<rect x="{30 + c * 10}" y="{cy - 45 + r * 10}" width="9" height="9" rx="1.5" fill="{tint[VIS]}" stroke="{VIS}" stroke-width="0.8"/>')
-    b.append(text(74, cy + 66, "81 tokens", 13, INK, 700, "middle"))
-    b.append(text(74, cy + 83, "9 × 9 × 512", 12, MUTED, anchor="middle"))
+    b.append(text(74, cy + 66, "81 tokens", LABEL, INK, 700, "middle"))
+    b.append(text(74, cy + 83, "9 × 9 × 512", SMALL, MUTED, anchor="middle"))
     arrow(124, cy, 150)
-    box(150, cy - 28, 110, 56, TOK, "MLP", "512 → 64 → 8")
+    box(150, cy - 26, 110, STEP_H, TOK, "MLP", "512 → 64 → 8")
     arrow(260, cy, 284)
 
     # 8 attention maps (4 drawn), each a softmax over the 81 positions
@@ -130,11 +131,11 @@ def fig_tokenlearner():
                 op = 0.08 + 0.92 * wgt
                 b.append(f'<rect x="{x0 + c * 5.6:.1f}" y="{cy - 25 + r * 5.6:.1f}" width="5" height="5" fill="{TOK}" opacity="{op:.2f}"/>')
         b.append(f'<rect x="{x0 - 2}" y="{cy - 27}" width="54" height="54" rx="4" fill="none" stroke="{TOK}" stroke-width="1.2"/>')
-    b.append(text(553, cy + 5, "…", 20, MUTED, 700, "middle"))
-    b.append(text(420, cy + 66, "8 attention maps", 13, INK, 700, "middle"))
-    b.append(text(420, cy + 83, "one weight per position", 12, MUTED, anchor="middle"))
+    b.append(text(553, cy + 5, "…", NAME, MUTED, 700, "middle"))
+    b.append(text(420, cy + 66, "8 attention maps", LABEL, INK, 700, "middle"))
+    b.append(text(420, cy + 83, "one weight per position", SMALL, MUTED, anchor="middle"))
     arrow(572, cy, 596)
-    box(596, cy - 28, 128, 56, TOK, "Weighted", "average per map")
+    box(596, cy - 26, 128, STEP_H, TOK, "Weighted", "average per map")
     arrow(724, cy, 746)
 
     # the maps weight the original 81 features
@@ -142,16 +143,16 @@ def fig_tokenlearner():
     b.append(line(74, cy - 68, 660, cy - 68, VIS, 1.4))
     b.append(line(660, cy - 68, 660, cy - 38, VIS, 1.4))
     b.append(f'<polygon points="655,{cy - 38} 660,{cy - 28} 665,{cy - 38}" fill="{VIS}"/>')
-    b.append(text(367, cy - 74, "features", 12, MUTED, anchor="middle"))
+    b.append(text(367, cy - 74, "features", SMALL, MUTED, anchor="middle"))
 
     # 8 kept tokens, then 48 over six frames
     for k in range(8):
         b.append(f'<rect x="748" y="{cy - 46 + k * 12}" width="28" height="9" rx="4.5" fill="{tint[TOK]}" stroke="{TOK}" stroke-width="1.2"/>')
-    b.append(text(762, cy + 66, "8 tokens", 13, INK, 700, "middle"))
-    b.append(text(762, cy + 83, "per frame", 12, MUTED, anchor="middle"))
+    b.append(text(762, cy + 66, "8 tokens", LABEL, INK, 700, "middle"))
+    b.append(text(762, cy + 83, "per frame", SMALL, MUTED, anchor="middle"))
     arrow(786, cy, 858)
-    b.append(text(822, cy - 10, "× 6 frames", 12, MUTED, anchor="middle"))
-    box(858, cy - 30, 122, 60, TOK, "48 tokens", "to the transformer")
+    b.append(text(822, cy - 10, "× 6 frames", SMALL, MUTED, anchor="middle"))
+    box(858, cy - 26, 122, STEP_H, TOK, "48 tokens", "to the transformer")
     return svg(W, H, b)
 
 
@@ -168,56 +169,56 @@ def fig_transformer():
         b.append(line(x1, y, x2 - 9, y, INK, 1.6))
         b.append(f'<polygon points="{x2 - 10},{y - 5} {x2},{y} {x2 - 10},{y + 5}" fill="{INK}"/>')
 
-    def box(x, w, color, label, sub=None, h=56, y=None):
+    def box(x, w, color, label, sub=None, h=STEP_H, y=None):
         y = cy - h / 2 if y is None else y
         b.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{tint[color]}" stroke="{color}" stroke-width="1.6"/>')
-        b.append(text(x + w / 2, y + h / 2 + (-3 if sub else 5), label, 14, INK, 700, "middle"))
+        b.append(text(x + w / 2, y + h / 2 + (-3 if sub else 5), label, LABEL, INK, 700, "middle"))
         if sub:
-            b.append(text(x + w / 2, y + h / 2 + 15, sub, 12, MUTED, anchor="middle"))
+            b.append(text(x + w / 2, y + h / 2 + 15, sub, SMALL, MUTED, anchor="middle"))
 
     # 48 tokens: six frames of 8
     for f in range(6):
         for k in range(8):
             b.append(f'<rect x="{24 + f * 24}" y="{cy - 46 + k * 12}" width="18" height="8" rx="4" fill="{tint[TOK]}" stroke="{TOK}" stroke-width="1"/>')
-    b.append(text(90, cy + 68, "48 tokens", 13, INK, 700, "middle"))
-    b.append(text(90, cy + 85, "6 frames × 8, + position", 12, MUTED, anchor="middle"))
+    b.append(text(90, cy + 68, "48 tokens", LABEL, INK, 700, "middle"))
+    b.append(text(90, cy + 85, "6 frames × 8, + position", SMALL, MUTED, anchor="middle"))
     arrow(170, 214)
 
     # one layer, repeated 8 times
-    b.append(f'<rect x="214" y="{cy - 82}" width="560" height="164" rx="14" fill="#ffffff" stroke="{TRF}" stroke-width="1.6"/>')
     for k in (2, 1):
         b.append(f'<rect x="{214 + 5 * k}" y="{cy - 82 + 5 * k}" width="560" height="164" rx="14" fill="none" stroke="{TRF}" stroke-width="1" opacity="0.5"/>')
-    b.append(text(760, cy - 60, "× 8 layers", 13, TRF, 700, "end"))
+    b.append(f'<rect x="214" y="{cy - 82}" width="560" height="164" rx="14" fill="#ffffff" stroke="{TRF}" stroke-width="1.6"/>')
+    b.append(text(760, cy - 60, "× 8 layers", LABEL, TRF, 700, "end"))
 
     def norm(x):
-        b.append(f'<rect x="{x}" y="{cy - 26}" width="26" height="52" rx="6" fill="#ffffff" stroke="{EDGE}" stroke-width="1.4"/>')
-        b.append(f'<text transform="translate({x + 17} {cy}) rotate(-90)" font-size="11" fill="{MUTED}" text-anchor="middle">Norm</text>')
+        b.append(f'<rect x="{x}" y="{cy - LAYER_H / 2}" width="26" height="{LAYER_H}" rx="6" fill="#ffffff" stroke="{EDGE}" stroke-width="1.4"/>')
+        b.append(f'<text transform="translate({x + 17} {cy}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">Norm</text>')
 
     def add(x):
         b.append(f'<circle cx="{x}" cy="{cy}" r="10" fill="#ffffff" stroke="{INK}" stroke-width="1.4"/>')
-        b.append(text(x, cy + 5, "+", 15, INK, 700, "middle"))
+        b.append(text(x, cy + 5, "+", LABEL, INK, 700, "middle"))
 
     b.append(line(214, cy, 232, cy, INK, 1.6))
     norm(232)
     arrow(258, 272)
-    box(272, 150, TRF, "Attention", "8 heads × 128", h=64)
+    box(272, 150, TRF, "Attention", "8 heads × 128", h=LAYER_H)
     for r in range(5):
         for c in range(r + 1):
             b.append(f'<rect x="{392 + c * 5}" y="{cy + 34 + r * 5}" width="4" height="4" fill="{TRF}"/>')
-    b.append(text(392, cy + 74, "causal", 10, MUTED))
+    b.append(text(392, cy + 74, "causal", SMALL, MUTED))
     arrow(422, 442)
     add(452)
     arrow(462, 478)
     norm(478)
     arrow(504, 518)
-    box(518, 150, TRF, "Linear", "512 → 512, no activation", h=64)
-    arrow(668, 686)
-    add(696)
+    box(518, 164, TRF, "Linear", "512 → 512, no activation", h=LAYER_H)
+    arrow(682, 698)
+    add(708)
     b.append(f'<path d="M226,{cy} L226,{cy - 50} L452,{cy - 50} L452,{cy - 10}" fill="none" stroke="{MUTED}" stroke-width="1.2"/>')
-    b.append(f'<path d="M466,{cy} L466,{cy - 50} L696,{cy - 50} L696,{cy - 10}" fill="none" stroke="{MUTED}" stroke-width="1.2"/>')
+    b.append(f'<path d="M466,{cy} L466,{cy - 50} L708,{cy - 50} L708,{cy - 10}" fill="none" stroke="{MUTED}" stroke-width="1.2"/>')
 
     # output head
-    arrow(706, 790)
+    arrow(718, 790)
     box(790, 92, ACT, "Linear", "512 → 256")
     arrow(882, 900)
     box(900, 80, ACT, "Action", "tokens")
@@ -243,12 +244,12 @@ def fig_action_tokens():
                 fill = ACT if k == peak else light
                 b.append(f'<rect x="{x + k * 5}" y="{top:.1f}" width="4" height="{hgt:.1f}" fill="{fill}" stroke="{ACT}" stroke-width="0.5"/>')
             b.append(line(x - 2, 141, x + 60, 141, EDGE, 1))
-            b.append(text(x + 29, 162, dname, 12, MUTED, anchor="middle"))
+            b.append(text(x + 29, 162, dname, SMALL, MUTED, anchor="middle"))
             x += 70
-        b.append(text((gx0 + x - 12) / 2, 50, gname, 15, INK, 700, "middle"))
+        b.append(text((gx0 + x - 12) / 2, 50, gname, LABEL, INK, 700, "middle"))
         b.append(line(gx0, 60, x - 12, 60, ACT, 1.4))
         x += 24
-    b.append(text(500, 196, "Each token is a choice among 256 bins over that dimension's range. The most likely bin becomes the command.", 13, INK, anchor="middle"))
+    b.append(text(500, 196, "Each token is a choice among 256 bins over that dimension's range. The most likely bin becomes the command.", SMALL, INK, anchor="middle"))
     return svg(W, H, b)
 
 

@@ -20,7 +20,7 @@ Every step, Octo reads the two most recent frames from a workspace camera at 256
   ![Octo, 27M or 93M parameters. The instruction goes through a T5 encoder into task tokens, and the camera frames go through a CNN into observation tokens. A transformer runs over the task, observation and readout tokens, and the readout token feeds a diffusion head that outputs continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/octo-architecture.svg){ width="100%" }
 </figure>
 
-### 1.2 Tokens
+### 1.2 Image tokens
 
 <figure markdown="span">
   ![The instruction "pick up the apple" goes through the frozen T5 encoder into 16 instruction tokens. The workspace frame at 256 × 256 goes through a CNN of 4 stride-2 convolutions into a 16 × 16 grid, 256 tokens, and the wrist frame at 128 × 128 into an 8 × 8 grid, 64 tokens. One step's sequence is 690 tokens: 16 instruction tokens in front, then two timesteps, each with 16 instruction tokens, 256 workspace tokens, 64 wrist tokens and 1 readout token](../assets/octo/tokens.svg){ width="100%" }

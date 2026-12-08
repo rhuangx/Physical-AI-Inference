@@ -19,6 +19,7 @@ ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
+from plot_style import HEADING, LABEL, SMALL  # noqa: E402 (common/ is on the path once the script above is loaded)
 
 charts, OP_CLASSES = ve.charts, ve.OP_CLASSES
 
@@ -48,9 +49,9 @@ def measured(sweep, model, kind, n):
 def legend_gpus(b, gpus, x, y, swatch="line"):
     for g in gpus:
         if swatch == "line":
-            b += [line(x, y, x + 22, y, g["color"], 2.5), text(x + 30, y + 4.5, g["label"], 13, INK, 600)]
+            b += [line(x, y, x + 22, y, g["color"], 2.5), text(x + 30, y + 4.5, g["label"], SMALL)]
         else:
-            b += [f'<rect x="{x}" y="{y - 7}" width="14" height="14" rx="3" fill="{g["color"]}"/>', text(x + 20, y + 4.5, g["label"], 13, INK, 600)]
+            b += [f'<rect x="{x}" y="{y - 7}" width="14" height="14" rx="3" fill="{g["color"]}"/>', text(x + 20, y + 4.5, g["label"], SMALL)]
         x += 120
 
 
@@ -66,12 +67,12 @@ def small_multiples(data, xs_values, value, ymax, yticks, yfmt, ylabel, xlabel, 
         x0 = left + p * (pw + gapx)
         xs = lambda i: x0 + i / (len(xs_values) - 1) * pw
         ys = lambda v: top + ph - min(v, ymax) / ymax * ph
-        b.append(text(x0, top - 18, mlabel, 14, INK, 700))
+        b.append(text(x0, top - 18, mlabel, HEADING, INK, 700))
         for v in yticks:
-            b += [line(x0, ys(v), x0 + pw, ys(v)), text(x0 - 8, ys(v) + 4, yfmt(v), 12, MUTED, anchor="end")]
+            b += [line(x0, ys(v), x0 + pw, ys(v)), text(x0 - 8, ys(v) + 4, yfmt(v), SMALL, MUTED, anchor="end")]
         for i, xv in enumerate(xs_values):
-            b.append(text(xs(i), top + ph + 18, str(xv), 12, MUTED, anchor="middle"))
-        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, 12, MUTED, anchor="middle"))
+            b.append(text(xs(i), top + ph + 18, str(xv), SMALL, MUTED, anchor="middle"))
+        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, SMALL, MUTED, anchor="middle"))
         ends = []
         for g in gpus:
             vals = [value(g["sweep"], model, xv) for xv in xs_values]
@@ -84,8 +85,8 @@ def small_multiples(data, xs_values, value, ymax, yticks, yfmt, ylabel, xlabel, 
         for i in range(1, len(ends)):
             ends[i][0] = max(ends[i][0], ends[i - 1][0] + 15)
         for y, v, color in ends:
-            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, end_fmt(v), 12, INK, 600)]
-    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">{ylabel}</text>')
+            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, end_fmt(v), SMALL, INK, 600)]
+    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">{ylabel}</text>')
     return svg(w, h, b)
 
 

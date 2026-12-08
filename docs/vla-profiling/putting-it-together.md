@@ -41,7 +41,7 @@ A **policy call** is one run of the whole model, from camera images to new actio
 LIBERO is a simulated benchmark of robot arm tasks. Each point is a model's reported success rate, averaged over four task suites, against its step time measured on Thor. Up and to the left is better:
 
 <figure markdown="span">
-  ![LIBERO success rate against measured time per step on Thor. Octo 75.1% at 21.0 ms, OpenVLA 76.5% at 457 ms, π0 94.2% at 153 ms, π0.5 96.9% at 181 ms, GR00T N1.7 97.0% at 74.3 ms and OpenVLA-OFT 97.1% at 180 ms. GR00T N1.7 is the fastest of the accurate group](../assets/vla-putting-it-together/accuracy-vs-speed.svg){ width="700" }
+  ![LIBERO success rate against measured time per step on Thor. Octo 75.1% at 21.0 ms, OpenVLA 76.5% at 457 ms, π0 94.2% at 153 ms, π0.5 96.9% at 181 ms, GR00T N1.7 97.0% at 74.3 ms and OpenVLA-OFT 97.1% at 180 ms. GR00T N1.7 is the fastest of the accurate group](../assets/vla-putting-it-together/accuracy-vs-speed.svg){ width="100%" }
 </figure>
 
 - **Slower is not more accurate.** OpenVLA is the slowest model and scores about the same as Octo, the fastest here.

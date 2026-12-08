@@ -20,10 +20,10 @@ Every step, π0 reads up to three camera frames at 224 × 224, the instruction a
   ![π0, 3.3B parameters. The instruction "pick up the apple" and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }
 </figure>
 
-### 1.2 Tokens
+### 1.2 Image tokens
 
 <figure markdown="span">
-  ![Three camera images of an open drawer with an apple, a workspace, an overhead and a wrist view, each go through SigLIP, 412M parameters, giving 256 tokens each. Two sequences drawn to the same scale: π0 has 816 tokens, 3 × 256 image tokens and 48 prompt tokens. π0.5 has 968, 3 × 256 image tokens and 200 tokens for the prompt and the robot state](../assets/pi/tokens.svg){ width="100%" }
+  ![The instruction "pick up the apple" goes through a tokenizer that pads it to a fixed length, 48 or 200 prompt tokens. Three camera images of an open drawer with an apple at 224 × 224, a workspace, an overhead and a wrist view, each go through SigLIP, 27 layers, into a 16 × 16 grid, 256 tokens each. Gemma reads them as one sequence, drawn to the same scale for both models: 3 × 256 + 48 = 816 tokens in π0, and 3 × 256 + 200 = 968 in π0.5, whose prompt also holds the robot state](../assets/pi/tokens.svg){ width="100%" }
 </figure>
 
 - **SigLIP So400m/14** cuts each frame into a 16 × 16 grid of 14-pixel patches, 256 tokens, and a linear layer of 1152 → 2048 maps them to Gemma's width. Each camera runs on its own.

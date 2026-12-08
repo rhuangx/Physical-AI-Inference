@@ -31,7 +31,7 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 π0 outputs a chunk of 50 actions at a time. These are the three blocks timed on their own and added up, with all three cameras in one batch:
 
 <figure markdown="span">
-  ![Time of π0's three blocks, each timed on its own, added up for one chunk of 50 actions as stacked bars split into vision encoder, language model and action expert. A100: 6.6 + 22.4 + 30.9, about 60 ms. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="522" }
+  ![Time of π0's three blocks, each timed on its own, added up for one chunk of 50 actions as stacked bars split into vision encoder, language model and action expert. A100: 6.6 + 22.4 + 30.9, about 60 ms. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="100%" }
 </figure>
 
 - **The blocks add up to 57 to 60 ms on the A100 and RTX 4090, and 121 ms on Thor.** The language model and the action expert take most of it, and the vision encoder 11 to 14%.
@@ -45,7 +45,7 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 Each bar is one block's average utilization over a pass: every kernel's estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, weighted by its run time, with idle gaps counted as 0.
 
 <figure markdown="span">
-  ![Average utilization over one pass as bars, one group per GPU with one bar per block. A100: vision encoder 23%, language model prefill 59%, action expert 11%. RTX 4090: 53%, 87%, 37%. Thor: 70%, 63%, 62%](../assets/putting-it-together/utilization.svg){ width="576" }
+  ![Average utilization over one pass as bars, one group per GPU with one bar per block. A100: vision encoder 23%, language model prefill 59%, action expert 11%. RTX 4090: 53%, 87%, 37%. Thor: 70%, 63%, 62%](../assets/putting-it-together/utilization.svg){ width="100%" }
 </figure>
 
 - **Large kernels use more of a large GPU.** The language model's prefill reaches 59% on the A100 and 87% on the 4090.

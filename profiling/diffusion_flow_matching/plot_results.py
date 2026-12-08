@@ -20,6 +20,7 @@ ve = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ve)
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
+from plot_style import HEADING, LABEL, SMALL  # noqa: E402 (common/ is on the path once the script above is loaded)
 STEPS, CHUNKS = [1, 2, 4, 6, 8, 10], [10, 25, 50, 100, 200]
 charts, OP_CLASSES = ve.charts, ve.OP_CLASSES
 # Section 2: one chunk is 10 steps of 50 actions, 382 GFLOPs, reading the 0.62 GB of weights and the 15 MB KV cache each step.
@@ -51,7 +52,7 @@ def fig_steps_chunk(data):
     b = []
     ve_legend = left
     for g in gpus:
-        b += [line(ve_legend, 24, ve_legend + 22, 24, g["color"], 2.5), text(ve_legend + 30, 28.5, g["label"], 13, INK, 600)]
+        b += [line(ve_legend, 24, ve_legend + 22, 24, g["color"], 2.5), text(ve_legend + 30, 28.5, g["label"], SMALL)]
         ve_legend += 120
     panels = [("Denoising steps, 50 actions", STEPS, lambda sw, v: measured(sw, v, 50), "Steps"),
               ("Chunk length, 10 steps", CHUNKS, lambda sw, v: measured(sw, 10, v), "Actions per chunk")]
@@ -59,12 +60,12 @@ def fig_steps_chunk(data):
         x0 = left + p * (pw + gapx)
         xs = lambda v: x0 + v / xvals[-1] * pw
         ys = lambda v: top + ph - v / ymax * ph
-        b.append(text(x0, top - 18, title, 14, INK, 700))
+        b.append(text(x0, top - 18, title, HEADING, INK, 700))
         for v in range(0, ymax + 1, 20):
-            b += [line(x0, ys(v), x0 + pw, ys(v)), text(x0 - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end")]
+            b += [line(x0, ys(v), x0 + pw, ys(v)), text(x0 - 8, ys(v) + 4, str(v), SMALL, MUTED, anchor="end")]
         for v in (xvals if p == 0 else [0, 50, 100, 150, 200]):
-            b.append(text(xs(v), top + ph + 18, str(v), 12, MUTED, anchor="middle"))
-        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, 12, MUTED, anchor="middle"))
+            b.append(text(xs(v), top + ph + 18, str(v), SMALL, MUTED, anchor="middle"))
+        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, SMALL, MUTED, anchor="middle"))
         ends = []
         for g in gpus:
             vals = [value(g["sweep"], v) for v in xvals]
@@ -77,8 +78,8 @@ def fig_steps_chunk(data):
         for i in range(1, len(ends)):
             ends[i][0] = max(ends[i][0], ends[i - 1][0] + 15)
         for y, v, color in ends:
-            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, f"{v:.0f}", 12, INK, 600)]
-    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">Time per chunk (ms)</text>')
+            b += [f'<circle cx="{x0 + pw + 12}" cy="{y:.1f}" r="3.5" fill="{color}"/>', text(x0 + pw + 19, y + 4, f"{v:.0f}", SMALL, INK, 600)]
+    b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">Time per chunk (ms)</text>')
     return svg(w, h, b)
 
 

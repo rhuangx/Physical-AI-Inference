@@ -22,6 +22,7 @@ _spec.loader.exec_module(ve)
 charts = ve.charts
 svg, text, line = ve.svg, ve.text, ve.line
 INK, MUTED, GRID = ve.INK, ve.MUTED, ve.GRID
+from plot_style import HEADING, LABEL, NAME  # noqa: E402 (common/ is on the path once the script above is loaded)
 BLOCKS = [("Vision encoder", "#6250d6"), ("Language model", "#eda100"), ("Action expert", "#e87ba4")]
 PASS_STYLE = [("Vision", "#6250d6"), ("Prefill", "#eda100"), ("Expert", "#e87ba4")]
 PASSES = [("Vision encoder", "vision-encoders", "siglip224-b1"), ("Language model prefill", "language-models", "gemma2b-prefill-800"),
@@ -105,7 +106,7 @@ def fig_architecture():
 
     def bar(x, w, title):
         b.append(f'<rect x="{x}" y="{oy + 50}" width="{w}" height="70" rx="12" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>')
-        b.append(text(x + w / 2, oy + 91, title, 19, INK, 700, "middle"))
+        b.append(text(x + w / 2, oy + 91, title, NAME, INK, 700, "middle"))
 
     # Language model over three image groups and the prompt
     for i in range(3):
@@ -114,10 +115,10 @@ def fig_architecture():
         cx = x + 70
         b.append(f'<polygon points="{cx - 70},{oy + 245} {cx + 70},{oy + 245} {cx + 50},{oy + 185} {cx - 50},{oy + 185}" '
                  f'fill="{tint[VIS]}" stroke="{VIS}" stroke-width="1.8"/>')
-        b.append(text(cx, oy + 222, "SigLIP", 16, INK, 700, "middle"))
+        b.append(text(cx, oy + 222, "SigLIP", HEADING, INK, 700, "middle"))
         b.append(camera_view(i, cx - 70, oy + 258, 140, 50))
     group(490, 170, 4, LM)
-    b.append(text(575, oy + 222, "“pick up the apple”", 16, INK, anchor="middle"))
+    b.append(text(575, oy + 222, "“pick up the apple”", HEADING, INK, anchor="middle"))
     up(575, oy + 205, oy + 162)
     bar(28, 644, "Gemma 2B")
 
@@ -128,13 +129,13 @@ def fig_architecture():
         b.append(f'<rect x="{cx - 9}" y="{oy - 6}" width="18" height="{oy + 190 - (oy - 6)}" rx="9" fill="none" stroke="{EXP}" stroke-width="1.4" stroke-dasharray="4 4"/>')
         up(cx, oy - 6, oy - 30)
     for cx, lab in zip(cols, ("a₁", "a₂", "…", "a₅₀")):
-        b.append(text(cx, oy - 38, lab, 16, INK, 600, "middle"))
+        b.append(text(cx, oy - 38, lab, HEADING, INK, 600, "middle"))
     bar(695, 285, "Action expert")
-    b.append(text(735, oy + 222, "state", 15, INK, anchor="middle"))
+    b.append(text(735, oy + 222, "state", LABEL, INK, anchor="middle"))
     up(735, oy + 205, oy + 162)
-    b.append(text(875, oy + 232, "noise", 15, INK, anchor="middle"))
+    b.append(text(875, oy + 232, "noise", LABEL, INK, anchor="middle"))
     up(875, oy + 215, oy + 194)
-    b.append(text(875, oy + 262, "× 10 steps", 15, EXP, 700, "middle"))
+    b.append(text(875, oy + 262, "× 10 steps", LABEL, EXP, 700, "middle"))
     return svg(W, H, b)
 
 

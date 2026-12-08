@@ -21,6 +21,7 @@ ov = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ov)
 ve, vb = ov.ve, ov.vb
 svg, text, line, legend, INK, MUTED, EDGE = ve.svg, ve.text, ve.line, ve.charts.legend, ve.INK, ve.MUTED, "#94a3b8"
+from plot_style import HEADING, LABEL, SMALL  # noqa: E402 (common/ is on the path once the script above is loaded)
 VIS, LM, ACT = (c for _, c in vb.PARTS)
 COMPUTE, MEMORY = "#6250d6", "#2a9d8f"
 
@@ -58,10 +59,10 @@ def fig_steps():
             ("GR00T N1.7", "2026", [(VIS, 1), (LM, 1), (ACT, 4)], 40, "flow matching")]
     top, rh = 70, 40
     b = legend(vb.PARTS, 150, 24)
-    b += [text(150, 58, "Model passes per policy call", 13, MUTED), text(640, 58, "Future actions per call", 13, MUTED)]
+    b += [text(150, 58, "Model passes per policy call", SMALL, MUTED), text(640, 58, "Future actions per call", SMALL, MUTED)]
     for i, (name, year, parts, n, how) in enumerate(rows):
         y = top + i * rh
-        b += [text(16, y + 17, name, 14, INK, 700), text(16, y + 31, year, 11, MUTED)]
+        b += [text(16, y + 17, name, LABEL, INK, 700), text(16, y + 31, year, SMALL, MUTED)]
         x = 150
         for color, count in parts:
             w = 14 if color == ACT else 30
@@ -71,7 +72,7 @@ def fig_steps():
             x += 6
         for k in range(n):
             b.append(f'<circle cx="{645 + 8 * (k % 25)}" cy="{y + (13 if n > 25 else 17) + 9 * (k // 25)}" r="3" fill="{INK}"/>')
-        b.append(text(856, y + 21, f"{n}, {how}", 12.5, INK, 600))
+        b.append(text(856, y + 21, f"{n}, {how}", LABEL, INK, 600))
     return svg(1000, top + len(rows) * rh + 6, b)
 
 
@@ -82,22 +83,22 @@ def fig_accuracy():
     xmax, y0, y1 = 500, 70, 100
     xs = lambda v: left + v / xmax * pw
     ys = lambda v: top + ph - (v - y0) / (y1 - y0) * ph
-    b = [f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="12" fill="{MUTED}" text-anchor="middle">LIBERO success (%)</text>',
-         text(left + pw / 2, top + ph + 38, "Time per step on Thor (ms)", 12, MUTED, anchor="middle")]
+    b = [f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">LIBERO success (%)</text>',
+         text(left + pw / 2, top + ph + 38, "Time per step on Thor (ms)", SMALL, MUTED, anchor="middle")]
     for v in range(70, 101, 10):
-        b += [line(left, ys(v), left + pw, ys(v)), text(left - 8, ys(v) + 4, str(v), 12, MUTED, anchor="end")]
+        b += [line(left, ys(v), left + pw, ys(v)), text(left - 8, ys(v) + 4, str(v), SMALL, MUTED, anchor="end")]
     for v in range(0, xmax + 1, 100):
-        b += [line(xs(v), top, xs(v), top + ph), text(xs(v), top + ph + 18, str(v), 12, MUTED, anchor="middle")]
+        b += [line(xs(v), top, xs(v), top + ph), text(xs(v), top + ph + 18, str(v), SMALL, MUTED, anchor="middle")]
     # label offsets: (dx, dy, anchor)
     place = {"Octo-Base": (11, 4.5, "start"), "OpenVLA": (-11, 4.5, "end"), "OpenVLA-OFT": (6, -11, "start"), "π0": (-11, 4.5, "end"),
-             "π0.5": (9, 16, "start"), "GR00T N1.7": (-11, 4.5, "end")}
+             "π0.5": (9, 16, "start"), "GR00T N1.7": (11, 4.5, "start")}
     for name, folder, _, key, libero in MODELS:
         if libero is None:
             continue
         x, y = xs(step_ms(folder, key, slug)), ys(libero)
         dx, dy, anchor = place[name]
         b += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{color}" stroke="#ffffff" stroke-width="1.5"/>',
-              halo(text(x + dx, y + dy, name, 13, INK, 600, anchor))]
+              halo(text(x + dx, y + dy, name, LABEL, INK, 600, anchor))]
     return svg(left + pw + 20, top + ph + 48, b)
 
 
@@ -109,34 +110,34 @@ def fig_openvla():
     xs = lambda v: left + v / 100 * pw
     b = []
     for v in range(0, 101, 25):
-        b += [line(xs(v), top, xs(v), top + rh * len(rows)), text(xs(v), top + rh * len(rows) + 18, str(v), 12, MUTED, anchor="middle")]
+        b += [line(xs(v), top, xs(v), top + rh * len(rows)), text(xs(v), top + rh * len(rows) + 18, str(v), SMALL, MUTED, anchor="middle")]
     for i, (name, v) in enumerate(rows):
         y = top + i * rh
-        b += [text(left - 12, y + 21.5, name, 13, INK, 600, "end"), f'<rect x="{left}" y="{y + 6}" width="{xs(v) - left:.1f}" height="22" rx="2" fill="{LM}"/>',
-              halo(text(xs(v) + 8, y + 21.5, f"{v}%", 13, INK, 700))]
-    b.append(text(left + pw / 2, top + rh * len(rows) + 38, "LIBERO success (%)", 12, MUTED, anchor="middle"))
+        b += [text(left - 12, y + 21.5, name, LABEL, INK, 600, "end"), f'<rect x="{left}" y="{y + 6}" width="{xs(v) - left:.1f}" height="22" rx="2" fill="{LM}"/>',
+              halo(text(xs(v) + 8, y + 21.5, f"{v}%", LABEL, INK, 700))]
+    b.append(text(left + pw / 2, top + rh * len(rows) + 38, "LIBERO success (%)", SMALL, MUTED, anchor="middle"))
     return svg(900, top + rh * len(rows) + 48, b)
 
 
 def fig_hbars(names, panels, keys, xlabel, left):
     """One panel per GPU on one 0 to 100 axis. panels: [(GPU, [[(value, colour)] per name])], the bars of a name side by side."""
-    pw, gap, bh, pad = (948 - left - 2 * 46 - 46) / 3, 46, 13, 12
+    pw, gap, bh, pad = (1000 - left - 2 * 46 - 46) / 3, 46, 17, 12
     top, rh = 76, len(panels[0][1][0]) * bh + pad
     ph = rh * len(names)
     b = legend(keys, left, 24)
-    b += [text(left - 10, top + (i + 0.5) * rh + 4.5, n, 13, INK, 600, "end") for i, n in enumerate(names)]
+    b += [text(left - 10, top + (i + 0.5) * rh + 4.5, n, LABEL, INK, 600, "end") for i, n in enumerate(names)]
     for p, (gpu, rows) in enumerate(panels):
         x0 = left + p * (pw + gap)
-        b.append(text(x0, top - 14, gpu, 14, INK, 700))
+        b.append(text(x0, top - 14, gpu, HEADING, INK, 700))
         for v in (0, 50, 100):
-            b += [line(x0 + v / 100 * pw, top, x0 + v / 100 * pw, top + ph), text(x0 + v / 100 * pw, top + ph + 18, str(v), 12, MUTED, anchor="middle")]
-        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, 12, MUTED, anchor="middle"))
+            b += [line(x0 + v / 100 * pw, top, x0 + v / 100 * pw, top + ph), text(x0 + v / 100 * pw, top + ph + 18, str(v), SMALL, MUTED, anchor="middle")]
+        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, SMALL, MUTED, anchor="middle"))
         for i, bars in enumerate(rows):
             for j, (v, color) in enumerate(bars):
                 y = top + i * rh + pad / 2 + j * bh
                 b += [f'<rect x="{x0:.1f}" y="{y}" width="{v / 100 * pw:.1f}" height="{bh - 1}" rx="1.5" fill="{color}"/>',
-                      halo(text(x0 + v / 100 * pw + 5, y + bh - 2.5, f"{v:.0f}%", 11.5, INK, 600))]
-    return svg(948, top + ph + 48, b)
+                      halo(text(x0 + v / 100 * pw + 5, y + bh / 2 + 4, f"{v:.0f}%", SMALL, INK, 600))]
+    return svg(1000, top + ph + 48, b)
 
 
 def main():
@@ -151,7 +152,7 @@ def main():
         use.append((gpu, rows))
     for name, chart in (("steps.svg", fig_steps()), ("accuracy-vs-speed.svg", fig_accuracy()), ("openvla-actions.svg", fig_openvla()),
                         ("compute-vs-memory.svg", fig_hbars([m[0] for m in MODELS], use, [("Compute", COMPUTE), ("Memory bandwidth", MEMORY)],
-                                                            "Share of peak (%)", 106))):
+                                                            "Share of peak (%)", 120))):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

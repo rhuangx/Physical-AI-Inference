@@ -8,7 +8,7 @@
 
 import statistics
 
-from plot_style import COLOR, GRID, INK, METRICS, MUTED, legend, line, svg, text
+from plot_style import HEADING, LABEL, SMALL, WIDTH, COLOR, GRID, INK, METRICS, MUTED, legend, line, svg, text, years
 
 
 def _fmt(v, unit=""):
@@ -23,17 +23,17 @@ def _fmt(v, unit=""):
 
 def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None):
     """rows: [(label, {key: ms})], items: [(key, legend label, colour)]. One horizontal stacked bar per row."""
-    left, right, top, bh, gap, w = 150, 90, 66, 26, 12, 900
+    left, right, top, bh, gap, w = 170, 96, 66, 26, 12, WIDTH
     pw = w - left - right
     vmax = max(sum(v for v in r.values()) for _, r in rows)
     h = top + len(rows) * (bh + gap) + 46 + (20 if title else 0)
     b = legend([(lab, c) for _, lab, c in items], left, 28)
     y = top
     if title:
-        b.append(text(16, y + 4, title, 13, INK, 700))
+        b.append(text(16, y + 4, title, LABEL, INK, 700))
         y += 20
     for lab, r in rows:
-        b.append(text(left - 12, y + bh / 2 + 4.5, lab, 13, MUTED, anchor="end"))
+        b.append(text(left - 12, y + bh / 2 + 4.5, lab, HEADING, INK, 700, "end"))
         x = left
         for key, _, color in items:
             seg = r.get(key, 0) / vmax * pw
@@ -41,12 +41,12 @@ def fig_stacked(rows, items, xlabel="Time per step (ms)", title=None):
                 continue
             b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.5, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
             if seg > 38:
-                b.append(text(x + seg / 2, y + bh / 2 + 4.5, _fmt(r[key]), 11.5, "#ffffff" if color not in ("#cbd5e1", "#94a3b8") else INK, 600, "middle"))
+                b.append(text(x + seg / 2, y + bh / 2 + 4.5, _fmt(r[key]), SMALL, "#ffffff" if color not in ("#cbd5e1", "#94a3b8") else INK, 600, "middle"))
             x += seg
-        b.append(text(x + 8, y + bh / 2 + 4.5, f"{_fmt(sum(r.values()))} ms", 12.5, INK, 700))
+        b.append(text(x + 8, y + bh / 2 + 4.5, f"{_fmt(sum(r.values()))} ms", LABEL, INK, 700))
         y += bh + gap
-    b += [line(left, y + 2, left + pw, y + 2, MUTED), text(left, y + 18, "0", 11, MUTED, anchor="middle"),
-          text(left + pw, y + 18, _fmt(vmax), 11, MUTED, anchor="middle"), text(left + pw / 2, y + 34, xlabel, 12, MUTED, anchor="middle")]
+    b += [line(left, y + 2, left + pw, y + 2, MUTED), text(left, y + 18, "0", SMALL, MUTED, anchor="middle"),
+          text(left + pw, y + 18, _fmt(vmax), SMALL, MUTED, anchor="middle"), text(left + pw / 2, y + 34, xlabel, SMALL, MUTED, anchor="middle")]
     return svg(w, h, b)
 
 
@@ -96,12 +96,12 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
     Each kernel is a bar as long as it ran and as tall as its share of peak, coloured by its class. Gaps are time
     with no kernel running. zoom(kernels) -> (start, end, label) enlarges one window under each strip.
     section_avg writes each section's average over its own kernels above the middle of the section."""
-    left, right, w = 150, 90, 900
+    left, right, w = 184, 96, WIDTH
     pw = w - left - right
     sh, zh, gap, top = 30, 110, 84, 84 if section_avg else 72
     h = top + len(rows) * (sh + 34 + (zh + 34 if zoom else 0) + gap) - gap + 30
     b = legend([(lab, c) for k, lab, c in classes], left, 28)
-    b.append(text(w - right + 14, top - 8, "Average", 12, MUTED))
+    b.append(text(w - right + 14, top - 8, "Average", SMALL, MUTED))
     y = top
     for label, tl, cls in rows:
         ks, peaks = tl["kernels"], tl["peaks"]
@@ -111,9 +111,9 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
         xs = lambda t: left + t / span * pw
         if section_avg:
             for t0, t1, u in sections(ks, utils, cls, span):
-                b.append(text(xs((t0 + t1) / 2), y - 8, f"{u:.0f}%", 15, INK, 700, "middle"))
-        b.append(text(16, y + 12, label, 14, INK, 700))
-        b.append(text(16, y + 30, f"{span / 1e3:.1f} ms, {len(ks):,} kernels", 12 if len(ks) < 10000 else 10.5, MUTED))
+                b.append(text(xs((t0 + t1) / 2), y - 8, f"{u:.0f}%", LABEL, INK, 700, "middle"))
+        b.append(text(16, y + 12, label, HEADING, INK, 700))
+        b.append(text(16, y + 31, f"{span / 1e3:.1f} ms, {len(ks):,} kernels", SMALL, MUTED))
         b.append(line(left, y + sh, left + pw, y + sh, MUTED))
         strip = merged(ks, utils, cls, 0.6 * span / pw) if len(ks) > 5000 else [(k[0], k[1], u, c) for k, u, c in zip(ks, utils, cls)]
         for t0, d, u, c in strip:
@@ -121,9 +121,9 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
             hh = sh * (u if u is not None else 6) / 100
             b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="{COLOR[c]}" opacity="0.14"/>')
             b.append(f'<rect x="{x0:.2f}" y="{y + sh - hh:.2f}" width="{kw:.2f}" height="{hh:.2f}" fill="{COLOR[c] if u is not None else GRID}"/>')
-        b += [text(left, y + sh + 14, "0", 11, MUTED, anchor="middle"),
-              text(left + pw, y + sh + 14, f"{span / 1e3:.1f} ms", 11, MUTED, anchor="middle"),
-              text(w - right + 14, y + sh, f"{avg:.0f}%", 15, INK, 700)]
+        b += [text(left, y + sh + 16, "0", SMALL, MUTED, anchor="middle"),
+              text(left + pw, y + sh + 16, f"{span / 1e3:.1f} ms", SMALL, MUTED, anchor="middle"),
+              text(w - right + 14, y + sh, f"{avg:.0f}%", LABEL, INK, 700)]
         y += sh + 34
         if zoom:
             b0, b1, zlabel = zoom(ks)
@@ -132,7 +132,7 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
             b += [line(xs(b0), zy - 30, left, zy - 4, MUTED, 0.8, "3 3"), line(xs(b1), zy - 30, left + pw, zy - 4, MUTED, 0.8, "3 3")]
             for v in (0, 50, 100):
                 yy = zy + zh - v / 100 * zh
-                b += [line(left, yy, left + pw, yy, GRID), text(left - 8, yy + 4, f"{v}%", 11, MUTED, anchor="end")]
+                b += [line(left, yy, left + pw, yy, GRID), text(left - 8, yy + 4, f"{v}%", SMALL, MUTED, anchor="end")]
             for k, u, c in zip(ks, utils, cls):
                 if k[0] < b0 or k[0] >= b1:
                     continue
@@ -140,11 +140,43 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
                 hh = zh * (u if u is not None else 6) / 100
                 b.append(f'<rect x="{x0:.2f}" y="{zy}" width="{kw:.2f}" height="{zh}" fill="{COLOR[c]}" opacity="0.14"/>')
                 b.append(f'<rect x="{x0:.2f}" y="{zy + zh - hh:.2f}" width="{kw:.2f}" height="{hh:.2f}" fill="{COLOR[c] if u is not None else GRID}"/>')
-            b += [text(left, zy + zh + 16, "0", 11, MUTED, anchor="middle"),
-                  text(left + pw, zy + zh + 16, f"{b1 - b0:.0f} µs, {zlabel}", 11, MUTED, anchor="end")]
+            b += [text(left, zy + zh + 18, "0", SMALL, MUTED, anchor="middle"),
+                  text(left + pw, zy + zh + 18, f"{b1 - b0:.0f} µs, {zlabel}", SMALL, MUTED, anchor="end")]
             y = zy + zh + 34
         y += gap
     return svg(w, h, b)
+
+
+def fig_history(kinds, models, first, last):
+    """Timeline of the two history notes: dots to scale on one axis, in months after December 2022 from first to last, and a dashed line
+    from each to its label, sideways where the labels need more room.
+    kinds: {key: (legend label or None, colour, "dot", "square" or "ring")}.
+    models: [(name, month, kind, centre of its label, True if above the axis, line 1, line 2)]."""
+    h, side, axis = 330, 56, 178
+    xs = lambda m: side + (m - first) / (last - first) * (WIDTH - 2 * side)
+
+    def mark(x, y, kind, r):
+        _, color, shape = kinds[kind]
+        if shape == "square":
+            return f'<rect x="{x - r + 1:.1f}" y="{y - r + 1}" width="{2 * r - 2}" height="{2 * r - 2}" rx="2" fill="{color}"/>'
+        fill, stroke = ("#ffffff", color) if shape == "ring" else (color, "#ffffff")
+        return f'<circle cx="{x:.1f}" cy="{y}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="2"/>'
+
+    b, lx = [], side
+    for kind, (lab, _, _) in kinds.items():
+        if lab:
+            b += [mark(lx + 7, 21, kind, 8), text(lx + 20, 25.5, lab, SMALL)]
+            lx += 50 + 8 * len(lab)
+    b.append(line(side - 30, axis, WIDTH - side + 10, axis, INK, 1.5))
+    b += years(xs, axis, [(xs(m[1]), m[4]) for m in models])
+    for name, m, kind, cx, up, *what in models:
+        x, color, d = xs(m), kinds[kind][1], -1 if up else 1
+        y = axis + (9 * d if sum(o[1] == m for o in models) > 1 else 0)              # two in one month sit above and below the axis
+        b.append(f'<path d="M{x:.1f},{y + 10 * d} V{axis + 28 * d} L{cx},{axis + 42 * d} V{axis + 50 * d}" fill="none" stroke="{color}" stroke-width="1.4" stroke-dasharray="3 3"/>')
+        b.append(mark(x, y, kind, 8))
+        ty = axis - 95 if up else axis + 68
+        b += [text(cx, ty, name, LABEL, INK, 700, "middle"), text(cx, ty + 18, what[0], SMALL, MUTED, anchor="middle"), text(cx, ty + 34, what[1], SMALL, MUTED, anchor="middle")]
+    return svg(WIDTH, h, b)
 
 
 def fig_util_panels(panels, components):
@@ -162,7 +194,7 @@ def fig_util_panels(panels, components):
         for v in (0, 25, 50, 75, 100):
             b += [line(x0, ys(v), x0 + pw - cgap, ys(v))]
             if p == 0:
-                b.append(text(x0 - 8, ys(v) + 4, f"{v}%", 11, MUTED, anchor="end"))
+                b.append(text(x0 - 8, ys(v) + 4, f"{v}%", SMALL, MUTED, anchor="end"))
         for i, (ck, clab) in enumerate(components):
             cx = x0 + i * (cw + cgap)
             for j, (mk, _, color) in enumerate(METRICS):
@@ -171,9 +203,9 @@ def fig_util_panels(panels, components):
                     continue
                 x = cx + j * (bw + inner)
                 b.append(f'<rect x="{x}" y="{ys(v):.1f}" width="{bw}" height="{top + ph - ys(v):.1f}" rx="2" fill="{color}"/>')
-                b.append(text(x + bw / 2, ys(v) - 4, f"{v:.0f}", 9.5, INK, 600, "middle"))
-            b.append(text(cx + cw / 2, top + ph + 16, clab, 10.5, MUTED, anchor="middle"))
-        b.append(text(x0 + (pw - cgap) / 2, top + ph + 40, glab, 12.5, INK, 700, "middle"))
+                b.append(text(x + bw / 2, ys(v) - 4, f"{v:.0f}", SMALL, INK, 600, "middle"))
+            b.append(text(cx + cw / 2, top + ph + 16, clab, SMALL, MUTED, anchor="middle"))
+        b.append(text(x0 + (pw - cgap) / 2, top + ph + 40, glab, HEADING, INK, 700, "middle"))
     return svg(w, h, b)
 
 
@@ -185,11 +217,11 @@ def fig_latency(times_ms, title):
     xs = lambda i: left + i / max(len(times_ms) - 1, 1) * pw
     ys = lambda v: top + ph - (v - lo) / (hi - lo) * ph
     med = statistics.median(times_ms)
-    b = [text(left, 24, title, 13, INK, 700)]
+    b = [text(left, 24, title, LABEL, INK, 700)]
     for v in (lo, med, hi):
-        b += [line(left, ys(v), left + pw, ys(v)), text(left - 8, ys(v) + 4, _fmt(v), 11, MUTED, anchor="end")]
+        b += [line(left, ys(v), left + pw, ys(v)), text(left - 8, ys(v) + 4, _fmt(v), SMALL, MUTED, anchor="end")]
     b += [f'<circle cx="{xs(i):.1f}" cy="{ys(v):.1f}" r="1.4" fill="#334155"/>' for i, v in enumerate(times_ms)]
     b += [line(left, ys(med), left + pw, ys(med), "#eb6834", 1.4, "5 3"),
-          text(left + pw, ys(med) - 5, f"median {_fmt(med)} ms", 11, "#eb6834", anchor="end"),
-          text(left + pw / 2, top + ph + 30, "Timed step", 12, MUTED, anchor="middle")]
+          text(left + pw, ys(med) - 5, f"median {_fmt(med)} ms", SMALL, "#eb6834", anchor="end"),
+          text(left + pw / 2, top + ph + 30, "Timed step", SMALL, MUTED, anchor="middle")]
     return svg(w, h, b)

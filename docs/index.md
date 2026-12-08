@@ -16,17 +16,18 @@ This series documents my learning journey into Physical AI inference. After read
 |---|---|---|
 | GPU Fundamentals | [GPU Architecture](gpu-fundamentals/gpu-architecture.md) | SMs, Tensor Cores and memory hierarchy across A100, 4090 and Thor |
 |  | [Roofline at Batch Size 1](gpu-fundamentals/roofline-batch-1.md) | Ridge points on each GPU and when batch-1 inference is limited by memory |
-| Model Building Blocks | [Vision Encoders](model-building-blocks/vision-encoders.md) | How ViT encoders turn images into tokens, and what they cost on A100, RTX 4090 and Thor |
-|  | [Language Models](model-building-blocks/language-models.md) | Prefill, decode and the KV cache, and the weight reads behind every decoded token |
-|  | [Diffusion & Flow Matching](model-building-blocks/diffusion-flow-matching.md) | From DDPM to flow matching, and how the number of denoising steps sets latency |
-|  | [Putting It Together](model-building-blocks/putting-it-together.md) | How the three blocks compare, and where the time for one π0 action chunk goes |
+| Model Building Blocks | [Vision Encoders](model-building-blocks/vision-encoders.md) | How ViT encoders turn images into tokens, and what they cost on each GPU |
+|  | [Language Models](model-building-blocks/language-models.md) | Prefill, decode and the KV cache, and the weight reads behind each token |
+|  | [Diffusion & Flow Matching](model-building-blocks/diffusion-flow-matching.md) | From DDPM to flow matching, and how denoising steps drive latency |
+|  | [Putting It Together](model-building-blocks/putting-it-together.md) | How the three blocks compare, and where the time for a π0 chunk goes |
 | VLA Profiling | [A History of VLAs](vla-profiling/history-of-vlas.md) | From RT-1 to π0.5: how VLA data, architecture and training changed |
 |  | [RT-1](vla-profiling/rt-1.md) | An early large-scale robot transformer, profiled on A100, RTX 4090 and Thor |
 |  | [Octo](vla-profiling/octo.md) | An open generalist policy with a diffusion action head |
-|  | [OpenVLA](vla-profiling/openvla.md) | A 7B VLA that decodes actions as tokens, and OFT, which outputs a chunk of 8 in one pass |
+|  | [OpenVLA](vla-profiling/openvla.md) | A 7B VLA that decodes actions as tokens, and OFT, which needs one pass |
 |  | [π0 and π0.5](vla-profiling/pi.md) | A vision-language model that runs once, and an action expert that runs 10 times |
-|  | [GR00T N1.7](vla-profiling/groot.md) | A vision-language model cut to 16 layers, and a 1B diffusion transformer shared by many robots |
+|  | [GR00T N1.7](vla-profiling/groot.md) | A 16-layer vision-language model and a diffusion transformer for many robots |
 |  | [Putting It Together](vla-profiling/putting-it-together.md) | Accuracy, speed and GPU use across seven VLAs, and how to design a fast one |
+| WAM Profiling | [A History of WAMs](wam-profiling/history-of-wams.md) | How World Action Models went from generating whole videos to skipping them |
 
 </div>
 
