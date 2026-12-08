@@ -28,9 +28,10 @@ FAMILIES = {"cascaded": ("Cascaded: future, then actions", "#6250d6", "dot"), "j
 # (name, months after December 2022, family, centre of its label, above the axis, two lines on what it does)
 MODELS = [("UniPi", 1, "cascaded", 84, True, "Generates video,", "then actions"), ("AVDC", 10, "cascaded", 246, False, "Recovers actions", "using optical flow"),
           ("GR-1", 12, "joint", 289, True, "Frame and action", "in one pass"), ("DINO-WM", 23, "embeddings", 436, False, "Plans with predicted", "visual features"),
-          ("VPP", 24, "cascaded", 474, True, "Acts on the video", "model's features"), ("UVA", 26, "joint", 585, False, "Can skip the", "video head"),
-          ("UWM", 28, "joint", 624, True, "Separate noise levels", "for video and action"), ("V-JEPA 2-AC", 30, "embeddings", 728, False, "Searches for actions", "with embeddings"),
-          ("DreamZero", 38, "joint", 780, True, "Puts real frames", "in its KV cache"), ("Fast-WAM", 39, "joint", 876, False, "Skips future video", "when acting"),
+          ("VPP", 24, "cascaded", 474, True, "Acts on the video", "model's features"), ("UVA", 26, "joint", 566, False, "Can skip the", "video head"),
+          ("UWM", 28, "joint", 624, True, "Separate noise levels", "for video and action"), ("V-JEPA 2-AC", 30, "embeddings", 690, False, "Searches for actions", "with embeddings"),
+          ("LingBot-VA", 37, "joint", 816, False, "Alternates video", "and actions"),
+          ("DreamZero", 38, "joint", 780, True, "Puts real frames", "in its KV cache"), ("Fast-WAM", 39, "joint", 933, False, "Skips future video", "when acting"),
           ("Flash-WAM", 42, "joint", 924, True, "One denoising step", "per stream")]
 
 
@@ -174,7 +175,7 @@ def fig_gr1():
     return svg(1000, 356, b)
 
 
-def outputs(b, future, n, note):
+def outputs(b, future, n, note, heading=None):
     """The future at the top, as (heading, frames to show, note or None), and a chunk of n actions below."""
     title, frames, optional = future
     b.append(text(901, 52, title, HEADING, INK, 700, "middle"))
@@ -188,7 +189,7 @@ def outputs(b, future, n, note):
             b.append(photo(OUT / f"scene-{f}.jpg", round(x, 1), 62, round(fw, 1), 88, f))
     if optional:
         b.append(text(901, 170, optional, SMALL, MUTED, anchor="middle"))
-    b += [text(901, 210, f"{n} actions", HEADING, INK, 700, "middle"), f'<rect x="812" y="220" width="178" height="68" rx="10" fill="#ffffff" stroke="{GREEN}" stroke-width="1.6"/>',
+    b += [text(901, 210, heading or f"{n} actions", HEADING, INK, 700, "middle"), f'<rect x="812" y="220" width="178" height="68" rx="10" fill="#ffffff" stroke="{GREEN}" stroke-width="1.6"/>',
           text(901, 308, note, SMALL, MUTED, anchor="middle")]
     step = 158 / n
     for k in range(n):
@@ -246,17 +247,38 @@ def fig_uva():
     return svg(1000, 356, b)
 
 
+def streams(b, video, action, between):
+    """A video model and an action model side by side, each (name, size, work), and what the first gives the second."""
+    for x, color, (title, sub, note) in ((394, VID, video), (630, PINK, action)):
+        b += [f'<rect x="{x}" y="126" width="134" height="148" rx="10" fill="{TINT[color]}" stroke="{color}" stroke-width="1.6"/>', text(x + 67, 160, title, HEADING, INK, 700, "middle"),
+              text(x + 67, 180, sub, SMALL, MUTED, anchor="middle"), text(x + 67, 248, note, SMALL, INK, 600, "middle")]
+        b += [f'<rect x="{x + 20 + 20 * t}" y="202" width="14" height="14" rx="4" fill="{color}" fill-opacity="{0.2 + 0.15 * t:.2f}" stroke="{color}"/>' for t in range(5)]
+    path(b, [(528, 200), (630, 200)])
+    b.append(text(579, 190, between, SMALL, MUTED, anchor="middle"))
+
+
+def fig_lingbot():
+    """LingBot-VA: a rough piece of future video first, then the actions for it, with the real history in a KV cache."""
+    b = [f'<rect x="222" y="14" width="558" height="342" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
+         text(501, 46, "LingBot-VA", NAME, INK, 800, "middle"), text(501, 68, "5.3B parameters", SMALL, MUTED, anchor="middle")]
+    inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "image encoder"), (STATE, "Small MLP", "action encoder"), "Past actions", 3, "earlier chunks")
+    streams(b, ("Video stream", "Wan2.2, 5B", "3 denoising steps"), ("Action stream", "350M", "10 denoising steps"), "rough video")
+    b += [f'<rect x="439" y="312" width="280" height="28" rx="8" fill="#f8fafc" stroke="{EDGE}" stroke-width="1.4"/>', text(579, 330.5, "KV cache of real frames and past actions", SMALL, INK, anchor="middle")]
+    for x in (461, 697):
+        path(b, [(x, 312), (x, 274)])
+    path(b, [(461, 126), (461, 106), (812, 106)])
+    path(b, [(764, 254), (812, 254)])
+    outputs(b, ("Future video", ("reach", "grasp", "lift"), "partly denoised"), 16, "4 per video frame", "Action chunk")
+    return svg(1000, 370, b)
+
+
 def fig_fastwam():
     """Fast-WAM: the video model reads the current frame once, and the action model reuses its KV cache at every step."""
     b = [f'<rect x="222" y="14" width="558" height="328" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
          text(501, 46, "Fast-WAM", NAME, INK, 800, "middle"), text(501, 68, "6B parameters", SMALL, MUTED, anchor="middle")]
     inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "current frame"), None)
-    for x, color, title, sub, note in ((394, VID, "Video DiT", "Wan2.2, 5B", "1 pass"), (630, PINK, "Action DiT", "1B", "10 denoising steps")):
-        b += [f'<rect x="{x}" y="126" width="134" height="148" rx="10" fill="{TINT[color]}" stroke="{color}" stroke-width="1.6"/>', text(x + 67, 160, title, HEADING, INK, 700, "middle"),
-              text(x + 67, 180, sub, SMALL, MUTED, anchor="middle"), text(x + 67, 248, note, SMALL, INK, 600, "middle")]
-        b += [f'<rect x="{x + 20 + 20 * t}" y="202" width="14" height="14" rx="4" fill="{color}" fill-opacity="{0.2 + 0.15 * t:.2f}" stroke="{color}"/>' for t in range(5)]
-    path(b, [(528, 200), (630, 200)])
-    b += [text(579, 190, "KV cache", SMALL, MUTED, anchor="middle"), text(579, 306, "Every denoising step reuses the same KV cache", SMALL, INK, 600, "middle")]
+    streams(b, ("Video DiT", "Wan2.2, 5B", "1 pass"), ("Action DiT", "1B", "10 denoising steps"), "KV cache")
+    b.append(text(579, 306, "Every denoising step reuses the same KV cache", SMALL, INK, 600, "middle"))
     path(b, [(461, 126), (461, 106), (812, 106)], dash=True)
     path(b, [(764, 254), (812, 254)])
     outputs(b, ("Future video", ("reach", "grasp", "lift"), "only in training"), 32, "per chunk")
@@ -281,7 +303,7 @@ def fig_taxonomy():
 
     cols = [(48, "Explicit", ("Generates future frames", "or motion before actions"), ("UniPi",)), (226, "Implicit", ("Uses video-model", "features to predict actions"), ("VPP",)),
             (424, "Autoregressive", ("One transformer predicts", "both in sequence"), ("GR-1",)), (609, "Unified stream", ("One denoiser handles", "video and actions"), ("UWM, Cosmos Policy,", "DreamZero")),
-            (794, "Multi-stream", ("Separate video and action", "streams share information"), ("UVA, Fast-WAM",))]
+            (794, "Multi-stream", ("Separate video and action", "streams share information"), ("UVA, LingBot-VA,", "Fast-WAM"))]
     for x, title, what, names in cols:
         b += [text(x, 148, title, HEADING, INK, 800), *(text(x, 268 + 17 * k, ln, SMALL, MUTED) for k, ln in enumerate(what)),
               line(x, 302, x + 152, 302), *(text(x, 326 + 19 * k, ln, LABEL, INK, 700) for k, ln in enumerate(names))]
@@ -361,7 +383,7 @@ FIGS = [("taxonomy", fig_taxonomy), ("timeline", fig_timeline), ("embeddings", f
         ("unipi", lambda: photo_model("UniPi", "3.4B parameters", unipi, "One action per frame")), ("vpp", lambda: photo_model("VPP", "1.5B parameters", vpp, "10 actions", views=2)),
         ("gr1", fig_gr1),
         ("uwm", lambda: fig_unified(*UWM)), ("cosmos-policy", lambda: fig_unified(*COSMOS)), ("dreamzero", lambda: fig_unified(*DREAMZERO, views=3, cache=True)),
-        ("uva", fig_uva), ("fast-wam", fig_fastwam)]
+        ("uva", fig_uva), ("lingbot-va", fig_lingbot), ("fast-wam", fig_fastwam)]
 
 
 def main():
