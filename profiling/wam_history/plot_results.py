@@ -163,12 +163,12 @@ def fig_gr1():
         b.append(f'<rect x="{x}" y="204" width="49" height="26" rx="6" fill="#ffffff" stroke="{VID}"/>')
         b += [f'<rect x="{x + 4 + 8.5 * k}" y="211" width="7" height="12" rx="2" fill="{c}"/>' for k, c in enumerate((LM, STATE, ENC, VID, PINK))]
     b.append(text(567, 221, "…", LABEL, INK, 700, "middle"))
-    for y0, y, color, title, sub in ((160, 122, VID, "Image decoder", "[OBS] tokens"), (224, 262, PINK, "Action decoder", "[ACT] token")):
-        path(b, [(578, y0), (598, y0), (598, y), (622, y)])
-        box(b, 622, y - 25, 140, 50, color, title, sub)
-        path(b, [(762, y), (812, y)])
-    b += [text(901, 52, "Future frame", HEADING, INK, 700, "middle"), photo(OUT / "scene-lift.jpg", 812, 62, 178, 120, "future"),
-          text(901, 218, "Next action", HEADING, INK, 700, "middle"), f'<rect x="812" y="228" width="178" height="68" rx="10" fill="#ffffff" stroke="{GREEN}" stroke-width="1.6"/>']
+    for y0, y, color, title, sub, dash in ((160, 122, VID, "Image decoder", "[OBS] tokens", True), (224, 262, PINK, "Action decoder", "[ACT] token", False)):
+        path(b, [(578, y0), (598, y0), (598, y), (622, y)], dash)
+        box(b, 622, y - 25, 140, 50, color, title, sub, dash)
+        path(b, [(762, y), (812, y)], dash)
+    b += [text(901, 52, "Future frame", HEADING, INK, 700, "middle"), photo(OUT / "scene-lift.jpg", 812, 62, 178, 110, "future"),
+          text(901, 190, "skipped when acting", SMALL, MUTED, anchor="middle"), text(901, 218, "Next action", HEADING, INK, 700, "middle"), f'<rect x="812" y="228" width="178" height="68" rx="10" fill="#ffffff" stroke="{GREEN}" stroke-width="1.6"/>']
     for x, lab, n in ((834, "Arm", 6), (945, "Gripper", 1)):
         b.append(text(x + (14 * n - 4) / 2, 252, lab, SMALL, MUTED, anchor="middle"))
         b += [f'<rect x="{x + 14 * k}" y="263" width="10" height="20" rx="2" fill="#e3f2e3" stroke="{GREEN}"/>' for k in range(n)]
@@ -197,12 +197,12 @@ def outputs(b, future, n, note, heading=None):
         b.append(f'<rect x="{822 + step * (k + 0.15):.1f}" y="{276 - h:.1f}" width="{0.7 * step:.1f}" height="{h:.1f}" rx="{min(2, 0.2 * step):.1f}" fill="{"#e3f2e3" if n < 30 else GREEN}" stroke="{GREEN}" stroke-width="{1 if n < 30 else 0}"/>')
 
 
-def fig_unified(name, size, encoders, net, steps, parts, gist, future, n, note, views=2, cache=False):
+def fig_unified(name, size, encoders, net, steps, parts, gist, future, n, note, views=2, cache=False, state="arm pose and gripper"):
     """One denoiser over several kinds of noisy latents. parts: [(colour, name, note)]. future: (heading, frames to show, note or None)."""
     tall = 14 if cache else 0
     b = [f'<rect x="222" y="14" width="558" height="{328 + tall}" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
          text(501, 46, name, NAME, INK, 800, "middle"), text(501, 68, size, SMALL, MUTED, anchor="middle")]
-    inputs(b, *encoders, views=views)
+    inputs(b, *encoders, views=views, what=state)
     b += [f'<rect x="394" y="84" width="370" height="216" rx="10" fill="{TINT[VID]}" stroke="{VID}" stroke-width="1.6"/>',
           text(579, 112, net, HEADING, INK, 700, "middle"), text(579, 132, steps, SMALL, MUTED, anchor="middle"), text(579, 278, gist, SMALL, INK, 600, "middle")]
     w = (350 - 10 * (len(parts) - 1)) / len(parts)
@@ -235,11 +235,11 @@ def fig_uva():
     """UVA: one shared transformer, then a small diffusion head each for video and actions."""
     b = [f'<rect x="222" y="14" width="558" height="328" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
          text(501, 46, "UVA", NAME, INK, 800, "middle"), text(501, 68, "0.5B parameters", SMALL, MUTED, anchor="middle")]
-    inputs(b, (LM, "CLIP", "text encoder"), (ENC, "VAE", "image encoder"), (STATE, "Linear layer", "action encoder"), "Past actions", 3, "the last few chunks")
+    inputs(b, (LM, "CLIP", "text encoder"), (ENC, "VAE", "image encoder"), (STATE, "Linear layer", "action encoder"), "Past actions", 3, "optional")
     b += [f'<rect x="394" y="126" width="184" height="132" rx="10" fill="{TINT[VID]}" stroke="{VID}" stroke-width="1.6"/>', text(486, 162, "Shared transformer", LABEL, INK, 700, "middle"),
           text(486, 230, "one latent for both", SMALL, MUTED, anchor="middle")]
     b += [f'<rect x="{418 + 20 * t}" y="184" width="16" height="16" rx="4" fill="{VID}" fill-opacity="{0.15 + 0.1 * t:.2f}" stroke="{VID}"/>' for t in range(7)]
-    for y0, y, color, title, sub, dash in ((160, 106, VID, "Video head", "skipped when acting", True), (224, 254, PINK, "Action head", "16 denoising steps", False)):
+    for y0, y, color, title, sub, dash in ((160, 106, VID, "Video head", "skipped when acting", True), (224, 254, PINK, "Action head", "16 to 100 steps", False)):
         path(b, [(578, y0), (598, y0), (598, y), (622, y)], dash)
         box(b, 622, y - 25, 142, 50, color, title, sub, dash)
         path(b, [(764, y), (812, y)], dash)
@@ -276,9 +276,10 @@ def fig_fastwam():
     """Fast-WAM: the video model reads the current frame once, and the action model reuses its KV cache at every step."""
     b = [f'<rect x="222" y="14" width="558" height="328" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
          text(501, 46, "Fast-WAM", NAME, INK, 800, "middle"), text(501, 68, "6B parameters", SMALL, MUTED, anchor="middle")]
-    inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "current frame"), None)
+    inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "current frame"), (STATE, "Linear layer", "state encoder"))
     streams(b, ("Video DiT", "Wan2.2, 5B", "1 pass"), ("Action DiT", "1B", "10 denoising steps"), "KV cache")
-    b.append(text(579, 306, "Every denoising step reuses the same KV cache", SMALL, INK, 600, "middle"))
+    path(b, [(374, 300), (697, 300), (697, 274)])
+    b += [text(535, 293, "text and state", SMALL, MUTED, anchor="middle"), text(579, 326, "Every denoising step reuses the same KV cache", SMALL, INK, 600, "middle")]
     path(b, [(461, 126), (461, 106), (812, 106)], dash=True)
     path(b, [(764, 254), (812, 254)])
     outputs(b, ("Future video", ("reach", "grasp", "lift"), "only in training"), 32, "per chunk")
@@ -363,8 +364,8 @@ def fig_embeddings():
     path(b, [(673, 153), (673, 212), (473, 212), (473, 176)], dash=True)
     b.append(text(573, 205, "repeat the search", SMALL, MUTED, anchor="middle"))
     path(b, [(748, 128), (792, 128)])
-    plan(128, "Best plan", 1)
-    b.append(text(881, 182, "run the start, then replan", SMALL, MUTED, anchor="middle"))
+    plan(128, "Best plan", 5)
+    b.append(text(881, 182, "run some or all of it", SMALL, MUTED, anchor="middle"))
 
     # policy: no goal image and no search
     b += [photo(OUT / "scene-start.jpg", 28, 306, 84, 80, "policy-start"), text(70, 405, "Now", SMALL, MUTED, anchor="middle"),
@@ -382,7 +383,7 @@ def fig_embeddings():
 FIGS = [("taxonomy", fig_taxonomy), ("timeline", fig_timeline), ("embeddings", fig_embeddings),
         ("unipi", lambda: photo_model("UniPi", "3.4B parameters", unipi, "One action per frame")), ("vpp", lambda: photo_model("VPP", "1.5B parameters", vpp, "10 actions", views=2)),
         ("gr1", fig_gr1),
-        ("uwm", lambda: fig_unified(*UWM)), ("cosmos-policy", lambda: fig_unified(*COSMOS)), ("dreamzero", lambda: fig_unified(*DREAMZERO, views=3, cache=True)),
+        ("uwm", lambda: fig_unified(*UWM)), ("cosmos-policy", lambda: fig_unified(*COSMOS)), ("dreamzero", lambda: fig_unified(*DREAMZERO, views=3, cache=True, state="joints and gripper")),
         ("uva", fig_uva), ("lingbot-va", fig_lingbot), ("fast-wam", fig_fastwam)]
 
 

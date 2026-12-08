@@ -156,4 +156,14 @@ In 2023, 21 institutions pooled 60 robot datasets into [Open X-Embodiment](https
 
 ## 11. What comes next
 
-The next notes profile these VLAs one at a time on the A100, RTX 4090 and Thor: RT-1, Octo, OpenVLA, OpenVLA-OFT, π0, π0.5 and GR00T N1.7. RT-2 and Gemini Robotics are left out because they are closed.
+The next notes profile seven VLAs on the A100, RTX 4090 and Thor. Each one adds a new idea:
+
+1. **RT-1** turns camera images and an instruction into action tokens with a small transformer.
+2. **Octo** replaces action tokens with a diffusion head that outputs a chunk of 4 actions.
+3. **OpenVLA** builds on a pretrained 7B language model and writes each action one token at a time.
+4. **OpenVLA-OFT** keeps that model but outputs a chunk of 8 actions in a single pass.
+5. **π0** runs the vision-language model once, and a small action expert generates 50 actions with flow matching.
+6. **π0.5** keeps that design and trains on broader data, so it works in homes it never saw.
+7. **GR00T N1.7** pairs a vision-language model with a large diffusion transformer shared by many robots.
+
+RT-2 and Gemini Robotics are left out because they are closed.
