@@ -8,6 +8,11 @@ title: "GPU Architecture"
 
 This series profiles the same models on three GPUs: a data-center **A100**, a desktop **RTX 4090**, and an edge **Jetson AGX Thor**. Before measuring anything, I want to know what each one *should* be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.
 
+<figure markdown="span" style="margin-top: 2.5em">
+  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }
+  <figcaption style="max-width: none">Unified memory on Thor: CPU and GPU share one LPDDR5X pool.</figcaption>
+</figure>
+
 
 
 ## 1. GPUs at a glance
@@ -109,11 +114,6 @@ The A100 and 4090 are **discrete** GPUs: they have their own memory, and input d
 | Capacity | 80 GB | 24 GB | 128 GB |
 
 Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest. The 4090 is fast but 24 GB rules out larger models in FP16.
-
-<figure markdown="span">
-  ![Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s](../assets/gpu-architecture/thor-overview.png){ width="760" }
-  <figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory controller fabric.</figcaption>
-</figure>
 
 ??? note "Derivation: peak bandwidth"
     Bandwidth = bus width in bytes × transfers per second per pin.

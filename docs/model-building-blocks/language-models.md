@@ -40,7 +40,7 @@ $$
 π0 with three cameras gives $N \approx 800$. OpenVLA with one camera gives $N \approx 280$.
 
 <figure markdown="span">
-  ![Left: a token sequence of image tokens (cameras × 256), prompt tokens and, when decoding, generated tokens. The image and prompt tokens form the prefix, processed in one pass. Right: an attention mask in which each prefix token sees every other prefix token, and each generated token sees only itself and the tokens before it](../assets/language-models/token-mask.svg){ width="100%" }
+  ![A token sequence of image tokens (cameras × 256), prompt tokens and, when decoding, generated tokens. The image and prompt tokens form the prefix, processed in one pass](../assets/language-models/token-mask.svg){ width="100%" }
 </figure>
 
 Gemma in π0 lets the image and prompt tokens see each other both ways. It generates no tokens there, but when a model like it writes text, each new token sees only the ones before it. Llama 2 in OpenVLA is causal everywhere, including the prefix.

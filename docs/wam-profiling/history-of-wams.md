@@ -28,11 +28,11 @@ A VLA starts from a model trained on images and text. It knows what an apple is,
 
 ### 1.2 World model or World Action Model?
 
-A world model predicts or generates a world. It is only a WAM if robot actions come out of it. World Labs, for example, makes [3D worlds](https://worldlabs.ai/blog/announcing-the-world-api) from text, images and video that people can explore. A robot can be trained or tested inside such a world, but the model does not control the robot, so it is not part of this history.
+A world model predicts or generates a world. It is only a WAM if robot actions come out of it. [World Labs](https://worldlabs.ai/blog/announcing-the-world-api), for example, makes 3D worlds from text, images and video that people can explore. A robot can be trained or tested inside such a world, but the model does not control the robot, so it is not part of this history.
 
 ### 1.3 Five branches
 
-A [2026 survey](https://arxiv.org/pdf/2605.12090) sorts WAMs into two families with five branches:
+A 2026 survey sorts WAMs into two families with five branches:
 
 <figure markdown="span">
   ![A tree of World Action Models from 2023 to 2026, growing from one root into two families. Joint WAMs split into an autoregressive branch, with models such as GR-1, GR-2 and WorldVLA, and a diffusion-based branch, which splits again into unified stream, with UWM, Cosmos Policy and DreamZero, and multi-stream, with UVA, Motus, LingBot-VA and Fast-WAM. Cascaded WAMs split into explicit, with UniPi, AVDC and π0.7, and implicit, with VPP and Video Policy. Most of the models are from 2025 and 2026](../assets/history-of-wams/survey-tree.webp){ width="100%" }
@@ -60,7 +60,7 @@ The same five branches, with how each one gets from the prediction to the action
 
 - **Architecture:** two video diffusion models of 1.7B parameters each in simulation. The first generates 10 frames from the image and the instruction, and the second raises that to 20. Real-world video uses more of these super-resolution models. A separate 4.6B T5-XXL encodes the instruction.
 - **Actions:** a small inverse dynamics model turns the generated frames into actions. It gives one action per frame, 20 in simulation, and the simulated robot runs them all without replanning.
-- **What it showed:** one video model can plan for many tasks, including ones it was not trained on. **What it lacked:** speed. The paper says a highly realistic video can take a minute, and [later work](https://arxiv.org/pdf/2503.00200) timed a reimplementation at 24 s for 16 actions.
+- **What it showed:** one video model can plan for many tasks, including ones it was not trained on. **What it lacked:** speed. The paper says a highly realistic video can take a minute, and the [UVA](https://arxiv.org/pdf/2503.00200) paper timed a reimplementation at 24 s for 16 actions.
 
 **Also in this branch:** [AVDC](https://arxiv.org/pdf/2310.08576) (2023) needs no action labels. It reads the motion from the generated video with optical flow.
 
@@ -162,7 +162,7 @@ The same five branches, with how each one gets from the prediction to the action
 
 - **Architecture:** the Wan2.2 5B video model and a 350M action stream, joined at every layer. The [released weights](https://github.com/Robbyant/lingbot-va) use one shared 5B transformer for both instead. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.
 - **Actions:** 3 denoising steps for the video, which stop partway because the actions only need a rough future, then 10 for the actions. The robot keeps moving while the next chunk is computed. The released settings take 25 and 50 steps on RoboTwin, and 20 and 50 on LIBERO.
-- **What it showed:** 98.5% on LIBERO, and a higher success rate than π0.5 on all six real-robot tasks in the paper. **What it costs:** [8.1 s per chunk](https://arxiv.org/pdf/2606.05254) on an L40S with the RoboTwin settings.
+- **What it showed:** 98.5% on LIBERO, and a higher success rate than π0.5 on all six real-robot tasks in the paper. **What it costs:** 8.1 s per chunk on an L40S with the RoboTwin settings, as timed in the [Flash-WAM](https://arxiv.org/pdf/2606.05254) paper.
 
 ### 6.3 Fast-WAM
 
@@ -190,7 +190,7 @@ WAMs can run faster by skipping future-video generation, taking fewer denoising 
 | None | [LingBot-VA](https://arxiv.org/pdf/2601.21998) | 25 video steps, then 50 action steps | 7,659 ms | 92.2% |
 | Skip future-video generation | [Fast-WAM](https://arxiv.org/pdf/2603.16666) | Reads the current frame once, then takes 10 action steps | 397 ms | 91.8% |
 | Take fewer steps | [Flash-WAM](https://arxiv.org/pdf/2606.05254) | LingBot-VA with 1 video step and 1 action step | 609 ms | 81.4% |
-| Take fewer steps | [OSWAM](https://arxiv.org/pdf/2610.35850) | Skips the future video too, with 1 action step | 142 ms | 90.0% |
+| Take fewer steps | OSWAM | Skips the future video too, with 1 action step | 142 ms | 90.0% |
 | Use a smaller backbone | [Efficient-WAM-RT](https://arxiv.org/pdf/2606.10040) | 1B parameters, coarse video in 2 steps, 10 action steps | 314 ms | 82.6% |
 | Use a smaller backbone | [Light-WAM](https://arxiv.org/pdf/2606.08242) | Wan2.1 1.3B, skips the future video, actions in a single pass | 107 ms | 76.4% |
 

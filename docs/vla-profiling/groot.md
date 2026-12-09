@@ -6,7 +6,7 @@ title: "GR00T N1.7"
 
 ## Foreword
 
-GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and [20,854 hours of human video](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
+GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from [EgoScale](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
 
 
 
