@@ -1,0 +1,1613 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+      
+      
+      
+        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/wam-profiling/dreamzero.html">
+      
+      
+        <link rel="prev" href="cosmos-policy.html">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>DreamZero - Physical AI Inference</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dreamzero" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Physical AI Inference" class="md-header__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Physical AI Inference
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              DreamZero
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Physical AI Inference" class="md-nav__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    Physical AI Inference
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GPU Fundamentals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/gpu-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VLA Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    VLA Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/history-of-vlas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of VLAs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/rt-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/octo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/openvla.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/pi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    π0 and π0.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/groot.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GR00T N1.7
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cosmos-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DreamZero
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="dreamzero.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DreamZero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-what-it-sees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 What it sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-chunk-by-chunk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Chunk by chunk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-diffusion-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Diffusion transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-denoising" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Denoising
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-making-it-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Making it fast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-what-it-sees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 What it sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-chunk-by-chunk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Chunk by chunk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-diffusion-transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Diffusion transformer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-denoising" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Denoising
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-making-it-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Making it fast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 class="note-title" id="dreamzero">DreamZero</h1>
+<h2 id="foreword">Foreword</h2>
+<p><a href="https://arxiv.org/pdf/2602.15922">DreamZero</a> is NVIDIA's 14B World Action Model, built on the <a href="https://arxiv.org/pdf/2503.20314">Wan2.1</a> video model. It generates video and actions together, one chunk at a time, and after each chunk the real camera frames replace its predicted ones in a KV cache. This note uses the <a href="https://huggingface.co/GEAR-Dreams/DreamZero-DROID">checkpoint</a> trained only on <a href="https://arxiv.org/pdf/2403.12945">DROID</a>, a single-arm robot dataset. It covers how one call runs, what it should cost, and how fast it runs on the A100 and Thor.</p>
+<h2 id="1-background">1. Background</h2>
+<h3 id="11-one-step">1.1 One step</h3>
+<p>Every call, DreamZero reads three cameras at 176 × 320, the instruction and the robot's state, and outputs 24 actions, 1.6 s of motion at 15 Hz. Four stages do the work: umt5-xxl encodes the instruction, the video VAE encodes the newest camera frames, the transformer writes them into its KV cache, and then it denoises the next chunk of video and actions.</p>
+<figure>
+  <img alt="DreamZero, 14B parameters. A text encoder, a video VAE and a state encoder read the instruction, the camera images and the robot state. The Wan2.1 diffusion transformer denoises video and actions together, chunk by chunk, in 16 steps, 4 with caching or 1 with Flash, and reads a KV cache of past camera frames. It outputs future video and 48 actions, or 24 on DROID" src="../assets/history-of-wams/dreamzero.svg" width="100%" />
+</figure>
+<h3 id="12-what-it-sees">1.2 What it sees</h3>
+<figure>
+  <img alt="Three camera images of 176 × 320, a wrist view and a left and a right exterior view, go into one frame of 352 × 640, with the wrist view stretched 2× across the top and the two exterior views below. The video VAE turns each chunk of frames into 2 latent frames of 44 × 80 × 16. A chunk is 880 + 880 video tokens, from 2 × 22 × 40 patches, plus 24 action tokens and 1 state token, 1,785 tokens" src="../assets/dreamzero/frame.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Three cameras share one frame.</strong> The wrist view is stretched across the top and the two exterior views sit below, 352 × 640 in all. The instruction is wrapped in text that says which view is where.</li>
+<li><strong>A chunk is 2 latent frames.</strong> The VAE turns 4 frames into 1 and shrinks each 8× in height and width, so a latent frame is 22 × 40 = 880 tokens. The server sends the 4 newest camera frames and repeats each one, standing in for the 8 frames that 1.6 s spans at 5 frames per second.</li>
+<li><strong>A pass reads 1,785 tokens:</strong> 1,760 of video, 24 actions and 1 state. The actions are padded to 32 numbers, of which the arm uses 8, its 7 joints and the gripper.</li>
+</ul>
+<h3 id="13-chunk-by-chunk">1.3 Chunk by chunk</h3>
+<figure>
+  <img alt="Four calls in a row. Call 1 starts over: the cache holds the first frame, 880 tokens, and the chunk being denoised attends to 2,665 tokens. Each later call adds 2 real camera frames, 1,760 tokens, so calls 2, 3 and 4 attend to 4,425, 6,185 and 7,945 tokens. After each chunk, the real frames go into the cache in place of the predicted ones" src="../assets/dreamzero/cache.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The cache keeps the past.</strong> Each call denoises only the new chunk, which attends to the frames before it through a KV cache.</li>
+<li><strong>Real frames replace predictions.</strong> Before denoising, one pass writes the newest camera frames into the cache, so mistakes in its own predicted video do not build up.</li>
+<li><strong>The cache starts over every fourth call.</strong> It holds at most 9 latent frames. The call that starts over also encodes the first image with CLIP and runs the VAE on a 33-frame video built around it.</li>
+</ul>
+<h3 id="14-diffusion-transformer">1.4 Diffusion transformer</h3>
+<figure>
+  <img alt="One block of the diffusion transformer, repeated 40 times over 1,785 tokens of width 5120. It has three parts, each after an adaptive norm and with a residual add: self-attention with 40 heads of 128, which also reads the KV cache of earlier frames, cross-attention that reads 512 text tokens and 257 image tokens, and an MLP of 5120 to 13,824 to 5120. The noise level sets all three adaptive norms" src="../assets/dreamzero/transformer.svg" width="100%" />
+</figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Diffusion transformer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blocks</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Width</td>
+<td>5120</td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>40 heads of 128</td>
+</tr>
+<tr>
+<td>MLP</td>
+<td>13,824</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td>1,785, attending to up to 7,945</td>
+</tr>
+<tr>
+<td>Cross-attention</td>
+<td>512 text and 257 image tokens</td>
+</tr>
+<tr>
+<td>Parameters</td>
+<td>16.5B</td>
+</tr>
+<tr>
+<td>Runs per call</td>
+<td>18</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Wan2.1's 14B transformer with small additions.</strong> An encoder for the actions, one for the state and a decoder for the actions add 89M parameters.</li>
+<li><strong>Cross-attention reads the instruction and the first image,</strong> the 512 tokens of umt5-xxl and the 257 features CLIP takes from the first frame.</li>
+<li><strong>The text encoder runs on every call.</strong> umt5-xxl, 5.7B parameters, encodes the same instruction and a fixed negative prompt again each time.</li>
+</ul>
+<h3 id="15-denoising">1.5 Denoising</h3>
+<figure>
+  <img alt="One call. A KV update of 2 passes writes the real frames into the cache. Then 16 sampler steps follow, and the transformer runs on 8 of them, steps 1, 2, 3, 7, 11, 14, 15 and 16. Each run is 2 passes, one with the instruction and one with a negative prompt. The video mixes both and the actions use the first. On the other steps the sampler reuses the last prediction. The result is 24 actions, 1.6 s at 15 Hz" src="../assets/dreamzero/denoising.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>16 steps, 8 runs.</strong> The sampler takes 16 steps but runs the transformer on 8 of them, reusing the last prediction on the others.</li>
+<li><strong>Two passes per run.</strong> One reads the instruction and one a negative prompt. The video mixes the two with a guidance scale of 5, but the actions use only the first, so half the action work is thrown away.</li>
+<li><strong>18 passes per call,</strong> 2 to update the cache and 16 to denoise. On two GPUs each pass of a pair runs on its own GPU, which is why the released server asks for two.</li>
+</ul>
+<h3 id="16-making-it-fast">1.6 Making it fast</h3>
+<p>On one GPU, the paper's first version took 5.7 s per chunk, over three times the 1.6 s a chunk lasts. Its speedups, each on top of the ones before:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>H100</th>
+<th>GB200</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>1×</td>
+<td>1.1×</td>
+</tr>
+<tr>
+<td>+ Two GPUs, one pass of each pair on each</td>
+<td>1.9×</td>
+<td>1.8×</td>
+</tr>
+<tr>
+<td>+ Transformer on fewer of the 16 steps</td>
+<td>5.5×</td>
+<td>5.4×</td>
+</tr>
+<tr>
+<td>+ torch.compile and CUDA graphs</td>
+<td>8.9×</td>
+<td>10.9×</td>
+</tr>
+<tr>
+<td>+ Kernel and scheduler work</td>
+<td>9.6×</td>
+<td>14.8×</td>
+</tr>
+<tr>
+<td>+ NVFP4 quantization</td>
+<td>none</td>
+<td>16.6×</td>
+</tr>
+<tr>
+<td>+ DreamZero-Flash, 1 step</td>
+<td>none</td>
+<td>38×</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>38× brings a chunk to 150 ms</strong> on two GB200s, 7 chunks a second.</li>
+<li><strong>DreamZero-Flash is trained to finish in one step.</strong> It keeps 74% task progress at 150 ms, against 83% at 350 ms with 4 steps. Its weights are not released.</li>
+<li><strong>The released code runs the transformer on 8 of 16 steps,</strong> where the paper's fastest version runs it on 4.</li>
+</ul>
+<h2 id="2-theoretical-cost">2. Theoretical cost</h2>
+<h3 id="21-flops">2.1 FLOPs</h3>
+<p>The released server on one GPU, averaged over the 4 calls of the cache's cycle:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>FLOPs per call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>umt5-xxl, instruction and negative prompt</td>
+<td>9.7 T</td>
+</tr>
+<tr>
+<td>VAE encode, and CLIP when the cache starts over</td>
+<td>17.4 T</td>
+</tr>
+<tr>
+<td>Cache update, 2 passes</td>
+<td>92.8 T</td>
+</tr>
+<tr>
+<td>Denoising, 16 passes</td>
+<td>885.5 T</td>
+</tr>
+<tr>
+<td>Total per call</td>
+<td>1,005 T</td>
+</tr>
+<tr>
+<td>Per action</td>
+<td>41.9 T</td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Derivation: FLOPs</summary>
+<ul>
+<li>Counting 2 FLOPs per multiply-add, and only the convolutions in the VAE</li>
+<li>Transformer, per block and token: self-attention <span class="arithmatex">\(4 \times 5120^2 \approx 104.9\)</span>M, the query and output of cross-attention <span class="arithmatex">\(2 \times 5120^2 \approx 52.4\)</span>M, MLP <span class="arithmatex">\(2 \times 5120 \times 13{,}824 \approx 141.6\)</span>M, 298.9M multiply-adds in all</li>
+<li>One denoising pass over 1,785 tokens and 40 blocks: linear layers <span class="arithmatex">\(2 \times 298.9\text{M} \times 1785 \times 40 \approx 42.67\)</span> TFLOPs, the time projection of 5120 → 30,720 on every token <span class="arithmatex">\(2 \times 1785 \times 5120 \times 30{,}720 \approx 0.56\)</span>, keys and values of the 769 text and image tokens <span class="arithmatex">\(2 \times 769 \times 2 \times 5120^2 \times 40 \approx 3.23\)</span>, cross-attention scores <span class="arithmatex">\(4 \times 1785 \times 769 \times 5120 \times 40 \approx 1.12\)</span>, self-attention <span class="arithmatex">\(4 \times 1785 \times K \times 5120 \times 40\)</span> for <span class="arithmatex">\(K\)</span> keys</li>
+<li>Keys per call: 2,665, 4,425, 6,185 and 7,945, 5,305 on average, so self-attention adds 7.76 TFLOPs and a pass 55.3 on average, from 51.5 to 59.2. Sixteen passes average 885.5</li>
+<li>Cache update: 2 passes over the 1,760 new video tokens, or 880 when the cache starts over, attending to 880, 2,640, 4,400 and 6,160 keys, 92.8 TFLOPs on average</li>
+<li>umt5-xxl, 24 layers of width 4096 and a gated MLP of 10,240, over 512 tokens: <span class="arithmatex">\(2 \times 512 \times 24 \times (4 \times 4096^2 + 3 \times 4096 \times 10{,}240) + 4 \times 512^2 \times 4096 \times 24 \approx 4.84\)</span> TFLOPs per prompt, 9.7 for two</li>
+<li>VAE encode of 9 frames at 352 × 640 into 3 latent frames, 10.5 TFLOPs. When the cache starts over, 33 frames into 9, 37.7, and CLIP ViT-H on one image, <span class="arithmatex">\(2 \times 632\text{M} \times 257 \approx 0.3\)</span>. Average <span class="arithmatex">\((3 \times 10.5 + 38.0) \div 4 \approx 17.4\)</span></li>
+<li>Total: <span class="arithmatex">\(9.7 + 17.4 + 92.8 + 885.5 \approx 1{,}005\)</span> TFLOPs. Per action, divided by 24</li>
+<li>Parameters from the checkpoint: transformer 16.48B, of which the 40 blocks are 16.15B, umt5-xxl 5.68B, CLIP 0.63B and the VAE 0.13B, 22.92B in all</li>
+</ul>
+</details>
+<h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
+<p>The released server runs in BF16. Its weights are 45.8 GB, more than the RTX 4090's 24 GB, so it runs on the A100 and Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AI</th>
+<th>A100 (153)</th>
+<th>Thor (945)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text encoder</td>
+<td>339</td>
+<td>compute-bound</td>
+<td>memory-bound</td>
+</tr>
+<tr>
+<td>Diffusion transformer</td>
+<td>706</td>
+<td>compute-bound</td>
+<td>memory-bound</td>
+</tr>
+<tr>
+<td><strong>Whole call</strong></td>
+<td><strong>about 700</strong></td>
+<td><strong>compute-bound</strong></td>
+<td><strong>memory-bound</strong></td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Derivation: bytes and intensity</summary>
+<ul>
+<li>Transformer weights in BF16: <span class="arithmatex">\(16.48\text{B} \times 2 \approx 33.0\)</span> GB, read once per pass</li>
+<li>KV cache: keys and values of 40 blocks of width 5120, <span class="arithmatex">\(40 \times 2 \times 5120 \times 2 \approx 0.82\)</span> MB per token. A pass reads the cache it attends to, 4.3 GB on average</li>
+<li>Transformer activations: about 40 reads or writes of <span class="arithmatex">\(1785 \times 5120\)</span> and 6 of <span class="arithmatex">\(1785 \times 13{,}824\)</span> per block, 41.1 GB per pass</li>
+<li>One denoising pass: <span class="arithmatex">\(33.0 + 4.3 + 41.1 \approx 78.4\)</span> GB, and <span class="arithmatex">\(55.3 \div 78.4 \approx 706\)</span> FLOP/byte</li>
+<li>umt5-xxl: <span class="arithmatex">\(4.63\text{B} \times 2 \approx 9.3\)</span> GB of weights per prompt and its activations over 512 tokens, <span class="arithmatex">\(4.84 \div 14.3 \approx 339\)</span> FLOP/byte</li>
+<li>Memory at the end of a cycle: 45.8 GB of weights and two KV caches of 6,160 tokens, <span class="arithmatex">\(2 \times 6160 \times 0.82 \approx 10.1\)</span> GB</li>
+<li>BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, Thor 258 and 273. Ridge points 153 and 945</li>
+<li>Roofline time per call, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each part, added up: A100 about 3.2 s, set by compute, and Thor about 5.3 s, set by bandwidth</li>
+<li>A chunk of 24 actions at 15 Hz lasts 1.6 s. Roofline time over chunk time: A100 2.0, Thor 3.3</li>
+</ul>
+</details>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "navigation.tracking", "navigation.expand", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/katex.js"></script>
+      
+        <script src="../javascripts/new-tab.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>
