@@ -1104,6 +1104,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1331,7 +1359,7 @@
 
 <h1 class="note-title" id="gr00t-n17">GR00T N1.7</h1>
 <h2 id="foreword">Foreword</h2>
-<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and <a href="https://arxiv.org/pdf/2602.16710">20,854 hours of human video</a> in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from <a href="https://arxiv.org/pdf/2602.16710">EgoScale</a> in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-one-step">1.1 One step</h3>
 <p>Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the instruction and the robot's state, and outputs a chunk of 40 actions. Three stages do the work: a ViT on each image, the language model of Cosmos-Reason2 once over the image and text tokens, and a diffusion transformer that runs 4 times.</p>

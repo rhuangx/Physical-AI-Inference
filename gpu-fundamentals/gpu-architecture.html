@@ -1043,6 +1043,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1210,6 +1238,11 @@
 <h1 class="note-title" id="gpu-architecture">GPU Architecture</h1>
 <h2 id="foreword">Foreword</h2>
 <p>This series profiles the same models on three GPUs: a data-center <strong>A100</strong>, a desktop <strong>RTX 4090</strong>, and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.</p>
+<figure style="margin-top: 2.5em">
+  <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/gpu-architecture/thor-overview.png" width="760" />
+<br />
+<figcaption style="max-width: none">Unified memory on Thor: CPU and GPU share one LPDDR5X pool.</figcaption>
+</figure>
 <h2 id="1-gpus-at-a-glance">1. GPUs at a glance</h2>
 <p>The three GPUs side by side:</p>
 <table>
@@ -1475,11 +1508,6 @@
 </tbody>
 </table>
 <p>Capacity and bandwidth pull in opposite directions. Thor holds the largest models but streams them slowest. The 4090 is fast but 24 GB rules out larger models in FP16.</p>
-<figure>
-  <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/gpu-architecture/thor-overview.png" width="760" />
-<br />
-<figcaption>Unified memory on Thor: CPU and GPU share one LPDDR5X pool through the memory controller fabric.</figcaption>
-</figure>
 <details class="note">
 <summary>Derivation: peak bandwidth</summary>
 <p>Bandwidth = bus width in bytes × transfers per second per pin.</p>

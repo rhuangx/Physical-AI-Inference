@@ -1126,6 +1126,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1427,7 +1455,7 @@ N = \text{cameras} \times 256 + \text{prompt tokens}
 \]</div>
 <p>π0 with three cameras gives <span class="arithmatex">\(N \approx 800\)</span>. OpenVLA with one camera gives <span class="arithmatex">\(N \approx 280\)</span>.</p>
 <figure>
-  <img alt="Left: a token sequence of image tokens (cameras × 256), prompt tokens and, when decoding, generated tokens. The image and prompt tokens form the prefix, processed in one pass. Right: an attention mask in which each prefix token sees every other prefix token, and each generated token sees only itself and the tokens before it" src="../assets/language-models/token-mask.svg" width="100%" />
+  <img alt="A token sequence of image tokens (cameras × 256), prompt tokens and, when decoding, generated tokens. The image and prompt tokens form the prefix, processed in one pass" src="../assets/language-models/token-mask.svg" width="100%" />
 </figure>
 <p>Gemma in π0 lets the image and prompt tokens see each other both ways. It generates no tokens there, but when a model like it writes text, each new token sees only the ones before it. Llama 2 in OpenVLA is causal everywhere, including the prefix.</p>
 <h3 id="13-prefill-and-decode">1.3 Prefill and decode</h3>
