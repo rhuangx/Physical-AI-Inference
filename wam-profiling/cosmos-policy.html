@@ -1082,6 +1082,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-before-the-action" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Before the action
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1257,6 +1318,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-profiling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Profiling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Profiling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Setup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-roofline-vs-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Roofline vs measured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-utilization-over-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Utilization over time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-before-the-action" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Before the action
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1297,10 +1419,10 @@
 </ul>
 <h3 id="13-video-vae">1.3 Video VAE</h3>
 <figure>
-  <img alt="The encoder, 54M parameters with 2 residual blocks per level, takes 33 images of 224 × 224 × 3 through four levels of convolutions: 224 × 224 with 96 channels over 33 frames, 112 × 112 with 192 channels over 33 frames, 56 × 56 with 384 channels over 17 frames and 28 × 28 with 384 channels over 9 frames, halving the height and width at each step and the frames from 33 to 17 to 9. An attention block within each frame follows, and the output is 9 latent frames of 28 × 28 × 16. The decoder, 73M parameters with 3 residual blocks per level, runs the same levels in reverse and turns 9 latent frames back into 33 decoded frames of 224 × 224 × 3" src="../assets/cosmos-policy/vae.svg" width="100%" />
+  <img alt="The encoder, 54M parameters with 2 residual blocks per level, takes 33 images of 224 × 224 × 3 through four levels: 224 × 224 with 96 channels over 33 frames, 112 × 112 with 192 channels over 33 frames, 56 × 56 with 384 channels over 17 frames and 28 × 28 with 384 channels over 9 frames. Between levels a 3 × 3 convolution with stride 2 halves the height and width, and on the last two steps a 3 × 1 × 1 convolution in time with stride 2 halves the frames. An attention block within each frame and a latent head, a 3 × 3 × 3 convolution from 384 to 32 channels, give 9 latent frames of 28 × 28 × 16, the 16-channel mean used at inference. The decoder, 73M parameters with 3 residual blocks per level, starts with a 3 × 3 × 3 convolution from 16 to 384 channels and an attention block, then grows the frames back level by level with a 2× nearest upsample and a 3 × 3 convolution, and on the first two steps a 3 × 1 × 1 convolution in time that doubles the frames, ending at 33 frames of 224 × 224 × 3" src="../assets/cosmos-policy/vae.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>Wan2.1's VAE,</strong> loaded from <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World">Cosmos-Predict2</a>. It is almost all convolutions, 127M parameters, and works at full resolution in its first level.</li>
+<li><strong><a href="https://arxiv.org/pdf/2503.20314">Wan2.1</a>'s VAE,</strong> loaded from Cosmos-Predict2. It is almost all convolutions, 127M parameters, and works at full resolution in its first level.</li>
 <li><strong>Each frame sees only itself and earlier frames,</strong> and the first is encoded on its own. Cosmos Policy keeps that first slot blank, so every camera image, now and in the future, is encoded the same way, in a group of 4.</li>
 <li><strong>The decoder turns all 9 frames back into 33 images,</strong> so the released code can show the future. Acting needs none of them.</li>
 </ul>
@@ -1342,7 +1464,7 @@
 </tr>
 <tr>
 <td>Runs per step</td>
-<td>6</td>
+<td>5</td>
 </tr>
 </tbody>
 </table>
@@ -1353,10 +1475,10 @@
 </ul>
 <h3 id="15-denoising">1.5 Denoising</h3>
 <figure>
-  <img alt="Nine latent frames, the last 5 starting as noise, go into a loop of 5 steps followed by 1 clean pass. Each pass runs the diffusion transformer, 28 blocks over 1,764 tokens, then a solver step lowers the noise from 80 toward 4. The first 4 frames stay as they are. The denoised frames split three ways: the action frame becomes 16 actions of 7 numbers, the future images go to a VAE decode that acting does not need, and the future state and value are not needed to act either" src="../assets/cosmos-policy/denoising.svg" width="100%" />
+  <img alt="Nine latent frames, the last 5 starting as noise, go into a loop of 4 solver steps followed by 1 clean pass, 5 passes in all. Each pass runs the diffusion transformer, 28 blocks over 1,764 tokens, and each solver step lowers the noise from 80 toward 4. The first 4 frames stay as they are. The denoised frames split three ways: the action frame becomes 16 actions of 7 numbers, the future images go to a VAE decode that acting does not need, and the future state and value are not needed to act either" src="../assets/cosmos-policy/denoising.svg" width="100%" />
 </figure>
 <ul>
-<li><strong>Five steps take six passes.</strong> The <a href="https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/_src/imaginaire/modules/res_sampler.py">solver</a> runs the transformer once per step, then once more at the lowest noise level to return the clean result.</li>
+<li><strong>Five steps take five passes.</strong> The <a href="https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/modules/cosmos_sampler.py">solver</a> takes 4 steps, one pass of the transformer each, and a fifth pass at the lowest noise level returns the clean result.</li>
 <li><strong>One pass per call.</strong> The LIBERO checkpoint always reads the instruction, so guidance needs no second pass without it.</li>
 <li><strong>Only the actions are used to act.</strong> The future images are still decoded and the value still computed.</li>
 </ul>
@@ -1371,7 +1493,7 @@
 </ul>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
-<p>The released code encodes 33 images, runs the diffusion transformer 6 times and decodes 33 images:</p>
+<p>The released code encodes 33 images, runs the diffusion transformer 5 times and decodes 33 images:</p>
 <table>
 <thead>
 <tr>
@@ -1385,8 +1507,8 @@
 <td>8.4 T</td>
 </tr>
 <tr>
-<td>Diffusion transformer, 6 passes</td>
-<td>41.1 T</td>
+<td>Diffusion transformer, 5 passes</td>
+<td>34.2 T</td>
 </tr>
 <tr>
 <td>VAE decode, 33 images</td>
@@ -1394,11 +1516,11 @@
 </tr>
 <tr>
 <td>Total per step</td>
-<td>63.5 T</td>
+<td>56.7 T</td>
 </tr>
 <tr>
 <td>Per action</td>
-<td>4.0 T</td>
+<td>3.5 T</td>
 </tr>
 </tbody>
 </table>
@@ -1407,10 +1529,10 @@
 <ul>
 <li>Counting 2 FLOPs per multiply-add, and only the convolutions in the VAE</li>
 <li>Diffusion transformer, per block and token: self-attention <span class="arithmatex">\(4 \times 2048^2 \approx 16.8\)</span>M, the query and output of cross-attention <span class="arithmatex">\(2 \times 2048^2 \approx 8.4\)</span>M, MLP <span class="arithmatex">\(2 \times 2048 \times 8192 \approx 33.6\)</span>M, 58.7M multiply-adds in all</li>
-<li>One pass over 1,764 tokens and 28 blocks: linear layers <span class="arithmatex">\(2 \times 58.7\text{M} \times 1764 \times 28 \approx 5{,}801\)</span> GFLOPs, keys and values of the 512 text tokens <span class="arithmatex">\(2 \times 512 \times 2 \times 1024 \times 2048 \times 28 \approx 120\)</span>, self-attention <span class="arithmatex">\(4 \times 1764^2 \times 2048 \times 28 \approx 714\)</span>, cross-attention <span class="arithmatex">\(4 \times 1764 \times 512 \times 2048 \times 28 \approx 207\)</span>. That is 6,842 GFLOPs per pass and <span class="arithmatex">\(6 \times 6{,}842 \approx 41{,}051\)</span> in all</li>
+<li>One pass over 1,764 tokens and 28 blocks: linear layers <span class="arithmatex">\(2 \times 58.7\text{M} \times 1764 \times 28 \approx 5{,}801\)</span> GFLOPs, keys and values of the 512 text tokens <span class="arithmatex">\(2 \times 512 \times 2 \times 1024 \times 2048 \times 28 \approx 120\)</span>, self-attention <span class="arithmatex">\(4 \times 1764^2 \times 2048 \times 28 \approx 714\)</span>, cross-attention <span class="arithmatex">\(4 \times 1764 \times 512 \times 2048 \times 28 \approx 207\)</span>. That is 6,842 GFLOPs per pass and <span class="arithmatex">\(5 \times 6{,}842 \approx 34{,}210\)</span> in all</li>
 <li>VAE encode, by level: 224 × 224 over 33 frames 3,391 GFLOPs with the first convolution, 112 × 112 over 33 frames 2,980, 56 × 56 over 17 frames 1,535, 28 × 28 over 9 frames 225, the attention and blocks after it 242 and the output 5. That is 8,377 in all</li>
 <li>VAE decode, by level: the input, attention and blocks around it 244 GFLOPs, 28 × 28 over 9 frames 420, 56 × 56 over 17 frames 2,986, 112 × 112 over 33 frames 5,494, 224 × 224 over 33 frames 4,970. That is 14,114 in all</li>
-<li>Total: <span class="arithmatex">\(8{,}377 + 41{,}051 + 14{,}114 \approx 63{,}542\)</span> GFLOPs. Per action, divided by 16</li>
+<li>Total: <span class="arithmatex">\(8{,}377 + 34{,}210 + 14{,}114 \approx 56{,}701\)</span> GFLOPs. Per action, divided by 16</li>
 <li>Parameters from the same shapes: transformer 1,956M, of which the MLPs are 940M, self-attention 470M, cross-attention 352M and the adaptive norms 176M. VAE encoder 54M and decoder 73M</li>
 </ul>
 </details>
@@ -1450,7 +1572,7 @@
 </tr>
 <tr>
 <td><strong>Whole step</strong></td>
-<td><strong>408</strong></td>
+<td><strong>407</strong></td>
 <td><strong>compute-bound</strong></td>
 <td><strong>compute-bound</strong></td>
 <td><strong>memory-bound</strong></td>
@@ -1462,14 +1584,54 @@
 <ul>
 <li>Transformer weights in BF16: <span class="arithmatex">\(1{,}956\text{M} \times 2 \approx 3.91\)</span> GB, read once per pass</li>
 <li>Transformer activations: 45 reads or writes of <span class="arithmatex">\(1764 \times 2048\)</span> (7.2 MB) and 4 of <span class="arithmatex">\(1764 \times 8192\)</span> (28.9 MB) per block, plus the text and its keys and values, 451 MB. Over 28 blocks 12.63 GB. With fused attention the attention scores never reach memory</li>
-<li>One pass: <span class="arithmatex">\(3.91 + 12.63 \approx 16.55\)</span> GB, and six passes 99.3 GB</li>
+<li>One pass: <span class="arithmatex">\(3.91 + 12.63 \approx 16.55\)</span> GB, and five passes 82.8 GB</li>
 <li>VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out</li>
-<li>Intensity: <span class="arithmatex">\(8{,}377 \div 21.8 \approx 384\)</span>, <span class="arithmatex">\(6{,}842 \div 16.55 \approx 414\)</span>, <span class="arithmatex">\(14{,}114 \div 34.7 \approx 407\)</span> and <span class="arithmatex">\(63{,}542 \div 155.8 \approx 408\)</span> FLOP/byte</li>
+<li>Intensity: <span class="arithmatex">\(8{,}377 \div 21.8 \approx 384\)</span>, <span class="arithmatex">\(6{,}842 \div 16.55 \approx 414\)</span>, <span class="arithmatex">\(14{,}114 \div 34.7 \approx 407\)</span> and <span class="arithmatex">\(56{,}701 \div 139.2 \approx 407\)</span> FLOP/byte</li>
 <li>BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945</li>
-<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encode, the six passes and the decode, added up: A100 <span class="arithmatex">\(26.8 + 131.6 + 45.2 \approx 204\)</span> ms, RTX 4090 <span class="arithmatex">\(50.7 + 248.5 + 85.4 \approx 385\)</span> ms, Thor <span class="arithmatex">\(80.0 + 363.7 + 127.0 \approx 571\)</span> ms</li>
-<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s. Roofline time over chunk time: A100 0.25, RTX 4090 0.48, Thor 0.71</li>
+<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encode, the five passes and the decode, added up: A100 <span class="arithmatex">\(26.8 + 109.6 + 45.2 \approx 182\)</span> ms, RTX 4090 <span class="arithmatex">\(50.7 + 207.1 + 85.4 \approx 343\)</span> ms, Thor <span class="arithmatex">\(80.0 + 303.1 + 127.0 \approx 510\)</span> ms</li>
+<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s. Roofline time over chunk time: A100 0.23, RTX 4090 0.43, Thor 0.64</li>
 </ul>
 </details>
+<h2 id="3-profiling">3. Profiling</h2>
+<p>This section measures Cosmos Policy on the A100 and RTX 4090 in PyTorch 2.7.0. Thor is measured separately.</p>
+<h3 id="31-setup">3.1 Setup</h3>
+<ul>
+<li><strong>Model:</strong> NVIDIA's released code with the checkpoint fine-tuned on LIBERO, in BF16 with Transformer Engine's fused attention.</li>
+<li><strong>Inputs:</strong> a random wrist and workspace image at 224 × 224, a random robot state, and the instruction "open the middle drawer of the cabinet", whose T5 embedding comes from the checkpoint. The inputs are already on the GPU.</li>
+<li><strong>One step:</strong> the VAE encode of 33 images, 5 passes of the diffusion transformer, the actions read out of their frame, and the VAE decode of the 33 future images. The actions match the released <code>get_action</code> exactly. The released function adds the work on the CPU before and after, 8 ms on the RTX 4090 and 27 ms on the A100.</li>
+<li><strong>Timing:</strong> batch 1, 3 warmup steps, then the median of 30. The peak memory is 4.75 GiB on both.</li>
+</ul>
+<p>The step runs without CUDA graphs, because the VAE and the sampler read values back to the CPU between kernels. That costs little on the RTX 4090 and more on the A100, whose CPU is slower per core.</p>
+<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
+<p>One step's roofline time from section 2.2, against its measured time, split into the VAE encode, the 5 transformer passes and the VAE decode:</p>
+<figure>
+  <img alt="Cosmos Policy time per step, with the roofline next to the measured time per GPU. The measured bars are split into VAE encode, diffusion transformer, VAE decode and other. A100: roofline 182 ms, measured 638 ms, of which 129.8 ms VAE encode, 297.5 ms diffusion transformer, 197.0 ms VAE decode and 13.4 ms other. RTX 4090: roofline 343 ms, measured 599 ms, of which 113.9, 273.7, 204.7 and 7.1 ms" src="../assets/cosmos-policy/ideal-vs-measured.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>The VAE takes more time than the transformer.</strong> It does less of the work, but its convolutions run further from peak.</li>
+<li><strong>The transformer runs close to its roofline on the RTX 4090.</strong> Its matrices are large enough to keep the tensor cores busy.</li>
+<li><strong>The A100 is slower than the RTX 4090,</strong> although its roofline is twice as fast.</li>
+</ul>
+<h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
+<p>One step, recorded under PyTorch's profiler. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its part. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's. The profiler slows the A100's CPU further, so its step is longer here than in the timed runs.</p>
+<figure>
+  <img alt="One Cosmos Policy step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by part, plus one enlarged transformer pass. The VAE encode comes first, then 5 transformer passes, then the VAE decode. A100: 825.1 ms under the profiler, 14,378 kernels, VAE encode 45%, diffusion transformer 48%, VAE decode 62%, 37% on average, and one pass of 88.7 ms with many gaps between kernels. RTX 4090: 607.7 ms, 14,367 kernels, 90%, 90% and 89%, 85% on average, and one pass of 55.5 ms with almost no gaps" src="../assets/cosmos-policy/timeline.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Well used on the RTX 4090.</strong> Every part keeps its GPU busy, and the matmuls run near peak.</li>
+<li><strong>Kernels too small on the A100.</strong> Its matmuls fill only part of its larger GPU, and gaps open whenever the CPU falls behind in launching the next kernel.</li>
+<li><strong>Repeated work.</strong> The VAE encodes every copied and blank image, though only the camera images are new, and decodes future images that acting never reads.</li>
+</ul>
+<h3 id="34-before-the-action">3.4 Before the action</h3>
+<p>Everything above has to finish before the robot gets its 16 actions, which last 0.8 s at 20 Hz. The real-time ratio is the time a chunk takes divided by those 0.8 s. Below 1, the next chunk could be ready before the current one ends, if it were computed while the robot moves. A step is one denoising pass over the chunk, so every row makes the same 16 actions. The released code runs the top row, 5 steps that also decode the future video. The other rows make the actions only.</p>
+<figure>
+  <img alt="Time per chunk of 16 actions for four variants per GPU, stacked by part, against a dashed line at 800 ms, the time a chunk of 16 actions lasts. A100: 5 steps with the future video 638 ms, 1 step with actions only 199 ms, 5 steps with actions only 436 ms, 10 steps with actions only 777 ms. RTX 4090: 599 ms, 172 ms, 400 ms and 675 ms. The VAE encode takes the same time in every variant" src="../assets/cosmos-policy/before-the-action.svg" width="100%" />
+</figure>
+<ul>
+<li><strong>Skipping the decode is free.</strong> Acting never reads the future images, and the step gets a third shorter.</li>
+<li><strong>Fewer steps leave only the VAE.</strong> With 1 step the encode takes most of the time, so the VAE becomes the part to speed up.</li>
+<li><strong>Two steps run as one.</strong> The released sampler takes one step fewer than asked and treats a single step as a special case, so asking for two runs the same single pass as asking for one.</li>
+</ul>
 
 
 
