@@ -295,12 +295,137 @@ def fig_planning():
     return svg(W, H, b)
 
 
+# ---------------------------------------------------------------- section 3
+
+import json  # noqa: E402
+
+import charts  # noqa: E402 (common/ is on the path once the scripts above are loaded)
+import plot_style  # noqa: E402
+
+RESULTS = ROOT / "results" / "cosmos-policy"
+# The step's parts, coloured as in the diagrams: the VAE purple, the transformer teal, and the decode, which acting
+# does not need, amber.
+PARTS = [("vae_encode", "VAE encode", "#6250d6"), ("dit", "Diffusion transformer", "#0e9aa7"),
+         ("vae_decode", "VAE decode", "#eda100"), ("other", "Other", "#94a3b8")]
+plot_style.COLOR.update({k: c for k, _, c in PARTS})
+# Section 2's FLOPs and bytes per part: the VAE encode, one transformer pass and the VAE decode.
+COST = {"vae_encode": (8.377e12, 21.84e9), "dit": (6.842e12, 16.55e9), "vae_decode": (14.114e12, 34.66e9)}
+CHUNK_MS = 800                                              # 16 actions at LIBERO's 20 Hz
+
+
+def runs(slug):
+    return {r["case"]: r for r in json.loads((RESULTS / slug / f"{slug}.json").read_text())["runs"]}
+
+
+def split(run):
+    """ms per part of one timed step: each part's CUDA-event time, and the rest of the step as other."""
+    ms = {k: run["stages"].get(k, {}).get("median_ms", 0.0) for k, _, _ in PARTS[:3]}
+    ms["other"] = max(run["median_ms"] - sum(ms.values()), 0.0)
+    return ms
+
+
+def roofline_ms(peaks, passes=5, decode=True):
+    f = ov.ve.floor_ms
+    return f(*COST["vae_encode"], peaks) + passes * f(*COST["dit"], peaks) + (f(*COST["vae_decode"], peaks) if decode else 0)
+
+
+def labelled(tl):
+    """The part of every kernel: the innermost bench.py label, and kernels without one go with the part before them."""
+    out, cur = [], "vae_encode"
+    for b in tl["blocks"]:
+        cur = b or cur
+        out.append(cur)
+    return out
+
+
+def one_pass(ks, blocks, which=2):
+    """Zoom window: the third transformer pass, from its first kernel to its last. blocks are bench.py's own labels.
+    A pass has a few unlabelled kernels inside it, one or two at a time, while the sampler's work between two passes is
+    a run of 60 to 120, so a gap of more than 20 unlabelled kernels separates two passes."""
+    idx = [i for i, b in enumerate(blocks) if b == "dit"]
+    passes, start = [], idx[0]
+    for i, j in zip(idx, idx[1:]):
+        if j - i > 20:
+            passes.append((start, i))
+            start = j
+    passes.append((start, idx[-1]))
+    a, z = passes[which]
+    return ks[a][0], ks[z][0] + ks[z][1], "one transformer pass"
+
+
+def fig_section3():
+    """3.2 roofline vs measured, 3.3 timelines, 3.4 what has to run before the actions."""
+    tls = ov.ve.load_timelines(RESULTS, "cosmos-policy-b1")
+    bars, rows = [], []
+    for slug, label, _ in plot_style.GPUS:
+        path = RESULTS / slug / f"{slug}.json"
+        if not path.exists():
+            continue
+        peaks = json.loads(path.read_text())["peaks"]
+        ms = split(runs(slug)["gpu, 5 steps"])
+        roof = roofline_ms(peaks)
+        bars.append((label, roof, [ms[k] for k, _, _ in PARTS]))
+        print(f"{label}: roofline {roof:.0f} ms, measured {sum(ms.values()):.0f} ms ({sum(ms.values()) / roof:.2f}x),",
+              {k: round(v, 1) for k, v in ms.items()})
+    roofline = ov.ve.fig_roofline_bars([("Cosmos Policy, 16 actions", bars)], "Time per step (ms)", parts=[(l, c) for _, l, c in PARTS])
+    timeline = charts.fig_timeline([(label, tl, labelled(tl)) for label, tl in tls], PARTS[:3],
+                                   lambda ks, t={id(tl["kernels"]): tl["blocks"] for _, tl in tls}: one_pass(ks, t[id(ks)]),
+                                   section_avg=True)
+    return roofline, timeline, fig_before_action()
+
+
+VARIANTS = [("gpu, 5 steps", "As released"), ("gpu, 5 steps, no decode", "Without the decode"),
+            ("gpu, 1 steps, no decode", "1 step"), ("gpu, 10 steps, no decode", "10 steps")]
+
+
+def fig_before_action():
+    """Each GPU's step in four variants, stacked by part, against the time a chunk of 16 actions lasts."""
+    groups = [(label, runs(slug)) for slug, label, _ in plot_style.GPUS if (RESULTS / slug / f"{slug}.json").exists()]
+    left, right, top, bh, gap, w = 190, 150, 70, 24, 10, plot_style.WIDTH
+    pw = w - left - right
+    vmax = max(max(r[c]["median_ms"] for c, _ in VARIANTS) for _, r in groups)
+    vmax = max(vmax, CHUNK_MS) * 1.04
+    xs = lambda v: left + v / vmax * pw
+    h = top + len(groups) * (28 + len(VARIANTS) * (bh + gap) + 14) + 40
+    b = plot_style.legend([(lab, c) for _, lab, c in PARTS], left, 28)
+    y = top
+    for label, r in groups:
+        b.append(text(16, y + 14, label, HEADING, INK, 700))
+        y += 28
+        for case, name in VARIANTS:
+            ms = split(r[case])
+            b.append(text(left - 12, y + bh / 2 + 5, name, LABEL, INK, 600, "end"))
+            x = left
+            for k, _, color in PARTS:
+                seg = xs(ms[k]) - left
+                if seg > 0:
+                    b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+                x += seg
+            total = r[case]["median_ms"]
+            b.append(text(x + 8, y + bh / 2 + 5, f"{total:.0f} ms, {total / CHUNK_MS:.2f}×", LABEL, INK, 700).replace(
+                "<text ", '<text stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ', 1))
+            y += bh + gap
+        y += 14
+    cx = xs(CHUNK_MS)
+    b.insert(0, line(cx, top - 4, cx, y - 14, MUTED, 1.4, "5 4"))
+    b.append(text(cx, top - 10, "a chunk lasts 0.8 s", SMALL, MUTED, anchor="middle"))
+    b += [line(left, y - 6, left + pw, y - 6, MUTED), text(left, y + 10, "0", SMALL, MUTED, anchor="middle"),
+          text(left + pw / 2, y + 26, "Time per step (ms), and its share of the 0.8 s a chunk lasts", SMALL, MUTED, anchor="middle")]
+    for v in range(200, int(vmax), 200):
+        b.append(text(xs(v), y + 10, f"{v}", SMALL, MUTED, anchor="middle"))
+    return svg(w, h + 10, b)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in (("latent-video.svg", fig_latent), ("vae.svg", fig_vae), ("transformer.svg", fig_transformer),
                      ("denoising.svg", fig_denoising), ("planning.svg", fig_planning)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
+    if RESULTS.exists():
+        for name, chart in zip(("ideal-vs-measured.svg", "timeline.svg", "before-the-action.svg"), fig_section3()):
+            (OUT / name).write_text(chart)
+            print("wrote", OUT / name)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,72 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.7.0+cu128",
+    "cuda": "12.8",
+    "python": "3.10.22",
+    "timestamp": "2026-12-09T08:13:42.312566+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 30,
+    "host_cpu": {
+      "CPU(s)": "32",
+      "Model name": "AMD Ryzen 9 7950X 16-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "5881.0000"
+    },
+    "git": {
+      "commit": "e3cc89955d15e3630e2b7fc732a4f00316d7c6d0",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "22.04",
+    "power.limit": "450.00",
+    "temperature.gpu": "53"
+  },
+  "model": {
+    "task": "open the middle drawer of the cabinet",
+    "actions_shape": [
+      16,
+      7
+    ],
+    "max_abs_action": 1.0069741010665894,
+    "max_abs_diff_vs_get_action": 0.0,
+    "dit_params": 1956413440,
+    "vae_params": 126892531
+  },
+  "timeline": {
+    "eager_kernels": 14381,
+    "graph_kernels": 14367,
+    "matched": 14358,
+    "kernel_sum_ms": 573.8497649999981,
+    "span_ms": 607.666814453125,
+    "timed_graph_median_ms": 602.8742370605469,
+    "kernel_sum_vs_timed_pct": 95.18565062556591,
+    "kernels_with_block": 13283
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2730",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "133.52",
+    "power.limit": "450.00",
+    "temperature.gpu": "59"
+  }
+}

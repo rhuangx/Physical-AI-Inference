@@ -1,0 +1,72 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.7.0+cu128",
+    "cuda": "12.8",
+    "python": "3.10.22",
+    "timestamp": "2026-12-09T08:14:25.264943+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 30,
+    "host_cpu": {
+      "CPU(s)": "256",
+      "Model name": "AMD EPYC 7763 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "3530.4929"
+    },
+    "git": {
+      "commit": "e3cc89955d15e3630e2b7fc732a4f00316d7c6d0",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "840",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "81.18",
+    "power.limit": "400.00",
+    "temperature.gpu": "45"
+  },
+  "model": {
+    "task": "open the middle drawer of the cabinet",
+    "actions_shape": [
+      16,
+      7
+    ],
+    "max_abs_action": 1.0072479248046875,
+    "max_abs_diff_vs_get_action": 0.0,
+    "dit_params": 1956413440,
+    "vae_params": 126892531
+  },
+  "timeline": {
+    "eager_kernels": 14378,
+    "graph_kernels": 14378,
+    "matched": 14378,
+    "kernel_sum_ms": 589.1505400000032,
+    "span_ms": 825.5051923828125,
+    "timed_graph_median_ms": 698.9856872558594,
+    "kernel_sum_vs_timed_pct": 84.2864955236699,
+    "kernels_with_block": 13299
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1140",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "92.65",
+    "power.limit": "400.00",
+    "temperature.gpu": "49"
+  }
+}
