@@ -242,7 +242,7 @@ def fig_denoising():
     for k in (2, 1):
         b.append(f'<rect x="{170 + 5 * k}" y="{cy - 78 + 5 * k}" width="400" height="156" rx="14" fill="none" stroke="{VID}" stroke-width="1" opacity="0.5"/>')
     b.append(f'<rect x="170" y="{cy - 78}" width="400" height="156" rx="14" fill="#ffffff" stroke="{VID}" stroke-width="1.6"/>')
-    b.append(text(556, cy - 51, "× 5 steps, then 1 clean pass", LABEL, INK, 700, "end"))
+    b.append(text(556, cy - 51, "× 4 steps, then 1 clean pass", LABEL, INK, 700, "end"))
     _box(b, 190, cy - 26, 190, STEP_H, VID, "Diffusion transformer", "28 blocks, 1,764 tokens")
     _arrow(b, 380, cy, 410, cy)
     _box(b, 410, cy - 26, 140, STEP_H, STATE, "Solver step", "noise 80 → 4")

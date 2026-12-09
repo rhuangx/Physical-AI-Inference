@@ -54,7 +54,7 @@ Every step, Cosmos Policy reads a workspace and a wrist camera at 224 × 224, th
 | MLP | 8192 |
 | Tokens | 1,764, and 512 for the instruction |
 | Parameters | 1.96B |
-| Runs per step | 6 |
+| Runs per step | 5 |
 
 - **Every token sees every other,** so the actions are denoised while reading the camera images, the future and the value.
 - **The noise level sets every norm,** as a scale, shift and gate.
@@ -63,10 +63,10 @@ Every step, Cosmos Policy reads a workspace and a wrist camera at 224 × 224, th
 ### 1.5 Denoising
 
 <figure markdown="span">
-  ![Nine latent frames, the last 5 starting as noise, go into a loop of 5 steps followed by 1 clean pass. Each pass runs the diffusion transformer, 28 blocks over 1,764 tokens, then a solver step lowers the noise from 80 toward 4. The first 4 frames stay as they are. The denoised frames split three ways: the action frame becomes 16 actions of 7 numbers, the future images go to a VAE decode that acting does not need, and the future state and value are not needed to act either](../assets/cosmos-policy/denoising.svg){ width="100%" }
+  ![Nine latent frames, the last 5 starting as noise, go into a loop of 4 solver steps followed by 1 clean pass, 5 passes in all. Each pass runs the diffusion transformer, 28 blocks over 1,764 tokens, and each solver step lowers the noise from 80 toward 4. The first 4 frames stay as they are. The denoised frames split three ways: the action frame becomes 16 actions of 7 numbers, the future images go to a VAE decode that acting does not need, and the future state and value are not needed to act either](../assets/cosmos-policy/denoising.svg){ width="100%" }
 </figure>
 
-- **Five steps take six passes.** The [solver](https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/_src/imaginaire/modules/res_sampler.py) runs the transformer once per step, then once more at the lowest noise level to return the clean result.
+- **Five steps take five passes.** The [solver](https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/modules/cosmos_sampler.py) takes 4 steps, one pass of the transformer each, and a fifth pass at the lowest noise level returns the clean result.
 - **One pass per call.** The LIBERO checkpoint always reads the instruction, so guidance needs no second pass without it.
 - **Only the actions are used to act.** The future images are still decoded and the value still computed.
 
@@ -86,23 +86,23 @@ Every step, Cosmos Policy reads a workspace and a wrist camera at 224 × 224, th
 
 ### 2.1 FLOPs
 
-The released code encodes 33 images, runs the diffusion transformer 6 times and decodes 33 images:
+The released code encodes 33 images, runs the diffusion transformer 5 times and decodes 33 images:
 
 | Stage | FLOPs per step |
 |---|---|
 | VAE encode, 33 images | 8.4 T |
-| Diffusion transformer, 6 passes | 41.1 T |
+| Diffusion transformer, 5 passes | 34.2 T |
 | VAE decode, 33 images | 14.1 T |
-| Total per step | 63.5 T |
-| Per action | 4.0 T |
+| Total per step | 56.7 T |
+| Per action | 3.5 T |
 
 ??? note "Derivation: FLOPs"
     - Counting 2 FLOPs per multiply-add, and only the convolutions in the VAE
     - Diffusion transformer, per block and token: self-attention $4 \times 2048^2 \approx 16.8$M, the query and output of cross-attention $2 \times 2048^2 \approx 8.4$M, MLP $2 \times 2048 \times 8192 \approx 33.6$M, 58.7M multiply-adds in all
-    - One pass over 1,764 tokens and 28 blocks: linear layers $2 \times 58.7\text{M} \times 1764 \times 28 \approx 5{,}801$ GFLOPs, keys and values of the 512 text tokens $2 \times 512 \times 2 \times 1024 \times 2048 \times 28 \approx 120$, self-attention $4 \times 1764^2 \times 2048 \times 28 \approx 714$, cross-attention $4 \times 1764 \times 512 \times 2048 \times 28 \approx 207$. That is 6,842 GFLOPs per pass and $6 \times 6{,}842 \approx 41{,}051$ in all
+    - One pass over 1,764 tokens and 28 blocks: linear layers $2 \times 58.7\text{M} \times 1764 \times 28 \approx 5{,}801$ GFLOPs, keys and values of the 512 text tokens $2 \times 512 \times 2 \times 1024 \times 2048 \times 28 \approx 120$, self-attention $4 \times 1764^2 \times 2048 \times 28 \approx 714$, cross-attention $4 \times 1764 \times 512 \times 2048 \times 28 \approx 207$. That is 6,842 GFLOPs per pass and $5 \times 6{,}842 \approx 34{,}210$ in all
     - VAE encode, by level: 224 × 224 over 33 frames 3,391 GFLOPs with the first convolution, 112 × 112 over 33 frames 2,980, 56 × 56 over 17 frames 1,535, 28 × 28 over 9 frames 225, the attention and blocks after it 242 and the output 5. That is 8,377 in all
     - VAE decode, by level: the input, attention and blocks around it 244 GFLOPs, 28 × 28 over 9 frames 420, 56 × 56 over 17 frames 2,986, 112 × 112 over 33 frames 5,494, 224 × 224 over 33 frames 4,970. That is 14,114 in all
-    - Total: $8{,}377 + 41{,}051 + 14{,}114 \approx 63{,}542$ GFLOPs. Per action, divided by 16
+    - Total: $8{,}377 + 34{,}210 + 14{,}114 \approx 56{,}701$ GFLOPs. Per action, divided by 16
     - Parameters from the same shapes: transformer 1,956M, of which the MLPs are 940M, self-attention 470M, cross-attention 352M and the adaptive norms 176M. VAE encoder 54M and decoder 73M
 
 ### 2.2 Bytes and intensity
@@ -114,14 +114,14 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 | VAE encode | 384 | compute-bound | compute-bound | memory-bound |
 | Diffusion transformer | 414 | compute-bound | compute-bound | memory-bound |
 | VAE decode | 407 | compute-bound | compute-bound | memory-bound |
-| **Whole step** | **408** | **compute-bound** | **compute-bound** | **memory-bound** |
+| **Whole step** | **407** | **compute-bound** | **compute-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Transformer weights in BF16: $1{,}956\text{M} \times 2 \approx 3.91$ GB, read once per pass
     - Transformer activations: 45 reads or writes of $1764 \times 2048$ (7.2 MB) and 4 of $1764 \times 8192$ (28.9 MB) per block, plus the text and its keys and values, 451 MB. Over 28 blocks 12.63 GB. With fused attention the attention scores never reach memory
-    - One pass: $3.91 + 12.63 \approx 16.55$ GB, and six passes 99.3 GB
+    - One pass: $3.91 + 12.63 \approx 16.55$ GB, and five passes 82.8 GB
     - VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out
-    - Intensity: $8{,}377 \div 21.8 \approx 384$, $6{,}842 \div 16.55 \approx 414$, $14{,}114 \div 34.7 \approx 407$ and $63{,}542 \div 155.8 \approx 408$ FLOP/byte
+    - Intensity: $8{,}377 \div 21.8 \approx 384$, $6{,}842 \div 16.55 \approx 414$, $14{,}114 \div 34.7 \approx 407$ and $56{,}701 \div 139.2 \approx 407$ FLOP/byte
     - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encode, the six passes and the decode, added up: A100 $26.8 + 131.6 + 45.2 \approx 204$ ms, RTX 4090 $50.7 + 248.5 + 85.4 \approx 385$ ms, Thor $80.0 + 363.7 + 127.0 \approx 571$ ms
-    - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s. Roofline time over chunk time: A100 0.25, RTX 4090 0.48, Thor 0.71
+    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encode, the five passes and the decode, added up: A100 $26.8 + 109.6 + 45.2 \approx 182$ ms, RTX 4090 $50.7 + 207.1 + 85.4 \approx 343$ ms, Thor $80.0 + 303.1 + 127.0 \approx 510$ ms
+    - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s. Roofline time over chunk time: A100 0.23, RTX 4090 0.43, Thor 0.64
