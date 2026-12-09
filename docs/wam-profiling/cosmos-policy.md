@@ -33,10 +33,10 @@ Every step, Cosmos Policy reads a workspace and a wrist camera at 224 × 224, th
 ### 1.3 Video VAE
 
 <figure markdown="span">
-  ![The encoder, 54M parameters with 2 residual blocks per level, takes 33 images of 224 × 224 × 3 through four levels of convolutions: 224 × 224 with 96 channels over 33 frames, 112 × 112 with 192 channels over 33 frames, 56 × 56 with 384 channels over 17 frames and 28 × 28 with 384 channels over 9 frames, halving the height and width at each step and the frames from 33 to 17 to 9. An attention block within each frame follows, and the output is 9 latent frames of 28 × 28 × 16. The decoder, 73M parameters with 3 residual blocks per level, runs the same levels in reverse and turns 9 latent frames back into 33 decoded frames of 224 × 224 × 3](../assets/cosmos-policy/vae.svg){ width="100%" }
+  ![The encoder, 54M parameters with 2 residual blocks per level, takes 33 images of 224 × 224 × 3 through four levels: 224 × 224 with 96 channels over 33 frames, 112 × 112 with 192 channels over 33 frames, 56 × 56 with 384 channels over 17 frames and 28 × 28 with 384 channels over 9 frames. Between levels a 3 × 3 convolution with stride 2 halves the height and width, and on the last two steps a 3 × 1 × 1 convolution in time with stride 2 halves the frames. An attention block within each frame and a latent head, a 3 × 3 × 3 convolution from 384 to 32 channels, give 9 latent frames of 28 × 28 × 16, the 16-channel mean used at inference. The decoder, 73M parameters with 3 residual blocks per level, starts with a 3 × 3 × 3 convolution from 16 to 384 channels and an attention block, then grows the frames back level by level with a 2× nearest upsample and a 3 × 3 convolution, and on the first two steps a 3 × 1 × 1 convolution in time that doubles the frames, ending at 33 frames of 224 × 224 × 3](../assets/cosmos-policy/vae.svg){ width="100%" }
 </figure>
 
-- **Wan2.1's VAE,** loaded from [Cosmos-Predict2](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World). It is almost all convolutions, 127M parameters, and works at full resolution in its first level.
+- **[Wan2.1](https://arxiv.org/pdf/2503.20314)'s VAE,** loaded from Cosmos-Predict2. It is almost all convolutions, 127M parameters, and works at full resolution in its first level.
 - **Each frame sees only itself and earlier frames,** and the first is encoded on its own. Cosmos Policy keeps that first slot blank, so every camera image, now and in the future, is encoded the same way, in a group of 4.
 - **The decoder turns all 9 frames back into 33 images,** so the released code can show the future. Acting needs none of them.
 
@@ -167,10 +167,10 @@ One step, recorded under PyTorch's profiler. Each bar is a kernel or a run of ve
 
 ### 3.4 Before the action
 
-Everything above has to finish before the robot gets its 16 actions, which last 0.8 s at 20 Hz. The real-time ratio is the time a step takes divided by those 0.8 s. Below 1, the next chunk could be ready before the current one ends, if it were computed while the robot moves.
+Everything above has to finish before the robot gets its 16 actions, which last 0.8 s at 20 Hz. The real-time ratio is the time a chunk takes divided by those 0.8 s. Below 1, the next chunk could be ready before the current one ends, if it were computed while the robot moves. A step is one denoising pass over the chunk, so every row makes the same 16 actions. The released code runs the top row, 5 steps that also decode the future video. The other rows make the actions only.
 
 <figure markdown="span">
-  ![Time per step for four variants per GPU, stacked by part, against a dashed line at 800 ms, the time a chunk of 16 actions lasts. A100: as released 638 ms, a ratio of 0.80, without the decode 436 ms, 0.55, with 1 step 199 ms, 0.25, with 10 steps 777 ms, 0.97. RTX 4090: as released 599 ms, 0.75, without the decode 400 ms, 0.50, with 1 step 172 ms, 0.21, with 10 steps 675 ms, 0.84. The VAE encode takes the same time in every variant](../assets/cosmos-policy/before-the-action.svg){ width="100%" }
+  ![Time per chunk of 16 actions for four variants per GPU, stacked by part, against a dashed line at 800 ms, the time a chunk of 16 actions lasts. A100: 5 steps with the future video 638 ms, 1 step with actions only 199 ms, 5 steps with actions only 436 ms, 10 steps with actions only 777 ms. RTX 4090: 599 ms, 172 ms, 400 ms and 675 ms. The VAE encode takes the same time in every variant](../assets/cosmos-policy/before-the-action.svg){ width="100%" }
 </figure>
 
 - **Skipping the decode is free.** Acting never reads the future images, and the step gets a third shorter.

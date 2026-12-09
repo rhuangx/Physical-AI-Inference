@@ -134,55 +134,73 @@ def fig_latent():
 
 
 def fig_vae():
-    """The encoder shrinks 33 images to 9 latent frames in four levels, and the decoder grows them back."""
-    W, H = 1000, 420
+    """The encoder shrinks 33 images to 9 latent frames in four levels, and the decoder grows them back, one row each.
+    Each arrow says what the layer does in space (above) and in time (below)."""
+    W, H = 1000, 450
     b = []
 
-    def level(x, cy, w, h, size, ch, t):
+    def level(x, cy, h, size, ch, t, w=90):
         _box(b, x, cy - h / 2, w, h, VAE, f"{size} × {size}", f"{ch} channels")
         b.append(text(x + w / 2, cy + h / 2 + 18, f"{t} frames", SMALL, MUTED, anchor="middle"))
+        return x + w
 
-    def gap(x, cy, words):
-        b.append(text(x, cy - 10, words[0], SMALL, MUTED, anchor="middle"))
-        if len(words) > 1:
-            b.append(text(x, cy + 22, words[1], SMALL, MUTED, anchor="middle"))
+    def ops(x0, x1, cy, above, below=()):
+        _arrow(b, x0, cy, x1, cy)
+        m = (x0 + x1) / 2
+        for k, s_ in enumerate(above):
+            b.append(text(m, cy - 10 - 15 * (len(above) - 1 - k), s_, SMALL, MUTED, anchor="middle"))
+        for k, s_ in enumerate(below):
+            b.append(text(m, cy + 22 + 15 * k, s_, SMALL, MUTED, anchor="middle"))
+
+    def latent(x, y, stacked):
+        for j in ((2, 1, 0) if stacked else (0,)):
+            if j:
+                b.append(f'<rect x="{x + 5 * j - 2}" y="{y + 5 * j - 2}" width="44.8" height="44.8" rx="3" fill="#ffffff" '
+                         f'stroke="{VID}" stroke-width="1.2" opacity="0.6"/>')
+            else:
+                frame(b, x, y, 42, VID)
+
+    G = 75                                                   # the gap between two encoder levels, where the layer is named
+    space, time_down, time_up = ["3 × 3 conv,", "stride 2"], ["time conv,", "stride 2"], ["time conv,", "2× frames"]
 
     # encoder
+    b += [text(16, 30, "Encoder", HEADING, INK, 700), text(94, 30, "54M parameters, 2 residual blocks per level", SMALL, MUTED)]
     cy = 120
-    b += [text(20, 30, "Encoder", HEADING, INK, 700), text(98, 30, "54M parameters, 2 residual blocks per level", SMALL, MUTED)]
-    b.append(photo("start", 20, cy - 36, 72, 72, "enc-in"))
-    b += [text(56, cy + 56, "33 images", SMALL, INK, 700, "middle"), text(56, cy + 72, "224 × 224 × 3", SMALL, MUTED, anchor="middle")]
-    _arrow(b, 96, cy, 114, cy)
-    for x, w, h, size, ch, t in ((114, 108, 104, 224, 96, 33), (290, 100, 84, 112, 192, 33), (458, 100, 64, 56, 384, 17), (626, 100, 56, 28, 384, 9)):
-        level(x, cy, w, h, size, ch, t)
-    for x0, x1, words in ((222, 290, ["H, W ÷ 2"]), (390, 458, ["H, W ÷ 2", "33 → 17"]), (558, 626, ["H, W ÷ 2", "17 → 9"])):
-        _arrow(b, x0, cy, x1, cy)
-        gap((x0 + x1) / 2, cy, words)
-    _arrow(b, 726, cy, 746, cy)
-    _box(b, 746, cy - 26, 84, STEP_H, VAE, "Attention", "per frame")
-    _arrow(b, 830, cy, 852, cy)
-    for j in (2, 1, 0):
-        frame(b, 862 + 6 * j, cy - 34 + 6 * j, 46, VID) if j == 0 else b.append(
-            f'<rect x="{862 + 6 * j - 2}" y="{cy - 34 + 6 * j - 2}" width="48.8" height="48.8" rx="3" fill="#ffffff" stroke="{VID}" stroke-width="1.2" opacity="0.6"/>')
-    b += [text(900, cy + 56, "9 latent frames", SMALL, INK, 700, "middle"), text(900, cy + 72, "28 × 28 × 16", SMALL, MUTED, anchor="middle")]
+    b.append(photo("start", 16, cy - 28, 56, 56, "enc-in"))
+    b += [text(44, cy + 46, "33 images", SMALL, INK, 700, "middle"), text(44, cy + 62, "224 × 224 × 3", SMALL, MUTED, anchor="middle")]
+    _arrow(b, 72, cy, 84, cy)
+    x = level(84, cy, 104, 224, 96, 33)
+    for h, size, ch, t, below in ((84, 112, 192, 33, ()), (64, 56, 384, 17, time_down), (56, 28, 384, 9, time_down)):
+        ops(x, x + G, cy, space, below)
+        x = level(x + G, cy, h, size, ch, t)
+    _arrow(b, x, cy, x + 14, cy)
+    _box(b, x + 14, cy - 26, 80, STEP_H, VAE, "Attention", "per frame")
+    x += 94
+    _arrow(b, x, cy, x + 14, cy)
+    _box(b, x + 14, cy - 26, 96, STEP_H, VAE, "Latent head", "384 → 32")
+    x += 110
+    _arrow(b, x, cy, x + 14, cy)
+    latent(x + 18, cy - 26, True)
+    b += [text(x + 44, cy + 46, "9 latent frames", SMALL, INK, 700, "middle"), text(x + 44, cy + 62, "16-channel mean", SMALL, MUTED, anchor="middle")]
 
     # decoder
-    cy = 316
-    b.append(line(20, 220, 980, 220, "#e2e8f0", 1.4))
-    b += [text(20, 254, "Decoder", HEADING, INK, 700), text(98, 254, "73M parameters, 3 residual blocks per level", SMALL, MUTED)]
-    frame(b, 38, cy - 23, 46, VID)
-    b += [text(62, cy + 56, "9 latent frames", SMALL, INK, 700, "middle"), text(62, cy + 72, "28 × 28 × 16", SMALL, MUTED, anchor="middle")]
-    _arrow(b, 96, cy, 116, cy)
-    _box(b, 116, cy - 26, 84, STEP_H, VAE, "Attention", "per frame")
-    _arrow(b, 200, cy, 220, cy)
-    for x, w, h, size, ch, t in ((220, 100, 56, 28, 384, 9), (388, 100, 64, 56, 384, 17), (556, 100, 84, 112, 192, 33), (724, 108, 104, 224, 96, 33)):
-        level(x, cy, w, h, size, ch, t)
-    for x0, x1, words in ((320, 388, ["H, W × 2", "9 → 17"]), (488, 556, ["H, W × 2", "17 → 33"]), (656, 724, ["H, W × 2"])):
-        _arrow(b, x0, cy, x1, cy)
-        gap((x0 + x1) / 2, cy, words)
-    _arrow(b, 832, cy, 862, cy)
-    b.append(photo("lift", 870, cy - 36, 72, 72, "dec-out"))
-    b += [text(906, cy + 56, "33 decoded frames", SMALL, INK, 700, "middle"), text(906, cy + 72, "224 × 224 × 3 each", SMALL, MUTED, anchor="middle")]
+    b.append(line(16, 222, 984, 222, "#e2e8f0", 1.4))
+    b += [text(16, 254, "Decoder", HEADING, INK, 700), text(94, 254, "73M parameters, 3 residual blocks per level", SMALL, MUTED)]
+    cy = 350
+    latent(16, cy - 21, False)
+    b += [text(37, cy + 42, "9 latent", SMALL, INK, 700, "middle"), text(37, cy + 58, "frames", SMALL, INK, 700, "middle")]
+    _arrow(b, 62, cy, 76, cy)
+    _box(b, 76, cy - 26, 94, STEP_H, VAE, "Input conv", "16 → 384")
+    _arrow(b, 170, cy, 184, cy)
+    _box(b, 184, cy - 26, 80, STEP_H, VAE, "Attention", "per frame")
+    _arrow(b, 264, cy, 278, cy)
+    x = level(278, cy, 56, 28, 384, 9)
+    for h, size, ch, t, below in ((64, 56, 384, 17, time_up), (84, 112, 192, 33, time_up), (104, 224, 96, 33, ())):
+        ops(x, x + 80, cy, ["2× up,", "3 × 3 conv"], below)
+        x = level(x + 80, cy, h, size, ch, t)
+    _arrow(b, x, cy, x + 14, cy)
+    b.append(photo("lift", x + 18, cy - 28, 56, 56, "dec-out"))
+    b += [text(x + 46, cy + 46, "33 frames", SMALL, INK, 700, "middle"), text(x + 46, cy + 62, "224 × 224 × 3", SMALL, MUTED, anchor="middle")]
     return svg(W, H, b)
 
 
@@ -374,20 +392,22 @@ def fig_section3():
     return roofline, timeline, fig_before_action()
 
 
-VARIANTS = [("gpu, 5 steps", "As released"), ("gpu, 5 steps, no decode", "Without the decode"),
-            ("gpu, 1 steps, no decode", "1 step"), ("gpu, 10 steps, no decode", "10 steps")]
+VARIANTS = [("gpu, 5 steps", "5 steps + future video"), ("gpu, 1 steps, no decode", "1 step, actions only"),
+            ("gpu, 5 steps, no decode", "5 steps, actions only"), ("gpu, 10 steps, no decode", "10 steps, actions only")]
 
 
 def fig_before_action():
     """Each GPU's step in four variants, stacked by part, against the time a chunk of 16 actions lasts."""
     groups = [(label, runs(slug)) for slug, label, _ in plot_style.GPUS if (RESULTS / slug / f"{slug}.json").exists()]
-    left, right, top, bh, gap, w = 190, 150, 70, 24, 10, plot_style.WIDTH
+    left, right, top, bh, gap, w = 220, 140, 70, 24, 10, plot_style.WIDTH
     pw = w - left - right
     vmax = max(max(r[c]["median_ms"] for c, _ in VARIANTS) for _, r in groups)
     vmax = max(vmax, CHUNK_MS) * 1.04
     xs = lambda v: left + v / vmax * pw
     h = top + len(groups) * (28 + len(VARIANTS) * (bh + gap) + 14) + 40
     b = plot_style.legend([(lab, c) for _, lab, c in PARTS], left, 28)
+    cx = xs(CHUNK_MS)
+    gaps = []                                       # (top, bottom) of each label the chunk line must not cross
     y = top
     for label, r in groups:
         b.append(text(16, y + 14, label, HEADING, INK, 700))
@@ -402,15 +422,19 @@ def fig_before_action():
                     b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
                 x += seg
             total = r[case]["median_ms"]
-            b.append(text(x + 8, y + bh / 2 + 5, f"{total:.0f} ms, {total / CHUNK_MS:.2f}×", LABEL, INK, 700).replace(
-                "<text ", '<text stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ', 1))
+            note = f"{total:.0f} ms"
+            b.append(text(x + 8, y + bh / 2 + 5, note, LABEL, INK, 700))
+            if x - 4 <= cx <= x + 8 + 8.6 * len(note) + 4:
+                gaps.append((y - 2, y + bh + 2))
             y += bh + gap
         y += 14
-    cx = xs(CHUNK_MS)
-    b.insert(0, line(cx, top - 4, cx, y - 14, MUTED, 1.4, "5 4"))
+    y0 = top - 4                                    # the chunk line, broken wherever a label sits on it
+    for g0, g1 in gaps + [(y - 14, y - 14)]:
+        b.insert(0, line(cx, y0, cx, g0, MUTED, 1.4, "5 4"))
+        y0 = g1
     b.append(text(cx, top - 10, "a chunk lasts 0.8 s", SMALL, MUTED, anchor="middle"))
     b += [line(left, y - 6, left + pw, y - 6, MUTED), text(left, y + 10, "0", SMALL, MUTED, anchor="middle"),
-          text(left + pw / 2, y + 26, "Time per step (ms), and its share of the 0.8 s a chunk lasts", SMALL, MUTED, anchor="middle")]
+          text(left + pw / 2, y + 26, "Time per chunk of 16 actions (ms)", SMALL, MUTED, anchor="middle")]
     for v in range(200, int(vmax), 200):
         b.append(text(xs(v), y + 10, f"{v}", SMALL, MUTED, anchor="middle"))
     return svg(w, h + 10, b)
