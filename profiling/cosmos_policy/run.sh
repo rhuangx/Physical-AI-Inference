@@ -50,8 +50,14 @@ if [[ -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
     [[ "$MODE" == timeline ]] && OUT=$OUT/timeline
     mkdir -p "$OUT"
     { cat /etc/nv_tegra_release; nvpmodel -q 2>&1 || true; timeout 3 tegrastats --interval 1000 2>&1 || true; } > "$OUT/jetson.txt"
-    BUSY=$(grep -o "GR3D_FREQ [0-9]*%" "$OUT/jetson.txt" | grep -o "[0-9]*" | sort -n | tail -1)
-    if [[ ${BUSY:-0} -gt 5 && -z "${FORCE:-}" ]]; then
+    BUSY=0                                  # Thor's tegrastats has no GPU load, so ask nvidia-smi, 3 times a second apart
+    for i in 1 2 3; do
+      u=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -dc 0-9 || true)
+      [[ ${u:-0} -gt $BUSY ]] && BUSY=$u
+      sleep 1
+    done
+    echo "gpu_busy_before_run: ${BUSY}%" >> "$OUT/jetson.txt"
+    if [[ $BUSY -gt 5 && -z "${FORCE:-}" ]]; then
       echo "The GPU is ${BUSY}% busy with another job, so timings would be off. Run again when it is free." >&2
       exit 1
     fi
