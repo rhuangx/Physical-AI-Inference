@@ -102,11 +102,12 @@ def load(args):
     os.chdir(args.code)
     sys.path.insert(0, str(args.code))
     if importlib.util.find_spec("decord") is None:  # Thor: decord has no ARM build. Only the dataset loaders use it,
-        import importlib.machinery, types           # but the configs import them, so a stand-in that fails if called
+        import types                                # but the configs import them, so a stand-in that fails if called
+        from importlib.machinery import ModuleSpec
         def no_decord(*_, **__):
             raise RuntimeError("decord is not installed: video decoding is not part of inference")
         stub = types.ModuleType("decord")
-        stub.__spec__ = importlib.machinery.ModuleSpec("decord", None)
+        stub.__spec__ = ModuleSpec("decord", None)
         stub.VideoReader = stub.cpu = no_decord
         sys.modules["decord"] = stub
     from cosmos_policy._src.imaginaire.utils import checkpoint_db
