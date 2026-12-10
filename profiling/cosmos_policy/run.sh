@@ -63,7 +63,8 @@ if [[ -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
     fi
   fi
   exec docker run --rm --runtime nvidia --gpus all --ipc=host --ulimit memlock=-1 --ulimit stack=67108864 \
-    -u "$(id -u):$(id -g)" -e HOME="$WORK/home" -e IN_CONTAINER=1 -e HF_TOKEN_PATH=/hf-token \
+    -u "$(id -u):$(id -g)" -e USER="$(id -un)" -e LOGNAME="$(id -un)" \
+    -e HOME="$WORK/home" -e IN_CONTAINER=1 -e HF_TOKEN_PATH=/hf-token \
     -v "$HOME/.cache/huggingface/token:/hf-token:ro" -v "$HOME/vla-inference:$HOME/vla-inference" \
     -v "$WORK:$WORK" -e REAL_HOME="$HOME" -w "$PWD" "$IMAGE" bash profiling/cosmos_policy/run.sh "$MODE"
 fi
