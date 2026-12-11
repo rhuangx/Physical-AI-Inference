@@ -6,7 +6,7 @@ title: "Diffusion & Flow Matching"
 
 ## Foreword
 
-A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
+A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. Measured, ten denoising steps of π0's action expert take two to ten times their roofline on every GPU, because each step is a long chain of kernels too small to fill the GPU, and the RTX 4090 finishes a chunk before the A100. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
 
 
 
@@ -16,11 +16,11 @@ A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as 
 
 Demonstrations rarely agree. To pass an obstacle, one operator goes left and another goes right. Both are good, but a network trained to regress the action minimizes the average error, so it learns the mean of the two, which drives straight into the obstacle.
 
+A [generative model](https://cs224r.stanford.edu/slides/02_cs224r_imitation_2026.pdf) learns the whole distribution of actions instead and samples from it, so each sample commits to one way around. Diffusion and flow matching are the two that VLAs use. OpenVLA's tokens solve the same problem a different way: picking one of 256 bins per dimension is also sampling from a distribution.
+
 <figure markdown="span">
   ![Two panels, each with a robot at the bottom, a goal at the top, an obstacle in between, and two demonstrated paths, one passing left of the obstacle and one passing right. Left, regression learns the average: a dashed path goes straight up from the robot and stops at the obstacle with a cross. Right, a generative model picks a side: its sampled paths follow either the left or the right demonstration](../assets/diffusion-flow-matching/multimodal.svg){ width="85%" }
 </figure>
-
-A [generative model](https://cs224r.stanford.edu/slides/02_cs224r_imitation_2026.pdf) learns the whole distribution of actions instead and samples from it, so each sample commits to one way around. Diffusion and flow matching are the two that VLAs use. OpenVLA's tokens solve the same problem a different way: picking one of 256 bins per dimension is also sampling from a distribution.
 
 ### 1.2 Diffusion
 
@@ -32,11 +32,11 @@ $$
 
 Each $\alpha_t$ is slightly below 1. The steps combine into one jump, $\mathbf{x}_t = \sqrt{\bar\alpha_t}\,\mathbf{x}_0 + \sqrt{1 - \bar\alpha_t}\,\boldsymbol{\epsilon}$ with $\bar\alpha_t = \prod_{s=1}^{t} \alpha_s$. The noise schedule makes $\bar\alpha_T$ close to zero, so $\mathbf{x}_T$ is approximately Gaussian noise. During training, you pick a random $t$, create $\mathbf{x}_t$ directly and train a network $\boldsymbol{\epsilon}_\theta$ to predict $\boldsymbol{\epsilon}$ from $\mathbf{x}_t$, $t$ and the observation. Sampling runs this backwards: start from Gaussian noise and remove a little of the predicted noise at each step until clean actions remain.
 
+**Each denoising step runs the denoising network once on the entire action chunk**, so a 10-step sampler uses 10 network passes to generate all 50 actions. DDPM, the original sampler, uses 1000 steps for images and about 100 for robot actions. DDIM skips steps and gets robot actions down to about 10.
+
 <figure markdown="span">
   ![Four panels showing one action dimension across the 50 actions of a chunk. Noise: a jagged random line. Step 3 of 10: still jagged but smaller. Step 7 of 10: mostly smooth with some jitter. Action chunk, step 10 of 10: a smooth curve. The arrows between the panels are labelled 3 passes, 4 passes and 3 passes](../assets/diffusion-flow-matching/denoising.svg){ width="100%" }
 </figure>
-
-**Each denoising step runs the denoising network once on the entire action chunk.** A 10-step sampler therefore uses 10 network passes to generate all 50 actions. Typical settings: DDPM, the original sampler, uses 1000 steps for images and about 100 for robot actions. DDIM skips steps and gets robot actions down to about 10.
 
 ### 1.3 Flow matching
 
@@ -54,11 +54,11 @@ $$
 
 Sampling follows a smooth, deterministic path with no fresh noise added along the way, so a few large steps track it well. π0 and π0.5 use 10 steps of $\Delta = 0.1$.
 
+The cost structure is the same as diffusion, one network pass per step. Whether the path is random depends on the sampler, not on the choice between the two. DDPM adds fresh noise at every step, while DDIM and flow matching add none, which is why both work with few steps.
+
 <figure markdown="span">
   ![Two rows, each taking one sample from a cloud of Gaussian noise on the left to a bean-shaped action distribution on the right. DDPM, which adds fresh noise at every step: the path is jagged. Flow matching or DDIM, which add none: the path is a smooth curve](../assets/diffusion-flow-matching/paths.svg){ width="100%" }
 </figure>
-
-The cost structure is the same as diffusion, one network pass per step. Whether the path is random depends on the sampler, not on the choice between the two. DDPM adds fresh noise at every step, while DDIM and flow matching add none, which is why both work with few steps.
 
 ### 1.4 Action chunks
 
@@ -119,17 +119,12 @@ The chunk length barely matters. Doubling the chunk to 100 actions doubles the F
 
 ## 3. Profiling
 
-This section measures π0's action expert on the A100, RTX 4090 and Thor.
-
 ### 3.1 Setup
 
-- **Model:** π0's action expert rebuilt from its shapes in plain PyTorch, in BF16 with random weights. With the small projections for the state, the actions and the step, it has 315M parameters.
 - **Language model cache:** random keys and values for an 800-token prefix. Gemma itself never runs, since its prefill is measured in the Language Models note.
 - **One chunk:** 10 Euler steps over a chunk of 50 actions, captured whole in one CUDA graph.
 - **Sweeps:** 1 to 10 steps, and chunks of 10 to 200 actions.
 - **Timing:** batch 1, 20 warmup runs, then the median of 100, with CUDA graphs, which capture the whole run once and replay it with a single launch.
-
-CUDA graphs matter a lot here, because the model launches thousands of small kernels.
 
 ### 3.2 Roofline vs measured
 
@@ -139,19 +134,17 @@ One chunk's roofline time from section 2.2, against its measured time:
   ![Time per chunk, 10 steps of 50 actions, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. A100: 3.1 and 30.9 ms. RTX 4090: 6.3 and 22.3 ms. Thor: 23.4 and 49.4 ms. Vector kernels take about half of the A100's time, and matmuls the larger part on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **A small model can still be slow if it runs many times.** The action expert takes about as long as a language model many times its size.
-- **More bandwidth does not help by itself.** The 4090 beats the A100, which spends as long on the small operations as on the matmuls.
+The action expert is small, but a chunk runs it ten times, and each run is a long chain of small kernels, so the measured time sits well above the roofline on every GPU. The gap is widest on the A100, which spends as long on the vector kernels as on the matmuls, because each of them is too small to use its compute or its bandwidth. **The RTX 4090 finishes first** despite having half the bandwidth, and most of its time goes to the matmuls rather than the vector kernels.
 
 ### 3.3 Utilization over time
 
-One denoising step with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.
+One denoising step with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
 
 <figure markdown="span">
-  ![One denoising step of 50 actions per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, plus one enlarged block. Many short kernels, mostly vector, sit low with a few taller matmuls between them. A100: 3.9 ms, 905 kernels, matmul bars mostly under 35%, 11% on average. RTX 4090: 2.4 ms, 960 kernels, 37%. Thor: 5.1 ms, 849 kernels, matmul bars up to 90%, 62%](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
+  ![One denoising step of 50 actions per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Many short kernels, mostly vector, sit low with a few taller matmuls between them. A100: 3.9 ms, 3% of peak FLOP/s and 11% of peak DRAM bandwidth on average. RTX 4090: 2.4 ms, 10% of peak FLOP/s and 36% of peak DRAM bandwidth on average. Thor: 5.1 ms, 3% of peak FLOP/s and 62% of peak DRAM bandwidth on average](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
 </figure>
 
-- **Kernels too small.** Each step is a long chain of tiny operations, and none of them can fill a large GPU.
-- **Waiting on memory.** On Thor most of the step goes to the matmuls, which read all the weights again.
+Each step is a long chain of tiny operations, mostly vector kernels, and **none of them can fill a large GPU**, so the A100 leaves most of its compute and bandwidth unused. Thor is small enough that the same step comes close to its memory limit instead. There most of the step goes to the matmuls, which wait on memory as they read all the weights again.
 
 ### 3.4 Steps and chunk length
 
@@ -159,4 +152,4 @@ One denoising step with CUDA graphs. Each bar is a kernel: width is its run time
   ![Two panels, one line per GPU. Left, time per chunk against denoising steps from 1 to 10 at 50 actions: straight lines through the origin, reaching 31 ms on A100, 22 ms on RTX 4090 and 49 ms on Thor. Right, time per chunk against chunk length from 10 to 200 actions at 10 steps: shallow lines, rising from 28 to 40 ms on A100, 21 to 30 ms on RTX 4090 and 43 to 72 ms on Thor](../assets/diffusion-flow-matching/steps-chunk.svg){ width="100%" }
 </figure>
 
-- **Extra steps are expensive, and extra actions are cheap.** Cutting the denoising steps is the biggest lever. A longer chunk adds much less time, though more on Thor than on the others.
+**Extra steps are expensive, and extra actions are cheap.** Time grows in a straight line with the number of denoising steps, because each step is repeated work that reads all the expert's weights again. A longer chunk adds much less, since the weights are read once per step however many actions the chunk holds, though the rise is steeper on Thor than on the other two.

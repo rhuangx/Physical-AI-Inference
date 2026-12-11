@@ -6,7 +6,7 @@ title: "OpenVLA"
 
 ## Foreword
 
-[OpenVLA](https://arxiv.org/pdf/2406.09246) brought RT-2's recipe into the open: a 7.5B VLA built on a pretrained vision-language model and trained on 970k episodes from the Open X-Embodiment datasets. Two vision encoders, DINOv2 and SigLIP, read the camera frame, and Llama 2 7B writes each action as 7 tokens, one at a time. [OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) fine-tunes the same model to read two cameras and the robot's state and to output a chunk of 8 continuous actions in a single pass. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
+[OpenVLA](https://arxiv.org/pdf/2406.09246) brought RT-2's recipe into the open: a 7.5B VLA built on a pretrained vision-language model and trained on 970k episodes from the Open X-Embodiment datasets. Two vision encoders, DINOv2 and SigLIP, read the camera frame, and Llama 2 7B writes each action as 7 tokens, one at a time. [OpenVLA-OFT](https://arxiv.org/pdf/2502.19645) fine-tunes the same model to read two cameras and the robot's state and to output a chunk of 8 continuous actions in a single pass. Writing the action one token at a time is what makes OpenVLA slow, because every token means another pass through Llama 2, and OpenVLA-OFT's single pass returns 8 actions in less time than OpenVLA needs for one on every GPU. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
 
 
 
@@ -22,54 +22,37 @@ Every step, OpenVLA reads one camera frame at 224 × 224 together with the instr
 
 ### 1.2 Image tokens
 
+OpenVLA reads the same frame with two encoders, DINOv2, whose features keep where things are, and SigLIP, whose features carry meaning tied to language. Both cut the frame into 14-pixel patches and hand over one feature per patch from their second-to-last layer. The two features of each patch are joined side by side, and a three-layer MLP projector maps them to Llama 2's width, so one frame becomes one image token per patch. Both encoders run in full on every frame, so seeing the scene costs two vision encoders rather than one.
+
 <figure markdown="span">
   ![A 224 × 224 camera frame goes into two encoders side by side. DINOv2 ViT-L/14, 303M parameters, 24 layers of width 1024, gives a 16 × 16 grid of 256 features of 1024. SigLIP So400m/14, 428M parameters, 27 layers of width 1152, gives 256 features of 1152. Both come from the second-to-last layer. The two are concatenated per patch into 256 × 2176, and an MLP projector of 2176 to 8704 to 4096 to 4096, with GELU after the first two layers and 71M parameters, turns them into 256 tokens of width 4096 for Llama 2](../assets/openvla/tokens.svg){ width="100%" }
 </figure>
 
-- **Two encoders read the same frame:** DINOv2 ViT-L/14 with 303M parameters, whose features keep where things are, and SigLIP So400m/14 with 428M, whose features carry meaning tied to language. Each cuts the frame into a 16 × 16 grid of 14-pixel patches, 256 tokens. DINOv2 also carries a class token and 4 register tokens, which are dropped at the end.
-- **The features come from the second-to-last layer** of each. DINOv2 gives 1024 numbers per patch and SigLIP 1152, concatenated into 2176 per patch.
-- **A three-layer MLP** of 2176 → 8704 → 4096 → 4096 with GELU, 71M parameters, maps each patch to Llama 2's width. One frame becomes 256 image tokens.
-
 ### 1.3 Transformer
+
+Llama 2 7B, with 6.74B parameters, reads a start token, the image tokens and the prompt as one sequence. Attention is causal everywhere, image tokens included, so each token sees only itself and the tokens before it. That is what lets Llama 2 keep the keys and values of earlier tokens in a KV cache and add new tokens one at a time.
 
 <figure markdown="span">
   ![Llama 2 7B. 275 tokens of width 4096 go through 32 identical layers. Each layer applies RMSNorm and attention with 32 heads of 128, with rotary positions and a KV cache, and adds the result back, then applies RMSNorm and a gated MLP of 4096 to 11,008 to 4096 with SiLU and adds that back. An output layer gives 32,064 logits. Two grids show who attends to whom: in OpenVLA each token sees only itself and earlier tokens, and in OpenVLA-OFT every token sees every other](../assets/openvla/transformer.svg){ width="100%" }
 </figure>
 
-- **Llama 2 7B** has 32 layers of width 4096, with 32 attention heads of 128 and a gated MLP of 11,008. Its vocabulary is padded to 32,064 entries, 6.74B parameters in all.
-- **It reads 275 tokens:** a start token, the 256 image tokens and 18 prompt tokens. The prompt is "In: What action should the robot take to pick up the apple? Out:" with an empty token at the end.
-- **Attention is causal everywhere,** so each token sees only itself and the tokens before it, image tokens included.
-
 ### 1.4 Action tokens
+
+The action has 7 numbers, a change in position, a change in rotation and the gripper. Each is split into 256 bins, and the vocabulary's 256 least-used entries stand for the bins, so one action is 7 tokens. The prefill over the whole sequence gives the first, and each decode step feeds the newest token back in to give the next, always taking the most likely one. The image side runs only once, in the prefill, so the decode steps are Llama 2 alone reading its KV cache. **Each decode step still passes through all of Llama 2 for a single token**, which is what section 3 comes back to.
 
 <figure markdown="span">
   ![Prefill: 275 tokens in one pass, a start token, 256 image tokens and 18 prompt tokens for "In: What action should the robot take to pick up the apple? Out:". Llama 2 7B, 32 layers, reads them and outputs action token 1. Six decode steps, each feeding the newest token back in and reading the KV cache, give tokens 2 to 7. De-tokenize: each token is one of 256 bins, drawn for Δx, Δy, Δz, Δroll, Δpitch, Δyaw and the gripper, and the bin's center, scaled to that dimension's range in the training data, becomes the command](../assets/openvla/action-tokens.svg){ width="100%" }
 </figure>
 
-- **One token per action dimension.** The 7 numbers are a change in position, a change in rotation and the gripper. Each is split into 256 bins, and the vocabulary's 256 least-used entries stand for the bins. The bin's center is then scaled to the dimension's 1st to 99th percentile in the training data, except for the gripper, which is used as it is.
-- **The tokens come out one at a time.** The prefill gives the first, and 6 decode steps give the rest, each one feeding the newest token back in. Each takes the most likely token.
-- **The image side runs once,** in the prefill. The decode steps run Llama 2 alone, with the KV cache holding the keys and values of every earlier token.
-
 ### 1.5 OpenVLA-OFT
 
 OpenVLA-OFT keeps OpenVLA's encoders, projector and Llama 2 7B and fine-tunes them with low-rank adapters, which are merged into the weights afterward, so the backbone keeps its shape and its cost per token. What changes is what goes in and what comes out. The released checkpoints are fine-tuned on the LIBERO simulation benchmark.
 
+More goes in. A workspace camera and a wrist camera each go through both encoders and the projector, and an MLP turns the robot's state into one more token. After the prompt come empty action slots, one for each number of the chunk, with their embeddings set to zero. Attention runs both ways instead of causally, so every slot sees every other and all of them come out of a single pass, with no decoding. An MLP head with 151M parameters turns the slot outputs into continuous actions. It is trained with an L1 loss, so there are no bins and no denoising, and the robot runs the whole chunk before the next step. The new inputs and the head bring the model to 7.71B parameters, against OpenVLA's 7.54B.
+
 <figure markdown="span">
   ![OpenVLA-OFT. A workspace camera and a wrist camera, both 224 × 224, each go through DINOv2, SigLIP and the projector on their own and give 256 tokens each. The robot state, 8 numbers, goes through an MLP of 8 to 4096 to 4096 into 1 token. One pass reads 589 tokens: a start token, 256 workspace and 256 wrist tokens, the state token, 18 prompt tokens, 56 empty action slots for 8 actions of 7, set to zero, and a stop token. Llama 2 7B attends both ways, and the 56 slot outputs, regrouped as 8 rows of 7 × 4096, go through an MLP head of 28,672 to 4096 to 7 with 2 residual blocks of 4096 and ReLU, giving 8 actions of 7 numbers](../assets/openvla/oft.svg){ width="100%" }
 </figure>
-
-- **More goes in.** A workspace camera and a wrist camera each go through both encoders and the projector, 512 image tokens, and an MLP of 8 → 4096 → 4096 turns the robot's state into 1 more. After the prompt come 56 empty action slots, 8 actions of 7 numbers with their embeddings set to zero, and a stop token, 589 tokens in all.
-- **One pass, no decoding.** Attention runs both ways instead of causally, so every slot sees every other, and all 56 outputs come from a single pass.
-- **An MLP head outputs continuous actions.** It reads the 56 outputs as 8 rows of 7 × 4096 = 28,672 numbers and turns each row into one action, through a layer to 4096, 2 residual blocks with ReLU and a final layer to 7. It has 151M parameters and is trained with an L1 loss, so there are no bins and no denoising. The robot runs all 8 actions before the next step.
-
-| | OpenVLA | OpenVLA-OFT |
-|---|---|---|
-| Cameras | 1 | 2, plus the robot state |
-| Tokens into Llama 2 | 275 | 589 |
-| Passes through Llama 2 | 1 prefill and 6 decode steps | 1 |
-| Output | 7 tokens of 256 bins | 8 × 7 continuous numbers |
-| Actions per step | 1 | 8 |
-| Parameters | 7.54B | 7.71B |
 
 
 
@@ -131,16 +114,11 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 
 ## 3. Profiling
 
-This section measures OpenVLA and OpenVLA-OFT on the A100, RTX 4090 and Thor in PyTorch, version 2.5.1 on the first two and 2.13 on Thor.
-
 ### 3.1 Setup
 
-- **Models:** the released openvla-7b weights, and the OpenVLA-OFT checkpoint fine-tuned on all four LIBERO suites, both in BF16 with fused attention.
 - **Inputs:** random camera frames at 224 × 224, one for OpenVLA and two for OpenVLA-OFT, a random robot state for OpenVLA-OFT, and the prompt for "pick up the apple". The frames are already on the GPU, so preprocessing is not included.
 - **One step:** for OpenVLA, both encoders, a prefill over 275 tokens and 6 decode steps. For OpenVLA-OFT, both encoders on both frames, one pass over 589 tokens and the action head.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
-
-CUDA graphs help on the A100 and 4090, where the CPU cannot launch the small kernels fast enough. On Thor they make almost no difference.
 
 ### 3.2 Roofline vs measured
 
@@ -150,28 +128,24 @@ One step's roofline time from section 2.2, against its measured time. The vision
   ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. OpenVLA, 1 action: A100 roofline 52.5 ms, measured 114 ms, of which 6.6 ms vision encoder, 106 ms language model and 1.5 ms action. RTX 4090 roofline 104 ms, measured 141 ms, of which 6.0, 133 and 2.4 ms. Thor roofline 366 ms, measured 457 ms, of which 13.1, 435 and 8.2 ms. OpenVLA-OFT, 8 actions: A100 roofline 28.2 ms, measured 61.0 ms, of which 13.5, 47.0 and 0.4 ms. RTX 4090 roofline 53.3 ms, measured 75.8 ms, of which 12.8, 62.5 and 0.5 ms. Thor roofline 97.8 ms, measured 180 ms, of which 25.3, 153 and 1.5 ms](../assets/openvla/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **Writing the action one token at a time is what makes OpenVLA slow,** not seeing the scene or reading the instruction.
-- **OpenVLA-OFT removes that loop.** One pass and a small action head give a whole chunk of actions in less time than OpenVLA needs for one.
-- **The GPU with the least memory bandwidth gains the most.** Decoding hurts Thor more than the others.
+Llama 2 takes almost all of OpenVLA's step, and the vision encoder and the action part are small beside it. Writing the action one token at a time is what makes it slow, because each decode step passes through all of Llama 2 again for a single token. OpenVLA-OFT removes that loop, so one pass and a small action head give a whole chunk of actions in less time than OpenVLA needs for one. **Thor gains the most**, because it has the least memory bandwidth, so decoding costs it more than the other GPUs.
 
 ### 3.3 Utilization over time
 
-The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 **One OpenVLA step:** both encoders, the prefill and 6 decode steps, for 1 action.
 
 <figure markdown="span">
-  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged decode step. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 116.8 ms, 11,657 kernels, vision encoder 25%, language model 50%, 48% on average. RTX 4090: 142.7 ms, 11,693 kernels, vision encoder 51%, language model 79%, 77% on average. Thor: 460.9 ms, 12,766 kernels, vision encoder 74%, language model 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
+  ![One OpenVLA step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. A100: 116.8 ms, peak FLOP/s vision encoder 20%, language model 11%, 11% on average, and peak DRAM bandwidth 20%, 46%, 44% on average. RTX 4090: 142.7 ms, FLOP/s 42%, 17%, 18% on average, DRAM 44%, 74%, 72% on average. Thor: 460.9 ms, FLOP/s 12%, 3%, 4% on average, DRAM 74%, 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
 </figure>
 
-- **Waiting on memory.** Each decode step reads all of Llama 2's weights to write one token, so bandwidth sets the speed.
-- **The A100 gets little out of its extra bandwidth.** Between the reads it runs many tiny operations that leave it mostly empty.
+OpenVLA's step is **waiting on memory**, because each decode step reads all of Llama 2's weights to write one token, so bandwidth sets the speed. The A100 gets little out of its extra bandwidth, since between the weight reads it runs many kernels too small to fill it, which leave it mostly empty.
 
 **One OpenVLA-OFT step:** both encoders on two cameras, one pass and the action head, for 8 actions.
 
 <figure markdown="span">
-  ![One OpenVLA-OFT step per GPU, drawn the same way, plus one enlarged transformer layer. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest with long, tall matmul bars, and the action head is a sliver at the end. A100: 61.8 ms, 2,853 kernels, vision encoder 25%, language model 67%, 57% on average. RTX 4090: 75.6 ms, 2,866 kernels, vision encoder 50%, language model 89%, 80% on average. Thor: 181.5 ms, 2,765 kernels, vision encoder 74%, language model 61%, 63% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
+  ![One OpenVLA-OFT step per GPU, drawn the same way. The vision encoder runs on both cameras, then Llama 2's single pass fills the rest, and the action head is a sliver at the end. A100: 61.8 ms, peak FLOP/s vision encoder 20%, language model 54%, 46% on average, and peak DRAM bandwidth 20%, 30%, 28% on average. RTX 4090: 75.6 ms, FLOP/s 41%, 79%, 71% on average, DRAM 42%, 37%, 37% on average. Thor: 181.5 ms, FLOP/s 13%, 20%, 19% on average, DRAM 74%, 61%, 63% on average](../assets/openvla/timeline-oft.svg){ width="100%" }
 </figure>
 
-- **Without decoding, compute matters more.** A single pass over many tokens keeps the A100's language model much busier.
-- **The vision encoder is the weak spot on the A100 and 4090.** Its kernels are too small for a large GPU, since each camera runs alone. On Thor the language model is the less busy part.
+Without decoding, compute matters more. A single pass over many tokens gives the GPU plenty to do at once, so the language model is well used. **The vision encoder is the weak spot on the A100 and 4090**, because each camera runs alone and its kernels are too small for a large GPU. On Thor it is the other way round, and the vision encoder moves data closer to Thor's limit than the language model does.

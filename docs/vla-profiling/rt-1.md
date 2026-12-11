@@ -6,7 +6,7 @@ title: "RT-1"
 
 ## Foreword
 
-[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
+[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. Most of each step goes to the transformer, which the released code runs once for every action token, and its kernels are so small that a desktop RTX 4090 is the fastest of the three GPUs and the A100 is no faster than Thor. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
 
 
 
@@ -22,42 +22,35 @@ Every step, RT-1 reads the six most recent camera frames, each resized to 300 ×
 
 ### 1.2 FiLM EfficientNet
 
+The image encoder is an EfficientNet-B3 pretrained on ImageNet, which turns each frame into a grid of feature tokens. The instruction is embedded once by the Universal Sentence Encoder. After each of the encoder's 26 MBConv blocks, a FiLM layer uses that embedding to scale and shift every channel, so the image features depend on the task from the first layers on. The encoder and its FiLM layers hold 16M parameters.
+
 <figure markdown="span">
   ![The instruction "pick up the apple" goes through the Universal Sentence Encoder into an embedding of 512 numbers. A camera frame goes through MBConv blocks, each followed by a FiLM layer that the embedding feeds, then a 1 × 1 convolution, giving a 9 × 9 × 512 grid, 81 tokens per frame. Each FiLM layer computes scale × input + shift per channel](../assets/rt-1/film-efficientnet.svg){ width="100%" }
 </figure>
 
-- **The image encoder** is an EfficientNet-B3 pretrained on ImageNet. It turns each frame into a 9 × 9 grid of 512-wide features, so 81 tokens per frame.
-- **The instruction** is embedded once by the Universal Sentence Encoder into 512 numbers. After each of the encoder's 26 MBConv blocks, a FiLM layer uses that embedding to scale and shift every channel, so the image features depend on the task from the first layers on.
-- **FiLM starts as the identity,** so at the start of training the pretrained EfficientNet behaves exactly as it did on ImageNet.
-
 ### 1.3 TokenLearner
+
+TokenLearner shrinks each frame's grid to a few tokens before the transformer sees it. A small MLP, with almost no parameters, learns attention maps over the grid positions and keeps one weighted average per map. The six frames' tokens then each get a learned position embedding.
 
 <figure markdown="span">
   ![TokenLearner. A frame's 81 feature tokens, a 9 × 9 × 512 grid, go through an MLP of 512 to 64 to 8 that produces 8 attention maps, each with one weight per position and focused on a different part of the image. Each map takes a weighted average of the 81 features, giving 8 tokens per frame, and six frames give 48 tokens for the transformer](../assets/rt-1/tokenlearner.svg){ width="100%" }
 </figure>
 
-- **A small MLP learns 8 attention maps** over the 81 positions and keeps one weighted average per map, so each frame becomes 8 tokens.
-- **Six frames give 48 tokens,** each with a learned position embedding.
-
 ### 1.4 Transformer
+
+The transformer is a stack of decoder layers with a causal mask. Its feed-forward block is unusually small, a single linear layer with no activation, yet the transformer holds 19M parameters, more than the image side.
 
 <figure markdown="span">
   ![RT-1's transformer. 48 tokens, six frames of 8 with a position embedding, go through 8 identical layers. Each layer normalizes, applies causal attention with 8 heads of 128 and adds the result back, then normalizes, applies a single 512 to 512 linear layer with no activation and adds that back. A final 512 to 256 linear layer gives the action tokens](../assets/rt-1/transformer.svg){ width="100%" }
 </figure>
 
-- **8 decoder layers** of width 512, each with 8 attention heads of 128 and a causal mask.
-- **An unusually small feed-forward block:** a single 512 → 512 linear layer, with no activation.
-- **19M parameters,** more than the 16M on the image side.
-
 ### 1.5 Action tokens
+
+Each action dimension becomes its own token, a choice among bins over that dimension's range, and the most likely bin becomes the command for that dimension. No token depends on another, so one pass is enough for all of them. Predicting each from the ones before it did not help and made inference more than 2× slower. **The released code still runs one pass per token,** which is why the transformer runs 11 times in every step.
 
 <figure markdown="span">
   ![RT-1's 11 action tokens, grouped as 1 for the mode, 7 for the arm (x, y, z, roll, pitch, yaw and the gripper) and 3 for the base (x, y and yaw). Each is drawn as a distribution over bins with the most likely bin highlighted. Each token is a choice among 256 bins over that dimension's range, and the most likely bin becomes the command](../assets/rt-1/action-tokens.svg){ width="100%" }
 </figure>
-
-- **11 action dimensions:** 7 for the arm (x, y, z, roll, pitch, yaw and the gripper), 3 for the base (x, y and yaw) and 1 that switches between three modes.
-- **256 bins each.** The output layer maps each token to 256 logits, and the most likely bin becomes the command for that dimension.
-- **One pass is enough for all 11,** because no token depends on another. Predicting each from the ones before it did not help and made inference more than 2× slower. The released code still runs one pass per token.
 
 
 
@@ -80,7 +73,7 @@ The released code, whose schedule section 3 measures, encodes only the newest fr
     - Transformer layers, $T$ tokens: $2T \times 8 \times (3 \times 512 \times 1024 + 1024 \times 512 + 512 \times 512) + 4 \times 8 \times T^2 \times 1024$
     - Around the layers, per pass: $2T \times 512 \times (512 + 114 + 256)$ for the input, position and output layers, and $2 \times 66 \times 256 \times 512$ to embed the action slots, which are then set to zero
     - At $T = 114$: 4.85 GFLOPs per pass, $11 \times 4.85 \approx 53.3$ GFLOPs per step
-    - Parameters from the same shapes: 11.4M in the EfficientNet, 4.2M in the FiLM layers and 0.03M in TokenLearner, 15.6M on the image side, and 19.3M in the transformer, 35.0M in all. The paper gives 16M, 19M and 35M
+    - Parameters from the same shapes: 11.4M in the EfficientNet, 4.2M in the FiLM layers and 0.03M in TokenLearner, 15.6M on the image side, and 19.3M in the transformer, 35.0M in all.
 
 ### 2.2 Bytes and intensity
 
@@ -104,16 +97,11 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 
 ## 3. Profiling
 
-This section measures RT-1 on the A100, RTX 4090 and Thor in PyTorch, version 2.5.1 on the first two and 2.13 on Thor.
-
 ### 3.1 Setup
 
-- **Model:** an unofficial PyTorch port of Google's code, with random weights in FP32 and TF32 matrix math.
 - **Inputs:** a random 256 × 320 camera frame, resized to 300 × 300, and a random 512-number instruction embedding. The other five frames' tokens come from the policy state.
 - **One step:** what the released code does once the six-frame history is full: encode the new frame, then run the transformer 11 times over 114 tokens and detokenize the 11 action tokens.
 - **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with the whole step captured as one CUDA graph.
-
-CUDA graphs matter a lot here, because the model launches thousands of small kernels.
 
 ### 3.2 Roofline vs measured
 
@@ -123,16 +111,14 @@ One step's roofline time from section 2.2, against its measured time. The vision
   ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 0.95 ms, measured 13.7 ms, of which 2.5 ms vision encoder, 11.1 ms language model and 0.15 ms action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4, 7.5 and 0.09 ms. Thor: roofline 7.1 ms, measured 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **The transformer dominates because it runs again for every action token.** The vision encoder runs only once, on the newest frame.
-- **A bigger GPU does not always help.** The 4090 is the fastest, but the A100 is the furthest from its roofline and no faster than Thor.
+The transformer takes most of the step on every GPU, because it runs again for every action token while the vision encoder runs only once, on the newest frame. **A bigger GPU does not always help.** The RTX 4090 is the fastest, while the A100 sits furthest from its roofline and is no faster than Thor.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One RT-1 step per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged transformer pass. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 14.6 ms, 2,406 kernels, vision encoder 15%, language model 8%, 9% on average. RTX 4090: 9.4 ms, 2,294 kernels, vision encoder 45%, language model 25%, 27% on average. Thor: 14.1 ms, 2,301 kernels, vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
+  ![One RT-1 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 14.6 ms, peak FLOP/s vision encoder 1%, language model 3%, 3% on average, and peak DRAM bandwidth 15%, 8%, 9% on average. RTX 4090: 9.4 ms, FLOP/s 4%, 9%, 7% on average, DRAM 45%, 25%, 27% on average. Thor: 14.1 ms, FLOP/s 0%, 2%, 2% on average, DRAM 54%, 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
 </figure>
 
-- **Repeated work.** Every transformer pass gets the same input, so a single pass would give the same action.
-- **Kernels too small.** A large GPU finishes each one before it can fill up. Thor is small enough to be well used, which is how it keeps up with the A100.
+Most of the step is repeated work, because every transformer pass gets the same input and a single pass would give the same action. The **kernels are too small** for a large GPU, which finishes each one before it can fill up, so the A100 and RTX 4090 sit mostly idle. Thor is small enough that the same kernels keep its memory busy, which is how it keeps up with the A100.

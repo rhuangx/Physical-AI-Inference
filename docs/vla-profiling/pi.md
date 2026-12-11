@@ -6,7 +6,7 @@ title: "π0 and π0.5"
 
 ## Foreword
 
-[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
+[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. The surprise is that the action expert, a tenth of the model's size, takes the most time on every GPU, and that is why a desktop RTX 4090 runs both models faster than an A100. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
 
 
 
@@ -14,7 +14,7 @@ title: "π0 and π0.5"
 
 ### 1.1 One step
 
-Every step, π0 reads up to three camera frames at 224 × 224, the instruction and the robot's state, and outputs a chunk of 50 actions. Three stages do the work: SigLIP on each frame, Gemma 2B once over the image and prompt tokens, and the action expert, which runs 10 times. π0.5 has the same three stages.
+Every step, π0 reads up to three camera frames, the instruction and the robot's state, and outputs a chunk of actions. Three stages do the work: SigLIP on each frame, Gemma 2B once over the image and prompt tokens, and the action expert, which runs 10 times. π0.5 has the same three stages.
 
 <figure markdown="span">
   ![π0, 3.3B parameters. The instruction "pick up the apple" and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }
@@ -22,61 +22,35 @@ Every step, π0 reads up to three camera frames at 224 × 224, the instruction a
 
 ### 1.2 Image tokens
 
+SigLIP cuts each frame into 14-pixel patches, and a linear layer maps them to Gemma's width. Each camera runs on its own, so three cameras cost three times one. The prompt is padded to a fixed length, and a robot with fewer than three cameras sends blank images for the rest. The attention mask hides both, but they still run through every layer, so **padding costs as much as real input**.
+
 <figure markdown="span">
   ![The instruction "pick up the apple" goes through a tokenizer that pads it to a fixed length, 48 or 200 prompt tokens. Three camera images of an open drawer with an apple at 224 × 224, a workspace, an overhead and a wrist view, each go through SigLIP, 27 layers, into a 16 × 16 grid, 256 tokens each. Gemma reads them as one sequence, drawn to the same scale for both models: 3 × 256 + 48 = 816 tokens in π0, and 3 × 256 + 200 = 968 in π0.5, whose prompt also holds the robot state](../assets/pi/tokens.svg){ width="100%" }
 </figure>
 
-- **SigLIP So400m/14** cuts each frame into a 16 × 16 grid of 14-pixel patches, 256 tokens, and a linear layer of 1152 → 2048 maps them to Gemma's width. Each camera runs on its own.
-- **The prompt is padded to a fixed length,** 48 tokens in π0 and 200 in π0.5, so Gemma reads 816 and 968 tokens.
-- **Padding costs as much as real input.** A robot with fewer than three cameras sends blank images for the rest. The attention mask hides them and the prompt's padding, but both still run through every layer.
-
 ### 1.3 Transformer
+
+Gemma 2B runs once to fill a KV cache. Its image and prompt tokens all see each other, and its output is thrown away. The action expert is a smaller Gemma, 0.31B parameters against Gemma's 1.98B, with the same depth and head size, which is what lets each of its layers attend to the cache of Gemma's layer of the same number. Its tokens are the robot's state and the noisy actions. They see the cache, the state and each other. Nothing in the cache changes between denoising steps, so Gemma never runs again.
 
 <figure markdown="span">
   ![Two stacks of 18 layers, one above the other. Gemma 2B runs once over 816 tokens of width 2048, with attention of 8 heads of 256 and a gated MLP of 2048 to 16,384 to 2048. Its output is not used, only its KV cache of 15 MB, with one key and one value head per layer. The action expert runs 10 times over 51 tokens of width 1024, with attention of 8 heads of 256 and a gated MLP of 1024 to 4096 to 1024, and each of its layers reads the cache of Gemma's layer of the same number. Its output is the velocity of 50 actions of 32 numbers](../assets/pi/transformer.svg){ width="100%" }
 </figure>
 
-| | Gemma 2B | Action expert |
-|---|---|---|
-| Layers | 18 | 18 |
-| Width | 2048 | 1024 |
-| Attention | 8 query heads of 256, 1 key and value head | the same |
-| MLP | 16,384 | 4096 |
-| Parameters | 1.98B, plus 0.53B of embeddings | 0.31B |
-| Runs per step | 1 | 10 |
-
-- **Gemma 2B fills a KV cache.** Its image and prompt tokens all see each other, and its output is thrown away. Only the keys and values it leaves behind are used.
-- **The action expert is a smaller Gemma** with the same 18 layers and the same head size, so each of its layers can attend to the cache of Gemma's layer of the same number.
-- **The expert's tokens** are the robot's state and the 50 noisy actions, 51 in all. The actions see the cache, the state and each other, and nothing in the cache changes between steps.
-
 ### 1.4 Flow matching
+
+The chunk starts as noise in the shape of the actions. In each step the expert predicts a velocity for the whole chunk, and the actions move a tenth of the way along it, so ten steps turn the noise into actions. **Only the expert repeats.** SigLIP and Gemma run once however many steps follow, which is why the smallest block ends up mattering most in section 3.
 
 <figure markdown="span">
   ![Flow matching in π0. It starts from noise in the shape of 50 actions of 32 numbers. Ten times, an MLP mixes the noisy actions with the step, the action expert runs its 18 layers over 51 tokens, reading the robot state and Gemma's KV cache, a linear layer of 1024 to 32 gives the velocity, and an Euler step adds 0.1 times the velocity. The result is an action chunk of 50 actions of 32 numbers](../assets/pi/flow-matching.svg){ width="100%" }
 </figure>
 
-- **The chunk starts as noise:** 50 actions of 32 numbers. Robots with fewer joints use the first few numbers and ignore the rest.
-- **Each step predicts a velocity** for the whole chunk and moves the actions a tenth of the way along it. Ten steps turn the noise into actions.
-- **Only the expert repeats.** SigLIP and Gemma run once, however many steps follow.
-
 ### 1.5 What π0.5 changes
+
+π0.5 changes two things that matter for cost. First, the robot's state moves into Gemma's prompt as text. The KV cache now depends on where the robot is, and the prompt grows. Second, every norm in the action expert becomes an adaptive RMSNorm, whose scale, shift and gate are set by the denoising step. π0 mixes the step into the action tokens once, before the first layer. With adaptive norms, a layer can learn to do more in the early steps to shape the reach, or in the late steps to line up the gripper. The price is 117M extra parameters, which the expert reads in every step, for 3.35B in all against π0's 3.24B.
 
 <figure markdown="span">
   ![π0 above π0.5 in the same layout: Gemma 2B passes its KV cache to the action expert, which outputs 50 actions. In π0, Gemma reads the images and the instruction. The action expert reads the robot state and the noisy actions, 51 tokens, and each of its 18 layers is an RMSNorm, attention, an RMSNorm and an MLP. In π0.5, the robot state moves up to Gemma, the action expert reads only the noisy actions, 50 tokens, and both norms in every layer are adaptive RMSNorms](../assets/pi/pi05.svg){ width="100%" }
 </figure>
-
-- **Gemma reads the robot's state,** written as text after the instruction, one number from 0 to 255 per value. The KV cache now depends on where the robot is. The prompt grows from 48 to 200 tokens, and the expert drops from 51 to 50.
-- **Adaptive RMSNorm lets every layer respond to the denoising step.** π0 mixes the step into the action tokens once before the first layer. In π0.5 the step controls the scale, shift and gate of every norm. A layer can then learn to contribute more in the early steps to shape the reach or more in the late steps to line up the gripper. The adaptive norms add 117M parameters.
-- **The released code skips subtasks.** The paper's π0.5 first writes the next subtask as text. The code, and section 2, go straight from the prompt to the actions.
-
-| | π0 | π0.5 |
-|---|---|---|
-| Tokens into Gemma 2B | 816 | 968 |
-| Tokens into the action expert | 51 | 50 |
-| Robot state | 1 token in the expert | text in the prompt |
-| Denoising steps | 10 | 10 |
-| Actions per step | 50 | 50 |
-| Parameters | 3.24B | 3.35B |
 
 
 
@@ -133,16 +107,11 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 
 ## 3. Profiling
 
-This section measures π0 and π0.5 on the A100, RTX 4090 and Thor in PyTorch, version 2.7.1 on the first two and 2.13 on Thor.
-
 ### 3.1 Setup
 
-- **Models:** openpi's released PyTorch code without its default `torch.compile`, with the released base weights, in BF16 with the norms and the small action layers in FP32. On Thor, π0.5 uses the weights fine-tuned on LIBERO, which have the same layers and sizes.
 - **Inputs:** three random camera frames at 224 × 224, a random robot state, and the prompt for "pick up the apple", padded to 48 or 200 tokens. The frames are already on the GPU, so preprocessing is not included.
 - **One step:** SigLIP on each frame, one prefill over 816 or 968 tokens, and 10 denoising steps for a chunk of 50 actions.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
-
-CUDA graphs matter most on the 4090 and A100, because the action expert launches thousands of small kernels. Thor gains less.
 
 ### 3.2 Roofline vs measured
 
@@ -152,28 +121,24 @@ One step's roofline time from section 2.2, against its measured time. The vision
   ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. π0: A100 roofline 18.9 ms, measured 79.5 ms, of which 12.6 ms vision encoder, 23.3 ms language model and 43.6 ms action. RTX 4090 roofline 36.8 ms, measured 65.3 ms, of which 10.7, 26.5 and 28.0 ms. Thor roofline 107 ms, measured 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5: A100 roofline 23.6 ms, measured 85.4 ms, of which 12.6, 25.9 and 46.9 ms. RTX 4090 roofline 46.1 ms, measured 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor roofline 134 ms, measured 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-- **The smallest block is the slowest.** The action expert runs again in every denoising step, while SigLIP and Gemma run once.
-- **A bigger GPU does not always help.** The A100 is faster on Gemma's prefill, but the 4090 wins overall because the A100 loses most of its time in the action expert.
-- **π0.5 is slower for two reasons.** Gemma reads a longer prompt, and the action expert reads more weights in every step.
+The action expert is the smallest block and the slowest on every GPU, because it runs again in every denoising step while SigLIP and Gemma run once. That also decides which GPU wins. The A100 is faster on Gemma's prefill, but it loses more than that in the action expert, so **the RTX 4090 finishes first**. π0.5 is slower than π0 because Gemma reads a longer prompt and the action expert reads more weights in every step.
 
 ### 3.3 Utilization over time
 
-The first figure is one step of π0 and the second one step of π0.5, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of π0 and the second one step of π0.5, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 **One π0 step:** SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.
 
 <figure markdown="span">
-  ![One π0 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then Gemma's prefill with the tallest bars, then 10 identical denoising steps of short kernels. A100: 82.4 ms, 12,471 kernels, vision encoder 22%, language model 61%, action 13%, 28% on average. RTX 4090: 66.9 ms, 13,056 kernels, 49%, 91% and 42%, 62% on average. Thor: 156.4 ms, 11,823 kernels, 69%, 74% and 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
+  ![One π0 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then Gemma's prefill, then 10 identical denoising steps of short kernels. A100: 82.4 ms, peak FLOP/s vision encoder 16%, language model 45%, action 3%, 17% on average, and peak DRAM bandwidth 19%, 30%, 13%, 19% on average. RTX 4090: 66.9 ms, FLOP/s 37%, 76%, 8%, 40% on average, DRAM 44%, 40%, 42%, 40% on average. Thor: 156.4 ms, FLOP/s 10%, 21%, 2%, 11% on average, DRAM 69%, 74%, 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
 </figure>
 
-- **Gemma's prefill is well used.** Its long prompt gives the GPU plenty to do at once.
-- **The action expert's kernels are too small.** It has few tokens, so it leaves most of the A100 empty. Thor is small enough to come close to its memory limit instead.
+Gemma's prefill is well used, because its long prompt gives the GPU plenty to do at once. The action expert is the opposite. Its kernels are too small to fill the A100, so most of the GPU sits idle. Thor is small enough that the same kernels come close to its memory limit instead, which is why Thor lands nearest its roofline.
 
 **One π0.5 step:** the same stages, with a longer prompt and adaptive norms.
 
 <figure markdown="span">
-  ![One π0.5 step per GPU, drawn the same way. A100: 88.7 ms, 13,881 kernels, vision encoder 22%, language model 66%, action 18%, 33% on average. RTX 4090: 76.6 ms, 14,516 kernels, 49%, 96% and 50%, 68% on average. Thor: 185.7 ms, 13,253 kernels, 69%, 75% and 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
+  ![One π0.5 step per GPU, drawn the same way. A100: 88.7 ms, peak FLOP/s vision encoder 16%, language model 48%, action 3%, 18% on average, and peak DRAM bandwidth 19%, 32%, 18%, 22% on average. RTX 4090: 76.6 ms, FLOP/s 37%, 77%, 7%, 40% on average, DRAM 44%, 41%, 50%, 45% on average. Thor: 185.7 ms, FLOP/s 10%, 21%, 2%, 10% on average, DRAM 69%, 75%, 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
 </figure>
 
-- **The adaptive norms add work to every denoising step.** They launch more kernels and read more weights, so π0.5 leans harder on memory.
-- **Fewer denoising steps would help on every GPU.** They cut both the kernels and the bytes. Computing π0.5's adaptive norms ahead of time would too, since they depend only on the denoising step.
+The adaptive norms add kernels and weights to every denoising step, so π0.5 leans harder on memory than π0.
