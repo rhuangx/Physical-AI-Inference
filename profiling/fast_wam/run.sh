@@ -118,16 +118,23 @@ ms_download("DiffSynth-Studio/Wan-Series-Converted-Safetensors", local_dir="$CON
             allow_file_pattern=["Wan2.2_VAE.safetensors", "models_t5_umt5-xxl-enc-bf16.safetensors"])
 PY
 }
-for i in $(seq 1 30); do                    # a dropped connection resumes where it stopped
-  download && break
-  [[ $i == 30 ]] && { echo "download failed 30 times" >&2; exit 1; }
-  echo "download stopped, resuming in 20 s"; sleep 20
-done
-STAMP=$WORK/.verified-${CKPT_SHA256:0:12}-${T5_SHA256:0:12}-${VAE_SHA256:0:12}
-if [[ ! -f $STAMP ]]; then                  # once: the files must be the pinned ones, byte for byte
+pinned() {                                  # the files must be the pinned ones, byte for byte
   printf '%s  %s\n' "$CKPT_SHA256" "$CKPT" "$T5_SHA256" "$CONVERTED/models_t5_umt5-xxl-enc-bf16.safetensors" \
-    "$VAE_SHA256" "$CONVERTED/Wan2.2_VAE.safetensors" | sha256sum -c --quiet - \
-    || { echo "a weight file does not match its pinned sha256" >&2; exit 1; }
+    "$VAE_SHA256" "$CONVERTED/Wan2.2_VAE.safetensors" | sha256sum -c --quiet - 2>/dev/null
+}
+STAMP=$WORK/.verified-${CKPT_SHA256:0:12}-${T5_SHA256:0:12}-${VAE_SHA256:0:12}
+if [[ ! -f $STAMP ]]; then
+  # Weights copied in from another machine are used as they are, once they match their pins.
+  if [[ -f $STATS && -d $MODELS/Wan-AI/Wan2.1-T2V-1.3B/google/umt5-xxl ]] && pinned; then
+    echo "== the weights are already here and match their pins, so nothing is downloaded"
+  else
+    for i in $(seq 1 30); do                # a dropped connection resumes where it stopped
+      download && break
+      [[ $i == 30 ]] && { echo "download failed 30 times" >&2; exit 1; }
+      echo "download stopped, resuming in 20 s"; sleep 20
+    done
+    pinned || { echo "a weight file does not match its pinned sha256" >&2; exit 1; }
+  fi
   touch "$STAMP"
 fi
 [[ "$MODE" == setup ]] && { echo "== setup done: code $SRC, checkpoint $CKPT, base weights $MODELS"; exit 0; }
