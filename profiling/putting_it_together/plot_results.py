@@ -44,9 +44,8 @@ def pi0_parts(slug):
 
 
 def fig_pi0():
-    bars = [(label.replace("RTX ", ""), list(zip(pi0_parts(slug), [c for _, c in BLOCKS])), f"{sum(pi0_parts(slug)):.0f}")
-            for slug, label, _ in ve.GPUS]
-    return ve.fig_vbars([("π0, one chunk of 50 actions", bars)], BLOCKS, "Time per chunk (ms)", 20)
+    bars = [(label, None, list(pi0_parts(slug))) for slug, label, _ in ve.GPUS]
+    return ve.fig_measured([("π0, one chunk of 50 actions", bars)], "Time per chunk (ms)", parts=BLOCKS)
 
 
 OPERATORS = [("matmul", "Matmul", "#6250d6", ("matmul", "conv")), ("attention", "Attention", "#2a9d8f", ("attention",)),

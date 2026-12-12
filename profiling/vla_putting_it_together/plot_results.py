@@ -36,16 +36,6 @@ def step_ms(folder, key, slug):
     return next(r["median_ms"] for r in runs if r["mode"] == "graph" and r.get("schedule", "released") == "released")
 
 
-def limits(tl):
-    """Average share of peak FLOPS and of peak DRAM bandwidth over one step, each kernel capped at 100%."""
-    ks, peaks, used = tl["kernels"], tl["peaks"], [0, 0]
-    for k in ks:
-        if ve.kernel_util(k, peaks) is not None:
-            used[0] += min(k[1], 1e6 * k[3] / peaks["flops"])
-            used[1] += min(k[1], 1e6 * (k[4] or 0) / peaks["bandwidth"])
-    return [100 * u / (ks[-1][0] + ks[-1][1]) for u in used]
-
-
 def halo(t):
     return t.replace("<text ", '<text stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke" ', 1)
 
@@ -118,27 +108,61 @@ def fig_openvla():
     return svg(900, top + rh * len(rows) + 48, b)
 
 
-def fig_share_bars(names, use):
-    """Two panels of bars going up on one 0 to 100 scale, the average share of peak compute and of peak memory bandwidth
-    over one step, one group per model with the RTX 4090's bar next to Thor's. use: [(GPU, [(compute %, memory %) per name])]."""
-    color = {g: c for _, g, c in ve.GPUS}
-    panels = [ve.fig_vbars([(n, [("", [(rows[i][p], color[g])], f"{rows[i][p]:.0f}") for g, rows in use]) for i, n in enumerate(names)],
-                           [(g, color[g]) for g, _ in use], "Share (%)", 25, ymax=100) for p in (0, 1)]
-    return ve.stack_panels(panels, ["Share of peak compute", "Share of peak memory bandwidth"])
+ACTIONS = {"RT-1": 1, "Octo-Base": 4, "OpenVLA": 1, "OpenVLA-OFT": 8, "π0": 50, "π0.5": 50, "GR00T N1.7": 40}   # actions per step
+FIND = {"rt-1/torch": vb.rt1, "octo": vb.octo}            # notes whose blocks are found by kernel name, the rest recorded
+
+
+def fig_thor_split():
+    """Two panels on the same rows, one per model on Thor: left, the step's time as a horizontal bar split into vision
+    encoder, language model and action, on a linear axis. Right, the time per action, the step's time over the actions it
+    outputs, on a log axis, since it spans more than two orders of magnitude."""
+    import math
+    slug, gpu, _ = next(g for g in ve.GPUS if g[1] == "Thor")
+    rows = []
+    for name, folder, case, key, _ in MODELS:
+        ms = step_ms(folder, key, slug)
+        tl = dict(ve.load_timelines(RESULTS / folder, case))[gpu]
+        terms = vb.scaled(ms, vb.block_ms(tl, FIND.get(folder, vb.recorded), tl["checks"]["timed_graph_median_ms"]))
+        rows.append((name, terms, ms / ACTIONS[name]))
+        print(f"Thor, {name}: {ms:.1f} ms, vision {terms[0]:.1f}, language model {terms[1]:.1f}, action {terms[2]:.1f}, "
+              f"{ACTIONS[name]} actions, {ms / ACTIONS[name]:.2f} ms per action")
+    num = lambda v: f"{v:.0f}" if v >= 99.5 else f"{v:.1f}"
+    left, top, bh, gap = 140, 92, 26, 12
+    lw, mid, rw = 420, 90, 230                                 # left panel, gap with room for the left labels, right panel
+    x1 = left + lw + mid
+    vmax = max(sum(t) for _, t, _ in rows) * 1.04
+    xs = lambda v: left + v / vmax * lw
+    lo, hi = 1, 1000
+    xr = lambda v: x1 + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * rw
+    b = legend(vb.PARTS, left, 26)
+    b += [text(left, top - 16, "Time per step", HEADING, INK, 700), text(x1, top - 16, "Time per action", HEADING, INK, 700)]
+    y = top
+    for name, terms, per in rows:
+        b.append(text(left - 12, y + bh / 2 + 5, name, LABEL, INK, 700, "end"))
+        x = left
+        for v, (_, color) in zip(terms, vb.PARTS):
+            seg = xs(v) - left
+            if seg > 0:
+                b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+            x += seg
+        b.append(text(x + 8, y + bh / 2 + 5, f"{num(sum(terms))} ms", SMALL, INK, 700))
+        b.append(f'<rect x="{x1}" y="{y}" width="{xr(per) - x1:.1f}" height="{bh}" rx="3" fill="{EDGE}"/>')
+        b.append(text(xr(per) + 8, y + bh / 2 + 5, f"{num(per)} ms", SMALL, INK, 700))
+        y += bh + gap
+    b += [line(left, y, left + lw, y, MUTED), line(x1, y, x1 + rw, y, MUTED)]
+    for v in range(0, int(vmax) + 1, 100):
+        b.append(text(xs(v), y + 16, str(v), SMALL, MUTED, anchor="middle"))
+    for v in (1, 10, 100, 1000):
+        b.append(text(xr(v), y + 16, f"{v:,}", SMALL, MUTED, anchor="middle"))
+    b += [text(left + lw / 2, y + 34, "ms per step", SMALL, MUTED, anchor="middle"),
+          text(x1 + rw / 2, y + 34, "ms per action, log scale", SMALL, MUTED, anchor="middle")]
+    return svg(1000, y + 46, b)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    use = []
-    for slug, gpu, _ in ve.GPUS:
-        rows = []
-        for name, folder, case, key, libero in MODELS:
-            c, m = limits(dict(ve.load_timelines(RESULTS / folder, case))[gpu])
-            rows.append((c, m))
-            print(f"{gpu}, {name}: {step_ms(folder, key, slug):.1f} ms, LIBERO {libero}, compute {c:.0f}%, memory {m:.0f}%")
-        use.append((gpu, rows))
     for name, chart in (("steps.svg", fig_steps()), ("accuracy-vs-speed.svg", fig_accuracy()), ("openvla-actions.svg", fig_openvla()),
-                        ("compute-vs-memory.svg", fig_share_bars([m[0] for m in MODELS], use))):
+                        ("thor-time-split.svg", fig_thor_split())):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 
