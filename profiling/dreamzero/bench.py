@@ -185,8 +185,17 @@ def build(args):
     torch._dynamo.config.recompile_limit = 800
     mesh = server.init_mesh()
     signal_group = server.dist.new_group(backend="gloo", timeout=timedelta(seconds=sargs.timeout_seconds))
-    policy = server.GrootSimPolicy(embodiment_tag=server.EmbodimentTag("oxe_droid"), model_path=sargs.model_path,
-                                   device="cuda" if torch.cuda.is_available() else "cpu", device_mesh=mesh)
+    # The released loader builds the model in FP32, about 92 GB on Thor's 122 GB of shared memory, then casts it to BF16
+    # (eval_bf16), and the cast runs memory out before the FP32 copy is freed. Building it in BF16 from the start skips
+    # the FP32 copy. The checkpoint is BF16 and the released cast turns every floating parameter and buffer to BF16
+    # anyway, so the model that is timed has the same weights. The default dtype is restored before anything is timed.
+    prev = torch.get_default_dtype()
+    torch.set_default_dtype(torch.bfloat16)
+    try:
+        policy = server.GrootSimPolicy(embodiment_tag=server.EmbodimentTag("oxe_droid"), model_path=sargs.model_path,
+                                       device="cuda" if torch.cuda.is_available() else "cpu", device_mesh=mesh)
+    finally:
+        torch.set_default_dtype(prev)
     wrapper = server.ARDroidRoboarenaPolicy(groot_policy=policy, signal_group=signal_group, output_dir=None)
     return server, sargs, policy, wrapper
 
@@ -210,7 +219,7 @@ def settings(server, sargs, policy, wrapper):
            "local_attn_size": dit.local_attn_size, "cycle_calls": cycle, "action_horizon": head.action_horizon,
            "tiled": head.tiled, "trt_engine": head.trt_engine is not None, "frames_per_chunk": wrapper.FRAMES_PER_CHUNK,
            "image_resolution": [H, W], "prompt": PROMPT, "port": sargs.port, "model_path": sargs.model_path,
-           "te_compat": dict(TE_COMPAT)}
+           "te_compat": dict(TE_COMPAT), "built_in": "bfloat16"}
     if out["attention_backends"] != ["TE"]:                 # the released code falls back to FA2 without TE
         print(f"WARNING: attention runs on {out['attention_backends']}, not TE as main() asks")
     assert out["cycle_calls"] == 4 and out["transformer_runs"] == 8 and out["cfg_scale"] == 5.0, out
