@@ -77,6 +77,18 @@ Done on the RTX 4090 and Thor.
 | `bash profiling/groot/run.sh` | `results/groot/<gpu>/<gpu>.json`: eager and CUDA graph, 1,000 steps each | 3.1 and 3.2 |
 | `bash profiling/groot/run.sh timeline` | `results/groot/<gpu>/timeline/timeline-groot-b1.json` | 3.2 (block split) and 3.3 |
 
+## DreamZero (docs/wam-profiling/dreamzero.md)
+
+Thor only, since the 45.8 GB of BF16 weights do not fit the RTX 4090. `run.sh` runs the released server's model in NVIDIA's
+PyTorch container (see `profiling/dreamzero/README.md`). Thor is shared: run it on the host as it is, without changing
+the power mode or clocks, which the script records. It stops without timing while another process is on the GPU or less
+than 100 GiB of memory is available. `bash profiling/dreamzero/run.sh setup` downloads about 128 GB of weights first.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/dreamzero/run.sh` | `results/dreamzero/nvidia-thor/nvidia-thor.json`: 5 cycles of 4 calls after 2 warm-up cycles, every call's latency, per position in the cycle and per cycle, each part's time per call, peak memory | 3.1 and 3.2 |
+| `bash profiling/dreamzero/run.sh timeline` | `results/dreamzero/nvidia-thor/timeline/timeline-dreamzero-b1.json`: every kernel of one cycle | 3.2 (part split) and 3.3 |
+
 ## Building-block posts
 
 Run on the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`

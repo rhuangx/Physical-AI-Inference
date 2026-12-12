@@ -1,0 +1,100 @@
+# DreamZero's Python packages for Thor, installed with --no-deps into a folder that NVIDIA's PyTorch container
+# (nvcr.io/nvidia/pytorch:26.05-py3, Python 3.12) reads before its own. Only what the inference path imports at module
+# level: socket_test_optimized_AR.py, eval_utils.policy_server, GrootSimPolicy, the VLA model and WANPolicyHead named in
+# the checkpoint's config.json, and the oxe_droid transforms in its experiment_cfg/conf.yaml. Pinned to the released
+# pyproject.toml where it pins (accelerate, which it leaves open, at the release of its transformers pin), resolved for
+# aarch64 and Python 3.12 with
+#   uv pip compile <the list below> --python-platform aarch64-unknown-linux-gnu --python-version 3.12 \
+#     --no-emit-package torch --no-emit-package torchvision --no-emit-package numpy --no-emit-package triton
+# minus what the container provides for Thor: torch, torchvision, triton, numpy, Transformer Engine, flash-attn (optional
+# in the released code), setuptools and the NVIDIA CUDA libraries. Direct requirements: accelerate==1.6.0
+# albumentations==1.4.18 av==15.0.0 diffusers==0.30.2 dm-tree einops==0.8.1 ftfy gymnasium h5py huggingface-hub hydra-core
+# imageio==2.34.2 matplotlib omegaconf opencv-python-headless openpi-client==0.1.1 pandas==2.2.3 peft==0.5.0 pydantic
+# pyyaml regex safetensors scipy==1.15.3 sentencepiece tianshou==0.5.1 tqdm transformers==4.51.3 typing-extensions tyro
+# websockets, plus timm and nvidia-ml-py for the shared bench helpers. opencv-python-headless replaces the released
+# opencv-python==4.8.0.74, which needs libGL and NumPy 1. tianshou is imported at module level for its Batch class and
+# brings numba, tensorboard, pettingzoo and gymnasium with it. Training-only packages (ray, deepspeed, wandb, datasets,
+# mujoco, rerun, PyQt, TensorRT and the rest of pyproject.toml) are left out.
+absl-py==2.5.1
+accelerate==1.6.0
+albucore==0.0.17
+albumentations==1.4.18
+annotated-types==0.8.0
+antlr4-python3-runtime==4.9.3
+attrs==26.1.0
+av==15.0.0
+certifi==2026.10.23
+charset-normalizer==3.5.2
+cloudpickle==3.1.2
+contourpy==1.3.3
+cycler==0.12.1
+diffusers==0.30.2
+dm-tree==0.1.10
+docstring-parser==0.18.0
+einops==0.8.1
+eval-type-backport==0.4.0
+farama-notifications==0.0.6
+filelock==4.2.6
+fonttools==4.68.0
+fsspec==2026.9.0
+ftfy==6.3.1
+grpcio==1.85.1
+gymnasium==1.4.0
+h5py==3.16.0
+hf-xet==1.8.0
+huggingface-hub==0.36.2
+hydra-core==1.3.8
+idna==3.20
+imageio==2.34.2
+importlib-metadata==10.1.0
+kiwisolver==1.5.1
+lazy-loader==0.6
+llvmlite==0.50.0
+markdown==3.11.2
+markupsafe==3.0.4
+matplotlib==3.11.2
+msgpack==1.2.4
+networkx==3.7
+numba==0.68.1
+nvidia-ml-py==12.560.30
+omegaconf==2.3.1
+opencv-python-headless==4.11.0.86
+openpi-client==0.1.1
+packaging==26.3
+pandas==2.2.3
+peft==0.5.0
+pettingzoo==1.27.0
+pillow==13.0.0
+protobuf==7.36.2
+psutil==7.2.2
+pydantic==2.14.2
+pydantic-core==2.50.2
+pyparsing==3.3.3
+python-dateutil==4.0.0
+pytz==2026.6
+pyyaml==6.0.3
+regex==2026.9.29
+requests==2.34.2
+safetensors==0.8.0
+scikit-image==0.26.0
+scipy==1.15.3
+sentencepiece==0.2.2
+tensorboard==2.21.0
+tensorboard-data-server==0.7.2
+tianshou==0.5.1
+tifffile==2026.3.3
+timm==1.0.12
+tokenizers==0.21.4
+tqdm==4.70.1
+transformers==4.51.3
+typeguard==4.6.0
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+tyro==1.0.16
+tzdata==2026.6
+urllib3==2.8.0
+wcwidth==0.9.4
+websockets==17.4
+werkzeug==3.1.9
+wrapt==2.5.2
+zipp==4.1.2
