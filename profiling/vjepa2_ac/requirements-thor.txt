@@ -1,0 +1,33 @@
+# V-JEPA 2-AC's Python packages for Thor, installed with --no-deps into a folder that NVIDIA's PyTorch container
+# (nvcr.io/nvidia/pytorch:26.05-py3, Python 3.12) reads before its own. Only what the planning path imports: hubconf.py's
+# dependencies (timm, einops), the encoder and predictor modules, app/vjepa_droid/transforms.py and the video transforms
+# under it (OpenCV, PIL), notebooks/utils (SciPy rotations, tqdm), plus nvidia-ml-py for the shared bench helpers. The
+# released requirements.txt leaves these open, so they are pinned at the versions the DreamZero note uses on Thor,
+# resolved for aarch64 and Python 3.12 with
+#   uv pip compile <the list below> --python-platform aarch64-unknown-linux-gnu --python-version 3.12 \
+#     --no-emit-package torch --no-emit-package torchvision --no-emit-package numpy --no-emit-package triton
+# minus what the container provides for Thor: torch, torchvision, triton, numpy and the NVIDIA CUDA libraries with
+# PyTorch's own dependencies. Direct requirements: timm==1.0.12 einops==0.8.1 opencv-python-headless==4.11.0.86
+# scipy==1.15.3 tqdm nvidia-ml-py==12.560.30 huggingface-hub==0.36.2 (timm's optional hub client, kept below 1.0 for
+# timm 1.0.12). opencv-python-headless replaces the released opencv-python, which needs libGL. Training-only packages
+# (wandb, submitit, webdataset, decord, transformers and the rest of requirements.txt) are left out.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+einops==0.8.1
+filelock==4.5.2
+fsspec==2026.9.0
+hf-xet==1.8.2
+huggingface-hub==0.36.2
+idna==3.22
+nvidia-ml-py==12.560.30
+opencv-python-headless==4.11.0.86
+packaging==26.4
+pillow==13.0.0
+pyyaml==6.0.4
+requests==2.34.2
+safetensors==0.8.0
+scipy==1.15.3
+timm==1.0.12
+tqdm==4.70.1
+typing-extensions==4.16.0
+urllib3==2.8.0

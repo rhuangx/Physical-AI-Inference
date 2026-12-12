@@ -1,0 +1,87 @@
+# Cosmos 3 Edge's Python packages for Thor, installed with --no-deps into a folder that NVIDIA's PyTorch container
+# (nvcr.io/nvidia/pytorch:26.05-py3, Python 3.12) reads before its own. The direct requirements are the released
+# pyproject.toml's base dependencies (NVIDIA/cosmos-framework@1ae02f785ed7ad38b345c10e420baf9c81507839), plus wandb and
+# webdataset, which the server's import chain imports at module level although only the train extra lists them
+# (runtime/profiling/allocator_stats.py and datasets/generator/joint_dataloader.py), plus pandas and psutil, imported at
+# module level the same way, and timm and nvidia-ml-py for the shared bench helpers. Every version is the one the
+# released uv.lock resolves for linux aarch64 and CPython 3.12 without extras or groups, with the closure of their
+# dependencies taken from the same lock. Left out: what the container provides for Thor (torch, torchvision, triton,
+# numpy, Transformer Engine, setuptools and the NVIDIA CUDA libraries), uv (the released downloader's CLI, unused
+# offline), nvidia-cudnn-frontend (nothing on the inference path imports it, the cuDNN attention backend runs through
+# PyTorch's own SDPA op), the optional attention backends (flash-attn, NATTEN) and openpi-server (the websocket layer,
+# which the bench leaves out).
+accelerate==1.13.0
+annotated-types==0.7.0
+antlr4-python3-runtime==4.9.3
+anyio==4.9.0
+attrs==25.4.0
+av==18.1.0
+boto3==1.40.61
+botocore==1.40.61
+braceexpand==0.1.7
+cattrs==26.1.0
+certifi==2026.2.25
+charset-normalizer==3.4.4
+click==8.2.1
+diffusers==0.39.0
+docstring-parser==0.17.0
+einops==0.8.2
+filelock==3.29.0
+fsspec==2026.2.0
+gitdb==4.0.12
+gitpython==3.1.46
+h11==0.16.0
+hf-xet==1.3.2
+httpcore==1.0.9
+httpx==0.27.2
+huggingface-hub==0.36.2
+hydra-core==1.3.2
+idna==3.11
+imageio==2.37.2
+imageio-ffmpeg==0.6.0
+importlib-metadata==8.7.1
+iopath==0.1.10
+jmespath==1.1.0
+loguru==0.7.3
+msgpack==1.1.2
+nvidia-ml-py==13.590.48
+obstore==0.8.2
+omegaconf==2.3.0
+packaging==25.0
+pandas==2.2.3
+pillow==12.2.0
+platformdirs==4.9.4
+portalocker==3.2.0
+protobuf==6.33.5
+psutil==7.2.2
+pyarrow==21.0.0
+pydantic==2.12.5
+pydantic-core==2.41.5
+python-dateutil==2.9.0.post0
+pytz==2026.1.post1
+pyyaml==6.0.3
+qwen-vl-utils==0.0.14
+regex==2026.2.28
+requests==2.32.5
+s3transfer==0.14.0
+safetensors==0.8.0
+scipy==1.17.1
+sentry-sdk==2.54.0
+six==1.17.0
+smmap==5.0.2
+sniffio==1.3.1
+termcolor==3.3.0
+timm==1.0.25
+tokenizers==0.22.2
+tqdm==4.67.3
+transformers==4.57.6
+typeguard==4.5.1
+typing-extensions==4.15.0
+typing-inspection==0.4.2
+tyro==1.0.8
+tzdata==2025.3
+urllib3==2.6.3
+wandb==0.25.0
+webdataset==1.0.2
+websockets==16.0
+zipp==3.23.0

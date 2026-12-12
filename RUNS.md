@@ -89,6 +89,47 @@ than 100 GiB of memory is available. `bash profiling/dreamzero/run.sh setup` dow
 | `bash profiling/dreamzero/run.sh` | `results/dreamzero/nvidia-thor/nvidia-thor.json`: 5 cycles of 4 calls after 2 warm-up cycles, every call's latency, per position in the cycle and per cycle, each part's time per call, peak memory | 3.1 and 3.2 |
 | `bash profiling/dreamzero/run.sh timeline` | `results/dreamzero/nvidia-thor/timeline/timeline-dreamzero-b1.json`: every kernel of one cycle | 3.2 (part split) and 3.3 |
 
+## Cosmos 3 Edge (docs/wam-profiling/cosmos-3-edge.md)
+
+Thor only for now. `run.sh` runs the released RoboLab policy server's model (`action_policy_server_robolab`, without the
+websocket layer) in NVIDIA's PyTorch container, with the 9.17 GB checkpoint and the 2.82 GB Wan2.2 VAE already in the
+Hugging Face cache. Thor is shared: run it on the host as it is, without changing the power mode or clocks, which the
+script records. It stops without timing while another process is on the GPU or less than 40 GiB of memory is
+available. `bash profiling/cosmos3_edge/run.sh setup` clones the code, installs the packages and checks the weights
+against their sha256 first.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/cosmos3_edge/run.sh` | `results/cosmos-3-edge/nvidia-thor/nvidia-thor.json`: 50 calls after 5 warm-up calls, every call's latency, each part's time per call (VAE encode, reasoner, generator, other), every pass's time, the ratio to the 2.13 s chunk, peak memory | 3.1, 3.2 and 3.4 |
+| `bash profiling/cosmos3_edge/run.sh timeline` | `results/cosmos-3-edge/nvidia-thor/timeline/timeline-cosmos3-edge-b1.json`: every kernel of one call | 3.2 (part split) and 3.3 |
+
+## LingBot-VA (docs/wam-profiling/lingbot-va.md)
+
+Thor only for now. `run.sh` runs the released LIBERO server's model (`wan_va/wan_va_server.py --config-name libero`) in
+NVIDIA's PyTorch container, with the checkpoint already in `~/.cache/lingbot-va/lingbot-va-posttrain-libero-long`, which
+`setup` checks against its sha256 pins and downloads only where a file is missing or different. Thor is shared: run it on
+the host as it is, without changing the power mode or clocks, which the script records. It stops without timing while
+another process is on the GPU or less than 50 GiB of memory is available.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/lingbot_va/run.sh` | `results/lingbot-va/nvidia-thor/nvidia-thor.json`: 5 episodes of 20 chunks after a warm-up episode of 3, every chunk's latency with its server calls and the cache's fill, the first chunk, the later chunks with a full cache and each position in the episode, each part's time per chunk (umt5-xxl, VAE encode, cache update, video, actions, other), peak memory | 3.1, 3.2 and 3.4 |
+| `bash profiling/lingbot_va/run.sh timeline` | `results/lingbot-va/nvidia-thor/timeline/timeline-lingbot-va-first-b1.json` and `timeline-lingbot-va-later-b1.json`: every kernel of a first chunk and of the 16th chunk | 3.2 (part split) and 3.3 |
+
+## V-JEPA 2-AC (docs/wam-profiling/v-jepa-2-ac.md)
+
+Thor only for now. `run.sh` runs the released planner (`WorldModel` with its defaults, FP32) in NVIDIA's PyTorch container,
+with the code and the 11.8 GB checkpoint from the torch hub cache, `~/.cache/torch/hub`. Thor is shared: run it on the host
+as it is, without changing the power mode or clocks, which the script records. It stops without timing while another
+process is on the GPU or less than 40 GiB of memory is available. `bash profiling/vjepa2_ac/run.sh setup` checks the clone's
+commit and the checkpoint's size and S3 ETag, and downloads the checkpoint only if it is missing. One planning call takes
+minutes on Thor, so the default command (8 planning calls with the warm-ups) can take close to an hour.
+
+| Command | Writes | Feeds |
+|---|---|---|
+| `bash profiling/vjepa2_ac/run.sh` | `results/v-jepa-2-ac/nvidia-thor/nvidia-thor.json`: 5 planning calls after 1 warm-up call, every call's latency, median and p95, each part's time per call (encoder, predictor step 1, predictor step 2, pose update), peak memory | 3.1 and 3.2 |
+| `bash profiling/vjepa2_ac/run.sh timeline` | `results/v-jepa-2-ac/nvidia-thor/timeline/timeline-vjepa2-ac-b1.json`: every kernel of one planning call | 3.2 (part split) and 3.3 |
+
 ## Building-block posts
 
 Run on the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`
