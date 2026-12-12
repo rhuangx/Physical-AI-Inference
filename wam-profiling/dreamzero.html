@@ -1057,17 +1057,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-making-it-fast" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 Making it fast
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1344,17 +1333,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-making-it-fast" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 Making it fast
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1445,54 +1423,6 @@
 <figure>
   <img alt="One call. A KV update of 2 passes writes the real frames into the cache. Then 16 sampler steps follow, and the transformer runs on 8 of them, steps 1, 2, 3, 7, 11, 14, 15 and 16. Each run is 2 passes, one with the instruction and one with a negative prompt. The video mixes both and the actions use the first. On the other steps the sampler reuses the last prediction. The result is 24 actions, 1.6 s at 15 Hz" src="../assets/dreamzero/denoising.svg" width="100%" />
 </figure>
-<h3 id="16-making-it-fast">1.6 Making it fast</h3>
-<p>The paper reports 5.7 s per chunk for its first version on one GPU, over three times the 1.6 s a chunk lasts. All of its speedups together bring a chunk to a reported 150 ms on two GB200s, 7 chunks a second. The last of them, DreamZero-Flash, is trained to finish in one step and is reported to keep 74% task progress at 150 ms, against 83% at 350 ms with 4 steps. The reported speedups, each on top of the ones before:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>H100</th>
-<th>GB200</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Baseline</td>
-<td>1×</td>
-<td>1.1×</td>
-</tr>
-<tr>
-<td>+ Two GPUs, one pass of each pair on each</td>
-<td>1.9×</td>
-<td>1.8×</td>
-</tr>
-<tr>
-<td>+ Transformer on fewer of the 16 steps</td>
-<td>5.5×</td>
-<td>5.4×</td>
-</tr>
-<tr>
-<td>+ torch.compile and CUDA graphs</td>
-<td>8.9×</td>
-<td>10.9×</td>
-</tr>
-<tr>
-<td>+ Kernel and scheduler work</td>
-<td>9.6×</td>
-<td>14.8×</td>
-</tr>
-<tr>
-<td>+ NVFP4 quantization</td>
-<td>none</td>
-<td>16.6×</td>
-</tr>
-<tr>
-<td>+ DreamZero-Flash, 1 step</td>
-<td>none</td>
-<td>38×</td>
-</tr>
-</tbody>
-</table>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
 <p>The released server on one GPU, averaged over the 4 calls of the cache's cycle:</p>

@@ -1167,17 +1167,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-on-thor" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 On Thor
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1342,17 +1331,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-on-thor" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 On Thor
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1497,44 +1475,6 @@
 <td>Chunk</td>
 <td>16 actions at 20 Hz</td>
 <td>32 actions at 15 Hz</td>
-</tr>
-</tbody>
-</table>
-<h3 id="16-on-thor">1.6 On Thor</h3>
-<p>NVIDIA reports the time per chunk in PyTorch on four Jetson Thor modules, with 4 steps, guidance 3.0 and one request at a time, in the <a href="https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID">model card</a>. The real-time ratio is the time per chunk over the 2.13 s the chunk lasts, so below 1 the next chunk can be ready before the current one ends. <strong>Only the AGX Thor keeps up at 15 Hz.</strong> It is the T5000, the Thor this note uses.</p>
-<table>
-<thead>
-<tr>
-<th>Jetson Thor module</th>
-<th>Memory</th>
-<th>Time per chunk</th>
-<th>Real-time ratio</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>AGX Thor T5000</td>
-<td>128 GB</td>
-<td>1.53 s</td>
-<td>0.72</td>
-</tr>
-<tr>
-<td>T4000</td>
-<td>64 GB</td>
-<td>2.21 s</td>
-<td>1.04</td>
-</tr>
-<tr>
-<td>T3000, emulated</td>
-<td>32 GB</td>
-<td>2.63 s</td>
-<td>1.23</td>
-</tr>
-<tr>
-<td>T2000</td>
-<td>16 GB</td>
-<td>5.20 s</td>
-<td>2.44</td>
 </tr>
 </tbody>
 </table>

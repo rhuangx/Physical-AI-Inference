@@ -1113,17 +1113,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-speed-and-success" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 Speed and success
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1405,17 +1394,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#16-speed-and-success" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        1.6 Speed and success
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1570,29 +1548,6 @@
 <figure>
   <img alt="The passes one call makes in each mode. First frame, Fast-WAM: T5, the VAE encode, 1 pass of the video expert over 98 tokens that fills the KV cache, then 10 action expert passes, giving 32 actions. IDM, future video then actions: T5, the VAE encode, 10 video expert passes over 294 tokens, 1 cache pass, then 10 action expert passes, giving 32 actions. IDM with video: the same as IDM, then a VAE decode of 9 frames, giving 32 actions and 9 frames" src="../assets/fast-wam/modes.svg" width="100%" />
 </figure>
-<h3 id="16-speed-and-success">1.6 Speed and success</h3>
-<p>The model card reports scores on LIBERO, 40 tasks with 50 trials each, for both modes from this one checkpoint, and <strong>imagining the future adds less than a point</strong>. The reported times come from the paper, on an RTX 5090D.</p>
-<table>
-<thead>
-<tr>
-<th>Mode</th>
-<th>LIBERO average</th>
-<th>Reported time per call</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>First frame</td>
-<td>97.75%</td>
-<td>190 ms</td>
-</tr>
-<tr>
-<td>IDM</td>
-<td>98.55%</td>
-<td>810 ms</td>
-</tr>
-</tbody>
-</table>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
 <p>One call in each mode, with 10 denoising steps:</p>
@@ -1734,33 +1689,6 @@
 </tr>
 </tbody>
 </table>
-<p>Each part's roofline time, added up for one call, and that time over the 1.6 s a chunk of 32 actions lasts:</p>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>RTX 4090</th>
-<th>Thor</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>First frame</td>
-<td>48 ms, 0.030</td>
-<td>172 ms, 0.11</td>
-</tr>
-<tr>
-<td>IDM</td>
-<td>223 ms, 0.14</td>
-<td>703 ms, 0.44</td>
-</tr>
-<tr>
-<td>IDM with video</td>
-<td>327 ms, 0.20</td>
-<td>769 ms, 0.48</td>
-</tr>
-</tbody>
-</table>
 <details class="note">
 <summary>Derivation: bytes and intensity</summary>
 <ul>
@@ -1772,9 +1700,6 @@
 <li>VAE: about 20 reads or writes of each residual block's activations, counting the padded copy each causal convolution makes, plus its weights. Encode 1.2 GB and <span class="arithmatex">\(0.47 \div 1.2 \approx 400\)</span>, decode 16.7 GB and <span class="arithmatex">\(17.06 \div 16.7 \approx 1{,}024\)</span> FLOP/byte</li>
 <li>Whole call: first frame 46.8 GB and <span class="arithmatex">\(3.74 \div 46.8 \approx 80\)</span>, IDM 192.0 GB and 174, IDM with video 208.6 GB and 242 FLOP/byte</li>
 <li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
-<li>Roofline time per call, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each part, added up. First frame on Thor: T5 36.7 ms, VAE encode 4.3, video pass 41.8 and action passes 88.8, 171.6 ms in all</li>
-<li>IDM on the RTX 4090 223.3 ms, and on Thor 703.2 ms, of which the 10 video passes take 518.9. The VAE decode adds 103.2 and 66.1 ms</li>
-<li>A chunk of 32 actions at LIBERO's 20 Hz lasts 1.6 s. The released LIBERO evaluation runs 10 of them, 0.5 s, before it calls again. Against those 0.5 s, IDM on Thor takes 1.41 and IDM with video 1.54</li>
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>

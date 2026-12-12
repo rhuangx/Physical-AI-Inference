@@ -1667,8 +1667,6 @@
 <li>VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out</li>
 <li>Intensity: <span class="arithmatex">\(8{,}377 \div 21.8 \approx 384\)</span>, <span class="arithmatex">\(6{,}842 \div 16.55 \approx 414\)</span>, <span class="arithmatex">\(14{,}114 \div 34.7 \approx 407\)</span> and <span class="arithmatex">\(56{,}701 \div 139.2 \approx 407\)</span> FLOP/byte</li>
 <li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
-<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encode, the five passes and the decode, added up: RTX 4090 <span class="arithmatex">\(50.7 + 207.1 + 85.4 \approx 343\)</span> ms, Thor <span class="arithmatex">\(80.0 + 303.1 + 127.0 \approx 510\)</span> ms</li>
-<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s. Roofline time over chunk time: RTX 4090 0.43, Thor 0.64</li>
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>
