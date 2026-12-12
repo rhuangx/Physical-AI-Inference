@@ -1399,7 +1399,7 @@
 
 <h1 class="note-title" id="lingbot-va">LingBot-VA</h1>
 <h2 id="foreword">Foreword</h2>
-<p><a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> is Robbyant's World Action Model, built on the <a href="https://github.com/Wan-Video/Wan2.2">Wan2.2</a> 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the <a href="https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long">checkpoint</a> post-trained on LIBERO-Long, the ten long tasks of <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>, where the paper reports 98.5%. Even at its roofline, a later chunk is estimated to take about 1.2 s on the RTX 4090 and 3.8 s on Thor, longer than the 0.8 s it lasts. It covers how one chunk runs, how the first chunk differs from the rest, and what a chunk should cost on the RTX 4090 and Thor.</p>
+<p><a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> is Robbyant's World Action Model, built on the <a href="https://github.com/Wan-Video/Wan2.2">Wan2.2</a> 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the <a href="https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long">checkpoint</a> post-trained on LIBERO-Long, the ten long tasks of <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>, where the paper reports 98.5%. Even at its roofline, a later chunk is estimated to take about 3.8 s on Thor, longer than the 0.8 s it lasts. It covers how one chunk runs, how the first chunk differs from the rest, and what a chunk should cost on Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-one-step">1.1 One step</h3>
 <p>Every chunk, LingBot-VA reads a workspace and a wrist camera at 128 × 128 and the instruction, and outputs 16 actions, 0.8 s of motion at 20 Hz. Four stages do the work: the video VAE encodes the frames the robot just saw, the transformer writes them and the actions that ran into its KV cache, then it denoises the next 4 latent frames of video, and then the 16 actions that lead there. umt5-xxl encodes the instruction once per episode. In the <a href="https://github.com/Robbyant/lingbot-va">released code</a>, one transformer of 5.1B parameters denoises both the video and the actions.</p>
@@ -1491,13 +1491,12 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB. An offload switch keeps umt5-xxl and the VAE in CPU memory and runs them there, which leaves the 10.2 GB transformer on the GPU. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. An action pass reads all the weights for 32 tokens, so it is memory-bound on both GPUs.</p>
+<p>The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.</p>
 <table>
 <thead>
 <tr>
 <th></th>
 <th>AI</th>
-<th>RTX 4090 (164)</th>
 <th>Thor (945)</th>
 </tr>
 </thead>
@@ -1505,31 +1504,26 @@
 <tr>
 <td>umt5-xxl</td>
 <td>430</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>VAE encode</td>
 <td>586</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>Video pass</td>
 <td>233</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>Action pass</td>
 <td>116</td>
 <td>memory-bound</td>
-<td>memory-bound</td>
 </tr>
 <tr>
 <td><strong>Later chunk</strong></td>
 <td><strong>157</strong></td>
-<td><strong>memory-bound</strong></td>
 <td><strong>memory-bound</strong></td>
 </tr>
 </tbody>
@@ -1546,10 +1540,10 @@
 <li>umt5-xxl: <span class="arithmatex">\(4.63\text{B} \times 2 \approx 9.3\)</span> GB of weights per prompt and its activations over 512 tokens, <span class="arithmatex">\(4.84 \div 11.3 \approx 430\)</span> FLOP/byte</li>
 <li>Later chunk: 162.5 TFLOPs over 1,036 GB, 157 FLOP/byte</li>
 <li>Memory: transformer 10.2 GB, umt5-xxl 11.4 GB and the VAE 1.4 GB, 23.0 GB of weights, and a full cache of 1.6 GB</li>
-<li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
-<li>Roofline time per chunk, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each part, added up, with everything on the GPU. Later chunk, for the VAE, the cache update, the video and the actions: RTX 4090 <span class="arithmatex">\(11.1 + 35.5 + 472.1 + 664.1 \approx 1{,}183\)</span> ms, Thor <span class="arithmatex">\(11.4 + 106.5 + 1{,}225.7 + 2{,}452.1 \approx 3{,}796\)</span> ms</li>
-<li>First chunk, for umt5-xxl, the VAE, the video and the actions: RTX 4090 <span class="arithmatex">\(58.7 + 0.9 + 447.7 + 588.9 \approx 1{,}096\)</span> ms, Thor <span class="arithmatex">\(82.6 + 1.8 + 1{,}110.4 + 2{,}174.4 \approx 3{,}369\)</span> ms</li>
-<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s, and the first chunk's 12 actions 0.6 s. Roofline time over chunk time, later chunks: RTX 4090 1.48, Thor 4.74. First chunk: 1.83, 5.62</li>
+<li>BF16 peaks: Thor 258 TFLOPS and 273 GB/s. Ridge point 945</li>
+<li>Roofline time per chunk, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each part, added up, with everything on the GPU. Later chunk, for the VAE, the cache update, the video and the actions: Thor <span class="arithmatex">\(11.4 + 106.5 + 1{,}225.7 + 2{,}452.1 \approx 3{,}796\)</span> ms</li>
+<li>First chunk, for umt5-xxl, the VAE, the video and the actions: Thor <span class="arithmatex">\(82.6 + 1.8 + 1{,}110.4 + 2{,}174.4 \approx 3{,}369\)</span> ms</li>
+<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s, and the first chunk's 12 actions 0.6 s. Roofline time over chunk time on Thor: 4.74 for later chunks, 5.62 for the first chunk</li>
 </ul>
 </details>
 
