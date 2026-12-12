@@ -1601,11 +1601,11 @@
 <h3 id="32-time-per-step">3.2 Time per step</h3>
 <p>One step's measured time on each GPU, split by block. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:</p>
 <figure>
-  <img alt="Measured Octo-Base time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 7.4 ms, of which 0.4 ms vision encoder, 5.5 ms language model and 1.5 ms action. Thor: 21.0 ms, of which 1.0, 17.8 and 2.2 ms" src="../assets/octo/ideal-vs-measured.svg" width="100%" />
+  <img alt="Measured Octo-Base time per step as horizontal stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 7.4 ms, of which 0.4 ms vision encoder, 5.5 ms language model and 1.5 ms action. Thor: 21.0 ms, of which 1.0, 17.8 and 2.2 ms" src="../assets/octo/ideal-vs-measured.svg" width="100%" />
 </figure>
 <p>The language model part, T5 and the transformer, takes most of the time on both GPUs. Turning the images into tokens is cheap by comparison. The diffusion head does almost no math but still takes real time, because its denoising steps run one after another and each one is too small to fill the GPU. Those small kernels leave <strong>most of the RTX 4090's compute and bandwidth unused</strong>.</p>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One step on Thor, with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<p>One step on Thor with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.</p>
 <figure>
   <img alt="One Octo-Base step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. T5 comes first, then the CNNs, then the transformer, then the diffusion head's 20 steps of short kernels. 21.4 ms in all. Peak FLOP/s: T5 0%, vision encoder 1%, transformer 3%, action 0%, 2% on average. Peak DRAM bandwidth: T5 64%, vision encoder 52%, transformer 77%, action 25%, 69% on average" src="../assets/octo/timeline.svg" width="100%" />
 </figure>
