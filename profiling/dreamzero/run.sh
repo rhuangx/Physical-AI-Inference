@@ -208,6 +208,10 @@ for ref in "models--Wan-AI--Wan2.1-I2V-14B-480P $WAN_REV" "models--google--umt5-
 done
 [[ "$MODE" == setup ]] && { echo "== setup done: code $SRC, checkpoint $CKPT, Wan2.1 files and tokenizer in $HUB"; exit 0; }
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1
+# Thor's CPU and GPU share 122 GiB. The caching allocator reserved about 90 GiB for 65.7 GiB of tensors, and a
+# recompile's worker processes on top ran the full run out of memory. Expandable segments let the pool grow in place
+# instead of fragmenting, and one compile worker keeps a recompile small. Neither changes what is computed or timed.
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TORCHINDUCTOR_COMPILE_THREADS=1
 
 GPU=$(python -c "import torch; print(torch.cuda.get_device_name(0))")
 mkdir -p "$OUT"
@@ -225,6 +229,7 @@ echo "== $GPU -> $OUT"
   echo "launch: torchrun --standalone --nproc_per_node=1, --enable-dit-cache"
   echo "container: $IMAGE"
   echo "note: bench.py adapts the released fused_attn_fwd call to the container's newer Transformer Engine argument list (same kernel)"
+  echo "allocator: PYTORCH_CUDA_ALLOC_CONF=$PYTORCH_CUDA_ALLOC_CONF, TORCHINDUCTOR_COMPILE_THREADS=$TORCHINDUCTOR_COMPILE_THREADS"
   echo "note: bench.py builds the model with BF16 as the default dtype, so the released FP32 build and BF16 cast do not run Thor out of memory (same timed weights)"
 } > "$OUT/run-info.txt"
 lscpu > "$OUT/lscpu.txt" 2>&1 || true
