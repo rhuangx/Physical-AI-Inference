@@ -175,6 +175,21 @@ def is_oom(e):
     return False
 
 
+TORCHAO_HIDDEN = {"hidden": False}
+
+
+def hide_torchao():
+    """diffusers 0.36 imports its torchao quantizer whenever a torchao is installed, and that quantizer imports
+    torchao.dtypes.floatx.float8_layout, which the container's newer torchao no longer has. LingBot-VA never quantizes,
+    so diffusers is told torchao is not there: only its optional torchao quantization is switched off, nothing that runs."""
+    if importlib.util.find_spec("torchao") is None or importlib.util.find_spec("torchao.dtypes.floatx.float8_layout"):
+        return
+    import diffusers.utils.import_utils as iu
+    iu._torchao_available = False
+    TORCHAO_HIDDEN["hidden"] = True
+    print("diffusers' optional torchao quantizer switched off: the container's torchao lacks the module it imports")
+
+
 def build(args):
     """run() of wan_va_server.py with launch_server.sh's flags, up to the websocket server."""
     for k, v in (("RANK", "0"), ("WORLD_SIZE", "1"), ("LOCAL_RANK", "0"), ("MASTER_ADDR", "127.0.0.1"),
@@ -182,6 +197,7 @@ def build(args):
         os.environ.setdefault(k, v)            # torch.distributed.run sets these. Without it, one process of its own
     sys.path.insert(0, str(args.code / "wan_va"))   # `python wan_va/wan_va_server.py` puts the script's folder first
     flash_attn_or_stub()
+    hide_torchao()
     import wan_va_server as server
     server.init_logger()
     config = server.VA_CONFIGS[CONFIG]
@@ -222,7 +238,7 @@ def settings(server, config, model):
            "text_encoder": {"dtype": str(te_param.dtype), "device": str(te_param.device)},
            "vae": {"dtype": str(vae_param.dtype), "device": str(vae_param.device)},
            "cache_shape": list(cache["k"].shape), "cache_tokens": cache["mask"].numel(),
-           "flash_attn": dict(FLASH), "prompt": PROMPT,
+           "flash_attn": dict(FLASH), "torchao_hidden_from_diffusers": TORCHAO_HIDDEN["hidden"], "prompt": PROMPT,
            "sdpa_backends_enabled": {"flash": torch.backends.cuda.flash_sdp_enabled(),
                                      "mem_efficient": torch.backends.cuda.mem_efficient_sdp_enabled(),
                                      "cudnn": torch.backends.cuda.cudnn_sdp_enabled(),
