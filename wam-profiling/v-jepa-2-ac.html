@@ -1,0 +1,1652 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
+      
+      
+      
+        <link rel="canonical" href="https://rhuangx.github.io/Physical-AI-Inference/wam-profiling/v-jepa-2-ac.html">
+      
+      
+        <link rel="prev" href="fast-wam.html">
+      
+      
+        <link rel="next" href="cosmos-3-edge.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>V-JEPA 2-AC - Physical AI Inference</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#v-jepa-2-ac" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Physical AI Inference" class="md-header__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Physical AI Inference
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              V-JEPA 2-AC
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Physical AI Inference" class="md-nav__button md-logo" aria-label="Physical AI Inference" data-md-component="logo">
+      
+  <img src="../assets/logo.png" alt="logo">
+
+    </a>
+    Physical AI Inference
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rhuangx/Physical-AI-Inference" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rhuangx/Physical-AI-Inference
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Fundamentals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GPU Fundamentals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/gpu-architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gpu-fundamentals/roofline-batch-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline at Batch Size 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Building Blocks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Model Building Blocks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/vision-encoders.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/language-models.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Language Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/diffusion-flow-matching.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diffusion & Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-building-blocks/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VLA Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    VLA Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/history-of-vlas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of VLAs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/rt-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RT-1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/octo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Octo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/openvla.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenVLA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/pi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    π0 and π0.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/groot.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GR00T N1.7
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vla-profiling/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAM Profiling
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WAM Profiling
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="history-of-wams.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A History of WAMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cosmos-policy.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dreamzero.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DreamZero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="v-jepa-2-ac.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-what-it-sees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 What it sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-predictor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Predictor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-rollout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Rollout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-planning-with-cem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Planning with CEM
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#foreword" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Foreword
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 One step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-what-it-sees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 What it sees
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-predictor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Predictor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-rollout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Rollout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-planning-with-cem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Planning with CEM
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-theoretical-cost" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Theoretical cost
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Theoretical cost">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-flops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 FLOPs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-bytes-and-intensity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Bytes and intensity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 class="note-title" id="v-jepa-2-ac">V-JEPA 2-AC</h1>
+<h2 id="foreword">Foreword</h2>
+<p><a href="https://arxiv.org/pdf/2506.09985">V-JEPA 2-AC</a> is Meta's action-conditioned world model. It predicts the next camera frame as embeddings, never as pixels, and it has no action head. To act, it searches: it tries hundreds of candidate actions, predicts where each one leads, and keeps the ones that come closest to a goal image. This note uses the released <a href="https://github.com/facebookresearch/vjepa2#v-jepa-2-ac">checkpoint</a>, a frozen 1B ViT-g encoder from V-JEPA 2 and a 300M predictor trained on about 62 hours of <a href="https://arxiv.org/pdf/2403.12945">DROID</a> video. With the released planner's defaults, 400 candidates rolled out 2 steps in FP32, its roofline alone puts one planning call at an estimated 24 s on the RTX 4090 and 252 s on Thor, almost all of it in the predictor, against 0.25 s between the frames it was trained on. This note covers how one planning call runs and what it should cost on the RTX 4090 and Thor.</p>
+<h2 id="1-background">1. Background</h2>
+<h3 id="11-one-step">1.1 One step</h3>
+<p>Every call, V-JEPA 2-AC reads one camera image at 256 × 256 and the robot's state, plans two actions ahead and outputs the first, a small move of the gripper. The task is a goal image, not an instruction. Two stages do the work: the encoder turns the image into an embedding, and a Cross-Entropy Method (CEM) search runs the predictor on 400 candidates in each of 10 rounds, each candidate a pair of actions rolled out 2 steps.</p>
+<figure>
+  <img alt="V-JEPA 2-AC, 1.3B parameters. A frozen ViT-g encoder of 1.0B parameters encodes the current image and the goal image. The goal embedding goes to the score. A Cross-Entropy Method search takes the current embedding and the robot state, which holds the position, the rotation and the gripper. In each of 10 rounds it samples 400 candidates of 2 actions each, the predictor rolls each out 2 steps ahead, and each is scored by the L1 distance of its last predicted embedding to the goal. The best 10 move the Gaussian the actions are sampled from, and the search repeats. The result is the next action, 7 numbers, the first of the 2 planned, and then it plans again" src="../assets/v-jepa-2-ac/one-step.svg" width="100%" />
+</figure>
+<h3 id="12-what-it-sees">1.2 What it sees</h3>
+<p>The model was trained on DROID's left exterior camera, so it reads one camera image, and a goal image takes the place of an instruction. The encoder reads video in tubelets of 2 frames, so the image is repeated to fill one. The state and the action each hold the gripper's position, its rotation as three angles and how far it is closed. An action is the change of the state from one frame to the next, 0.25 s apart at the 4 frames per second it was trained on.</p>
+<figure>
+  <img alt="A camera image of 256 × 256 pixels is repeated to make 2 frames, one tubelet. It is cut into patches of 2 × 16 × 16 pixels, a grid of 16 × 16. ViT-g with 40 blocks turns it into the image's embedding, 256 tokens of width 1408. The goal image is encoded the same way. Step 1 reads 1 action token, 1 state token and the 256 frame tokens, 258 tokens of width 1024, per candidate with its first action. Step 2 reads 516 tokens, the whole sequence again plus the second action, with the second frame a predicted embedding. Each round of the search sends 400 candidates through each step as one batch, 400 × 258 = 103,200 tokens, then 400 × 516 = 206,400" src="../assets/v-jepa-2-ac/tokens.svg" width="100%" />
+</figure>
+<h3 id="13-encoder">1.3 Encoder</h3>
+<p>The encoder is V-JEPA 2's, which learned from over a million hours of internet video without labels and stays frozen while the action-conditioned model trains. Its positions come from 3D RoPE in time, height and width, not from a learned table. It runs once per call on the current image, and the goal image is encoded once per goal.</p>
+<figure>
+  <img alt="The ViT-g encoder. Two frames of 256 × 256 become 256 patch tokens of width 1408. Each of 40 blocks has a LayerNorm and self-attention with 22 heads of 64 and 3D RoPE, then a LayerNorm and an MLP of 1408 to 6,144 to 1408, each with a residual add. After a final norm it outputs 256 tokens of width 1408. Each image is encoded on its own, and every token attends to all 256" src="../assets/v-jepa-2-ac/encoder.svg" width="100%" />
+</figure>
+<h3 id="14-predictor">1.4 Predictor</h3>
+<p>Only the predictor is trained, 305M parameters, on about 62 hours of DROID video at 4 frames per second with no rewards or task labels. It predicts one step ahead, so its output at a frame's tokens is the embedding of the frame after it, given the action and the state. Besides predicting each of 15 steps from real frames, it is also trained to feed its own prediction back for a second step, which is what lets it roll out.</p>
+<figure>
+  <img alt="The predictor. The action, 7 numbers, goes through a linear layer of 7 to 1024, the frame's 256 × 1408 embedding through one of 1408 to 1024, and the state, 7 numbers, through one of 7 to 1024. The 258 tokens of width 1024 go through 24 blocks, each with a LayerNorm and self-attention with 16 heads of 64, then a LayerNorm and an MLP of 1024 to 4,096 to 1024, each with a residual add. Attention uses a block-causal mask. At the end it keeps the 256 frame tokens, applies a norm and a linear layer of 1024 to 1408, and outputs the next frame's embedding. The action and state tokens shape the prediction and are dropped" src="../assets/v-jepa-2-ac/predictor.svg" width="100%" />
+</figure>
+<h3 id="15-rollout">1.5 Rollout</h3>
+<p>The horizon is how many steps each candidate is rolled out. Each step adds the predicted frame to the sequence and runs the predictor over all of it again, because <strong>there is no KV cache</strong>. Between steps the <a href="https://github.com/facebookresearch/vjepa2/blob/main/notebooks/utils/world_model_wrapper.py">wrapper</a> adds each candidate's action to its pose with SciPy rotations, on the CPU. The released planner uses a horizon of 2, so every candidate is two predictor passes, and the second one reads twice the tokens of the first.</p>
+<figure>
+  <img alt="Two steps of a rollout. Step 1 reads 258 tokens, the first action, a state and 256 frame tokens, and the predictor outputs frame 2. Step 2 reads 516 tokens, all of step 1 again plus the second action, the next state and predicted frame 2, and outputs frame 3. On the right, the block-causal mask for two steps: each step sees itself and the steps before. Between steps the new pose is the old one plus the action, computed on the CPU for every candidate. Step 2 does not reuse step 1's keys and values, so it costs about twice step 1" src="../assets/v-jepa-2-ac/rollout.svg" width="100%" />
+</figure>
+<h3 id="16-planning-with-cem">1.6 Planning with CEM</h3>
+<p>The <a href="https://github.com/facebookresearch/vjepa2/blob/main/notebooks/utils/mpc_utils.py"><code>cem</code></a> function searches four numbers per step, a move in x, y and z and the gripper, and holds the rotation at 0. Each of the 2 steps has its own Gaussian, which starts from a mean of 0 and a spread of 0.05 for each move and 1 for the gripper. Samples are clipped to 0.05 per axis for the moves and 0.75 for the gripper. A candidate's score is the mean absolute difference between its last predicted embedding and the goal's, over all 256 × 1408 numbers. The new mean and spread are 85% those of the best 10 candidates and 15% the old ones, and after the last round the mean is the plan. Only its first action runs before the next plan, so <strong>the robot waits for each plan</strong>.</p>
+<figure>
+  <img alt="One planning call. ViT-g encodes the current image once. Then 10 rounds follow. A Gaussian over x, y, z and the gripper for each of 2 steps gives 400 candidates of 2 actions, with the rotation held at 0. The predictor runs on all 400 at once, 2 steps, and each is given an L1 score against the goal. The best 10 pull the Gaussian's mean and spread toward them. After 10 rounds the mean of step 1 is the action and the robot runs it. One planning call is 1 encoder pass, too small to draw to scale, then 10 rounds of 2 predictor passes, 400 × 258 and 400 × 516 tokens, the second about twice the first. Then the robot moves, a new image comes in, and it plans again" src="../assets/v-jepa-2-ac/cem.svg" width="100%" />
+</figure>
+<h2 id="2-theoretical-cost">2. Theoretical cost</h2>
+<h3 id="21-flops">2.1 FLOPs</h3>
+<p>A planning call encodes one image and runs 10 rounds of 400 candidates, each rolled out 2 steps. Almost all of the work is the predictor, about 5.05 TFLOPs per candidate across the 10 rounds, and two thirds of it is step 2:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>FLOPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ViT-g encoder, 1 image</td>
+<td>0.53 T</td>
+</tr>
+<tr>
+<td>Predictor step 1, 10 rounds of 400</td>
+<td>655.4 T</td>
+</tr>
+<tr>
+<td>Predictor step 2, 10 rounds of 400</td>
+<td>1,363.1 T</td>
+</tr>
+<tr>
+<td><strong>Total per planning call</strong></td>
+<td><strong>2,019.0 T</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A call returns one action, so the cost per action is the same.</p>
+<details class="note">
+<summary>Derivation: FLOPs</summary>
+<ul>
+<li>Counting 2 FLOPs per multiply-add</li>
+<li>ViT-g, per block and token: attention <span class="arithmatex">\(4 \times 1408^2 \approx 7.93\)</span>M, MLP <span class="arithmatex">\(2 \times 1408 \times 6144 \approx 17.30\)</span>M, 25.23M multiply-adds in all</li>
+<li>One image over 256 tokens and 40 blocks: linear layers <span class="arithmatex">\(2 \times 25.23\text{M} \times 256 \times 40 \approx 516.7\)</span> GFLOPs, attention <span class="arithmatex">\(4 \times 256^2 \times 1408 \times 40 \approx 14.8\)</span>, patch embedding <span class="arithmatex">\(2 \times 256 \times 1536 \times 1408 \approx 1.1\)</span>. That is 532.6 GFLOPs</li>
+<li>Predictor, per block and token: attention <span class="arithmatex">\(4 \times 1024^2 \approx 4.19\)</span>M, MLP <span class="arithmatex">\(2 \times 1024 \times 4096 \approx 8.39\)</span>M, 12.58M multiply-adds in all</li>
+<li>Step 1, one candidate over 258 tokens and 24 blocks: linear layers <span class="arithmatex">\(2 \times 12.58\text{M} \times 258 \times 24 \approx 155.8\)</span> GFLOPs, attention <span class="arithmatex">\(4 \times 258^2 \times 1024 \times 24 \approx 6.5\)</span>, the projections of 256 tokens from 1408 to 1024 and back <span class="arithmatex">\(2 \times 2 \times 256 \times 1408 \times 1024 \approx 1.5\)</span>. That is 163.8 GFLOPs</li>
+<li>Step 2, one candidate over 516 tokens and 24 blocks: linear layers <span class="arithmatex">\(2 \times 12.58\text{M} \times 516 \times 24 \approx 311.6\)</span> GFLOPs, attention <span class="arithmatex">\(4 \times 516^2 \times 1024 \times 24 \approx 26.2\)</span>, the projections of 512 tokens <span class="arithmatex">\(2 \times 2 \times 512 \times 1408 \times 1024 \approx 3.0\)</span>. That is 340.8 GFLOPs, 2.1 times step 1</li>
+<li>The block-causal mask hides a quarter of step 2's scores, but an attention kernel given a mask still computes them, so they are counted</li>
+<li>One candidate per round: <span class="arithmatex">\(163.8 + 340.8 = 504.6\)</span> GFLOPs, and over 10 rounds <span class="arithmatex">\(10 \times 504.6 \approx 5{,}046\)</span> GFLOPs</li>
+<li>One planning call: step 1 <span class="arithmatex">\(10 \times 400 \times 0.1638 \approx 655.4\)</span> TFLOPs, step 2 <span class="arithmatex">\(10 \times 400 \times 0.3408 \approx 1{,}363.1\)</span>, plus the encoder's 0.53. That is <span class="arithmatex">\(0.53 + 655.4 + 1{,}363.1 \approx 2{,}019.0\)</span> TFLOPs</li>
+<li>Sampling, scoring and the CEM update: about <span class="arithmatex">\(400 \times 256 \times 1408\)</span> operations per round, under 0.01 TFLOPs, left out. So is the pose update on the CPU</li>
+<li>Parameters from the released shapes: encoder 1,012M, predictor 305M, of which the 24 blocks are 302M. 1.32B in all</li>
+</ul>
+</details>
+<h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
+<p>The released planner runs in FP32. Nothing in it casts to a lower precision, and PyTorch leaves TF32 off for matrix multiplies by default, so the linear layers and attention run on the CUDA cores, not the Tensor Cores. Its weights are then 5.3 GB, so it fits on both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its FP32 ridge point. Below it memory limits the speed, and above it compute does.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AI</th>
+<th>RTX 4090 (82)</th>
+<th>Thor (30)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ViT-g encoder</td>
+<td>84</td>
+<td>compute-bound</td>
+<td>compute-bound</td>
+</tr>
+<tr>
+<td>Predictor step 1</td>
+<td>169</td>
+<td>compute-bound</td>
+<td>compute-bound</td>
+</tr>
+<tr>
+<td>Predictor step 2</td>
+<td>177</td>
+<td>compute-bound</td>
+<td>compute-bound</td>
+</tr>
+<tr>
+<td><strong>Whole call</strong></td>
+<td><strong>174</strong></td>
+<td><strong>compute-bound</strong></td>
+<td><strong>compute-bound</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The predictor's intensity sits well above both ridge points. All 400 candidates share one read of its weights per step, but each brings its own activations, so the bytes grow with the candidates as fast as the FLOPs. Without Tensor Cores the RTX 4090 has more than ten times Thor's FP32 peak, so it comes out faster. The roofline time per planning call, and so per action:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>RTX 4090</th>
+<th>Thor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ViT-g encoder</td>
+<td>6.4 ms</td>
+<td>66.6 ms</td>
+</tr>
+<tr>
+<td>Predictor, 10 rounds</td>
+<td>24.4 s</td>
+<td>252.3 s</td>
+</tr>
+<tr>
+<td><strong>Total per planning call</strong></td>
+<td><strong>24.4 s</strong></td>
+<td><strong>252.4 s</strong></td>
+</tr>
+</tbody>
+</table>
+<details class="note">
+<summary>Derivation: bytes and intensity</summary>
+<ul>
+<li>Weights in FP32: encoder <span class="arithmatex">\(1{,}012\text{M} \times 4 \approx 4.05\)</span> GB, predictor <span class="arithmatex">\(305\text{M} \times 4 \approx 1.22\)</span> GB, 5.27 GB in all. A round runs all 400 candidates as one batch per step, so the predictor's weights are read twice per round, 20 times per call</li>
+<li>Activations: about 22 reads or writes per block of a tensor as wide as the model and 4 of one as wide as the MLP, 4 bytes each. With fused attention the attention scores never reach memory</li>
+<li>Encoder activations: <span class="arithmatex">\((22 \times 1408 + 4 \times 6144) \times 4 \times 256 \times 40 \approx 2.28\)</span> GB. Intensity <span class="arithmatex">\(532.6 \div (4.05 + 2.28) \approx 84\)</span> FLOP/byte</li>
+<li>Predictor activations per candidate: step 1 <span class="arithmatex">\((22 \times 1024 + 4 \times 4096) \times 4 \times 258 \times 24 \approx 0.964\)</span> GB, step 2 over 516 tokens <span class="arithmatex">\(\approx 1.928\)</span> GB</li>
+<li>Bytes per round: step 1 <span class="arithmatex">\(1.22 + 400 \times 0.964 \approx 386.7\)</span> GB, step 2 <span class="arithmatex">\(1.22 + 400 \times 1.928 \approx 772.2\)</span> GB, 1,158.9 GB in all</li>
+<li>Intensity: step 1 <span class="arithmatex">\(400 \times 163.8 \div 386.7 \approx 169\)</span> FLOP/byte, step 2 <span class="arithmatex">\(400 \times 340.8 \div 772.2 \approx 177\)</span>. Whole call <span class="arithmatex">\(2{,}019.0\text{ T} \div (10 \times 1{,}158.9 + 4.05 + 2.28)\text{ GB} \approx 174\)</span></li>
+<li>FP32 peaks on the CUDA cores: RTX 4090 82.6 TFLOPS and 1,008 GB/s. Thor 8 and 273. Ridge points <span class="arithmatex">\(82.6 \div 1{,}008 \approx 81.9\)</span> and <span class="arithmatex">\(8 \div 273 \approx 29.3\)</span></li>
+<li>The patch embedding is a convolution, which PyTorch lets run in TF32 by default, but at 1.1 GFLOPs it is counted at the FP32 peak with the rest</li>
+<li>Roofline time per call, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encoder and each step of the 10 rounds, added up. Encoder: RTX 4090 <span class="arithmatex">\(532.6 \div 82.6 \approx 6.4\)</span> ms, Thor <span class="arithmatex">\(532.6 \div 8 \approx 66.6\)</span> ms. Predictor: RTX 4090 <span class="arithmatex">\(2{,}018.5 \div 82.6 \approx 24.4\)</span> s, Thor <span class="arithmatex">\(2{,}018.5 \div 8 \approx 252.3\)</span> s. Totals 24.4 and 252.4 s</li>
+<li>Memory alone would take <span class="arithmatex">\(11{,}596 \div 1{,}008 \approx 11.5\)</span> s on the RTX 4090 and <span class="arithmatex">\(11{,}596 \div 273 \approx 42.5\)</span> s on Thor, both below the compute time</li>
+<li>The encoder is about 0.03% of the time on both GPUs</li>
+<li>The robot waits for each plan, so there is no fixed control period. One action is the change between two training frames, 0.25 s apart at 4 frames per second. Roofline time over 0.25 s: RTX 4090 98, Thor 1,010</li>
+</ul>
+</details>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "navigation.tracking", "navigation.expand", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/katex.js"></script>
+      
+        <script src="../javascripts/new-tab.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

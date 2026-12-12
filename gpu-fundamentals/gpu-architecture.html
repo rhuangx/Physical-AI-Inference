@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -1099,6 +1099,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1265,19 +1377,18 @@
 
 <h1 class="note-title" id="gpu-architecture">GPU Architecture</h1>
 <h2 id="foreword">Foreword</h2>
-<p>This series profiles the same models on three GPUs: a data-center <strong>A100</strong>, a desktop <strong>RTX 4090</strong>, and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.</p>
+<p>This series profiles the same models on two GPUs: a desktop <strong>RTX 4090</strong> and an edge <strong>Jetson AGX Thor</strong>. Before measuring anything, I want to know what each one <em>should</em> be able to do, so that every measurement can be read as a fraction of a ceiling. This note covers the parts of a GPU that set those ceilings (SMs, Tensor Cores and memory) so later notes can read every measurement as a fraction of a ceiling.</p>
 <figure style="margin-top: 2.5em">
   <img alt="Thor block diagram: 14-core Arm CPU and 20-SM Blackwell GPU, each with its own caches, over a 16 MB system cache that is also the CPU's L3, the memory controller fabric, and 128 GB of LPDDR5X at 273 GB/s" src="../assets/gpu-architecture/thor-overview.png" width="760" />
 <br />
 <figcaption style="max-width: none">Unified memory on Thor: CPU and GPU share one LPDDR5X pool.</figcaption>
 </figure>
 <h2 id="1-gpus-at-a-glance">1. GPUs at a glance</h2>
-<p>The three GPUs side by side:</p>
+<p>The two GPUs side by side:</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>A100 80GB SXM</th>
 <th>RTX 4090</th>
 <th>Jetson AGX Thor (T5000)</th>
 </tr>
@@ -1285,67 +1396,57 @@
 <tbody>
 <tr>
 <td>Class</td>
-<td>Data center</td>
 <td>Desktop</td>
 <td>Edge SoC</td>
 </tr>
 <tr>
 <td>Architecture</td>
-<td>Ampere</td>
 <td>Ada Lovelace</td>
 <td>Blackwell</td>
 </tr>
 <tr>
 <td>SMs</td>
-<td>108</td>
 <td>128</td>
 <td>20</td>
 </tr>
 <tr>
 <td>Boost clock</td>
-<td>1.41 GHz</td>
 <td>2.52 GHz</td>
 <td>1.575 GHz (MAXN mode)</td>
 </tr>
 <tr>
 <td>Dense FP16 Tensor peak</td>
-<td>312 TFLOPS</td>
 <td>165 TFLOPS</td>
 <td>258 TFLOPS (MAXN mode)</td>
 </tr>
 <tr>
 <td>Lowest float precision on Tensor Cores</td>
-<td>FP16 / BF16</td>
 <td>FP8</td>
 <td>FP4</td>
 </tr>
 <tr>
 <td>Memory</td>
-<td>80 GB HBM2e</td>
 <td>24 GB GDDR6X</td>
 <td>128 GB LPDDR5X, shared with CPU</td>
 </tr>
 <tr>
 <td>Memory bandwidth</td>
-<td>2,039 GB/s</td>
 <td>1,008 GB/s</td>
 <td>273 GB/s</td>
 </tr>
 <tr>
 <td>L2 cache</td>
-<td>40 MB</td>
 <td>72 MB</td>
 <td>32 MB</td>
 </tr>
 <tr>
 <td>Power</td>
-<td>400 W</td>
 <td>450 W</td>
 <td>40–130 W</td>
 </tr>
 </tbody>
 </table>
-<p>The three span almost an order of magnitude in memory bandwidth but much less in compute. That gap drives most of what follows. Thor beats the 4090's FP16 peak with a sixth of the SMs because each Blackwell SM does 16× the matrix math per clock (8,192 vs 512 FLOPs), partly because GeForce cards run FP32-accumulate Tensor math at half rate.</p>
+<p>The 4090 has several times Thor's memory bandwidth but less dense FP16 compute. That gap drives most of what follows. Thor beats the 4090's FP16 peak with a sixth of the SMs because each Blackwell SM does 16× the matrix math per clock (8,192 vs 512 FLOPs), partly because GeForce cards run FP32-accumulate Tensor math at half rate.</p>
 <details class="note">
 <summary>Derivation: SMs and matrix math per SM</summary>
 <ul>
@@ -1360,68 +1461,60 @@
 <thead>
 <tr>
 <th>Level</th>
-<th>A100</th>
 <th>RTX 4090</th>
 <th>Thor</th>
-<th>What it is</th>
+<th>Role in the GPU</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>GPC (Graphics Processing Cluster)</td>
-<td>7</td>
 <td>11</td>
 <td>3</td>
-<td>Top-level group of TPCs. On Hopper and newer (including Thor), a thread block cluster stays within one GPC</td>
+<td>Major GPU partition that contains several TPCs</td>
 </tr>
 <tr>
 <td>TPC (Texture Processing Cluster)</td>
-<td>54</td>
 <td>64</td>
 <td>10</td>
-<td>Pair of SMs</td>
+<td>Hardware cluster that contains two SMs</td>
 </tr>
 <tr>
 <td>SM (Streaming Multiprocessor)</td>
-<td>108</td>
 <td>128</td>
 <td>20</td>
-<td>Runs thread blocks using its own registers and shared memory</td>
+<td>Runs CUDA thread blocks, schedules their warps, and provides registers and shared memory</td>
 </tr>
 <tr>
 <td>CUDA cores per SM</td>
-<td>64</td>
 <td>128</td>
 <td>128</td>
-<td>FP32 lane: one fused multiply-add (2 FLOPs) per clock</td>
+<td>Executes scalar FP32 arithmetic for individual threads. One fused multiply-add counts as two FLOPs</td>
 </tr>
 <tr>
 <td>Tensor Cores per SM</td>
-<td>4 (3rd gen)</td>
 <td>4 (4th gen)</td>
 <td>4 (5th gen)</td>
-<td>Matrix multiply-accumulate unit (D = A × B + C) for low-precision math</td>
+<td>Executes tiled matrix multiply-accumulate operations used by workloads such as neural network inference</td>
 </tr>
 </tbody>
 </table>
-<p>Without Tensor Cores, the CUDA cores peak at <em>cores × 2 FLOPs × clock</em>: <strong>19.5 TFLOPS</strong> FP32 on the A100, <strong>82.6</strong> on the 4090 and <strong>8</strong> on Thor. In practice, elementwise ops like softmax and layer norm rarely hit this ceiling: they do only a few FLOPs per byte loaded, so memory bandwidth limits them first.</p>
-<p>SM count matters at batch size 1. A kernel with 40 thread blocks fills only 37% of an A100's 108 SMs and 31% of a 4090's 128, but all of Thor's 20. So the low GPU utilization seen at small batch sizes on big GPUs will probably disappear on Thor.</p>
+<p>Without Tensor Cores, the CUDA cores peak at <em>cores × 2 FLOPs × clock</em>: <strong>82.6 TFLOPS</strong> FP32 on the 4090 and <strong>8</strong> on Thor. In practice, elementwise ops like softmax and layer norm rarely hit this ceiling: they do only a few FLOPs per byte loaded, so memory bandwidth limits them first.</p>
+<p>SM count matters at batch size 1. A kernel with 40 thread blocks fills only 31% of a 4090's 128 SMs, but all of Thor's 20. So the low GPU utilization seen at small batch sizes on big GPUs will probably disappear on Thor.</p>
 <details class="note">
 <summary>Derivation: CUDA-core peaks and SM fill</summary>
 <ul>
-<li>A100: 108 × 64 × 2 × 1.41 GHz ≈ <strong>19.5 TFLOPS</strong></li>
 <li>RTX 4090: 128 × 128 × 2 × 2.52 GHz ≈ <strong>82.6 TFLOPS</strong></li>
 <li>Thor: 20 × 128 × 2 × 1.575 GHz ≈ <strong>8 TFLOPS</strong></li>
-<li>SM fill: 40 ÷ 108 ≈ <strong>37%</strong>, 40 ÷ 128 ≈ <strong>31%</strong></li>
+<li>SM fill: 40 ÷ 128 ≈ <strong>31%</strong></li>
 </ul>
 </details>
 <h3 id="22-tensor-core-peaks">2.2 Tensor Core peaks</h3>
-<p>Each Tensor Core generation adds a lower floating-point precision: the A100 goes down to FP16/BF16, the 4090 adds FP8, and Thor adds FP4. All three also run INT8. Dense peaks (2:4 structured sparsity doubles each):</p>
+<p>Each Tensor Core generation adds a lower floating-point precision: the 4090 goes down to FP8, and Thor adds FP4. Both also run INT8. Dense peaks (2:4 structured sparsity doubles each):</p>
 <table>
 <thead>
 <tr>
 <th>Precision</th>
-<th>A100</th>
 <th>RTX 4090</th>
 <th>Thor</th>
 </tr>
@@ -1429,25 +1522,21 @@
 <tbody>
 <tr>
 <td>FP16 / BF16</td>
-<td>312 TFLOPS</td>
 <td>165 TFLOPS</td>
 <td>258 TFLOPS</td>
 </tr>
 <tr>
 <td>FP8</td>
-<td>—</td>
 <td>330 TFLOPS</td>
 <td>517 TFLOPS</td>
 </tr>
 <tr>
 <td>INT8</td>
-<td>624 TOPS</td>
 <td>661 TOPS</td>
 <td>517 TOPS</td>
 </tr>
 <tr>
 <td>FP4</td>
-<td>—</td>
 <td>—</td>
 <td>1035 TFLOPS</td>
 </tr>
@@ -1473,12 +1562,6 @@
 </thead>
 <tbody>
 <tr>
-<td>A100</td>
-<td>432</td>
-<td>1.41 GHz</td>
-<td>312 TFLOPS ÷ (432 × 1.41 GHz) ≈ <strong>512</strong></td>
-</tr>
-<tr>
 <td>RTX 4090</td>
 <td>512</td>
 <td>2.52 GHz</td>
@@ -1492,18 +1575,17 @@
 </tr>
 </tbody>
 </table>
-<p>Each Tensor Core on Thor does 4× the FP16 work per clock of an A100's, which is how 80 of them get close to 432.</p>
+<p>Each Tensor Core on Thor does 16× the FP16 work per clock of a 4090's, which is how 80 of them beat 512.</p>
 <p>For Thor's headline: FP8 doubles 2,048 to 4,096 and FP4 doubles it again to 8,192, so 80 × 1.575 GHz × 8,192 ≈ <strong>1,032 TFLOPS</strong> dense FP4. 2:4 sparsity doubles that to <strong>≈ 2,064</strong>, which NVIDIA rounds to 2070.</p>
 <p>Headline vs dense BF16: 2,070 ÷ 258 ≈ <strong>8×</strong>.</p>
 </details>
 <h2 id="3-memory">3. Memory</h2>
 <h3 id="31-discrete-vs-unified">3.1 Discrete vs unified</h3>
-<p>The A100 and 4090 are <strong>discrete</strong> GPUs: they have their own memory, and input data must be copied from host RAM over PCIe Gen4 first. Thor is <strong>unified</strong>: CPU and GPU share one LPDDR5X pool, so there's no copy, but the CPU and GPU compete for the same 273 GB/s.</p>
+<p>The 4090 is a <strong>discrete</strong> GPU: it has its own memory, and input data must be copied from host RAM over PCIe Gen4 first. Thor is <strong>unified</strong>: CPU and GPU share one LPDDR5X pool, so there's no copy, but the CPU and GPU compete for the same 273 GB/s.</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>A100</th>
 <th>RTX 4090</th>
 <th>Thor</th>
 </tr>
@@ -1511,25 +1593,21 @@
 <tbody>
 <tr>
 <td>Type</td>
-<td>HBM2e, on-package</td>
 <td>GDDR6X, on-board</td>
 <td>LPDDR5X, shared with CPU</td>
 </tr>
 <tr>
 <td>Bus width</td>
-<td>5,120-bit</td>
 <td>384-bit</td>
 <td>256-bit</td>
 </tr>
 <tr>
 <td>Bandwidth</td>
-<td>2,039 GB/s</td>
 <td>1,008 GB/s</td>
 <td>273 GB/s</td>
 </tr>
 <tr>
 <td>Capacity</td>
-<td>80 GB</td>
 <td>24 GB</td>
 <td>128 GB</td>
 </tr>
@@ -1540,18 +1618,17 @@
 <summary>Derivation: peak bandwidth</summary>
 <p>Bandwidth = bus width in bytes × transfers per second per pin.</p>
 <ul>
-<li>A100: 5,120 bits = 640 B × ~3.19 GT/s ≈ <strong>2,039 GB/s</strong></li>
 <li>RTX 4090: 384 bits = 48 B × 21 GT/s = <strong>1,008 GB/s</strong></li>
 <li>Thor: 256 bits = 32 B × ~8.53 GT/s ≈ <strong>273 GB/s</strong></li>
 </ul>
 <p>These are peaks that assume perfect streaming. Sustained bandwidth on real kernels is lower.</p>
 </details>
 <h3 id="32-l2-cache">3.2 L2 cache</h3>
-<p>All SMs share one L2 cache in front of DRAM: <strong>40 MB</strong> on the A100, <strong>72 MB</strong> on the 4090 and <strong>32 MB</strong> on Thor. Small models, or individual layers of a VLA action head, may fit entirely in L2 and stop being limited by DRAM bandwidth. Watch for this in later profiles: a kernel that "beats" peak DRAM bandwidth is reading from L2.</p>
+<p>All SMs share one L2 cache in front of DRAM: <strong>72 MB</strong> on the 4090 and <strong>32 MB</strong> on Thor. Small models, or individual layers of a VLA action head, may fit entirely in L2 and stop being limited by DRAM bandwidth. Watch for this in later profiles: a kernel that "beats" peak DRAM bandwidth is reading from L2.</p>
 <h2 id="4-clocks-and-power">4. Clocks and power</h2>
 <p>The same GPU can run at different clocks, so every measurement records how the GPU was configured:</p>
 <ul>
-<li><strong>A100 and 4090:</strong> clocks boost up and down with temperature and power. Lock them with <code>nvidia-smi --lock-gpu-clocks</code> so runs are comparable.</li>
+<li><strong>RTX 4090:</strong> clocks boost up and down with temperature and power. Lock them with <code>nvidia-smi --lock-gpu-clocks</code> so runs are comparable.</li>
 <li><strong>Thor:</strong> power modes (<code>nvpmodel</code>) set clocks and how many TPCs are online: 70 W, 90 W, 120 W, which is the default, and MAXN, which has no power budget. Every Thor run in this series uses MAXN, the mode behind the 1.575 GHz and 258 TFLOPS above. Pin the clocks with <code>jetson_clocks</code>.</li>
 </ul>
 <p>What these numbers mean for inference at batch size 1 is the topic of the next note, <a href="roofline-batch-1.html">Roofline at Batch Size 1</a>.</p>

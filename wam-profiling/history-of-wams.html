@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -1237,6 +1237,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1547,12 +1659,8 @@
 </figure>
 <h2 id="1-from-vlas-to-wams">1. From VLAs to WAMs</h2>
 <h3 id="11-why-look-beyond-vlas">1.1 Why look beyond VLAs?</h3>
-<p>A VLA starts from a model trained on images and text. It knows what an apple is, but still pictures teach it little about how things move. It has to learn that from robot demonstrations, which are slow and expensive to collect. A WAM usually starts from video instead:</p>
-<ul>
-<li><strong>Video shows how the world moves.</strong> A model that predicts the next frames has to learn what happens when a hand pushes, lifts or drops something.</li>
-<li><strong>There is far more video than robot data.</strong> People cooking and cleaning can teach a WAM, even though nobody recorded any robot actions.</li>
-<li><strong>It may help with new motions.</strong> NVIDIA's <a href="https://arxiv.org/pdf/2602.15922">DreamZero</a> paper reports over 2× the average task progress of the best VLA on new tasks and in new environments, on a real two-armed robot.</li>
-</ul>
+<p>A VLA starts from a model trained on images and text. It knows what an apple is, but still pictures teach it little about how things move. It has to learn that from robot demonstrations, which are slow and expensive to collect. A WAM usually starts from video instead, because video shows how the world moves. A model that predicts the next frames has to learn what happens when a hand pushes, lifts or drops something.</p>
+<p>There is also far more video than robot data. People cooking and cleaning can teach a WAM, even though nobody recorded any robot actions. That may help with new motions. NVIDIA's <a href="https://arxiv.org/pdf/2602.15922">DreamZero</a> paper reports over 2× the average task progress of the best VLA on new tasks and in new environments, on a real two-armed robot.</p>
 <p><strong>The catch is speed.</strong> Predicting video is much more work than predicting actions, so most of this history is about doing less of it. VLAs are not finished either. The best ones score about as well as WAMs on the LIBERO benchmark, and they are often faster.</p>
 <h3 id="12-world-model-or-world-action-model">1.2 World model or World Action Model?</h3>
 <p>A world model predicts or generates a world. It is only a WAM if robot actions come out of it. <a href="https://worldlabs.ai/blog/announcing-the-world-api">World Labs</a>, for example, makes 3D worlds from text, images and video that people can explore. A robot can be trained or tested inside such a world, but the model does not control the robot, so it is not part of this history.</p>
@@ -1563,110 +1671,71 @@
 <br />
 <figcaption style="max-width: none">Figure from <a href="https://arxiv.org/pdf/2605.12090">World Action Models: The Next Frontier in Embodied AI</a></figcaption>
 </figure>
-<p>The same five branches, with how each one gets from the prediction to the action:</p>
+<p>The split between the two families decides what has to run on the robot. In a cascaded model the action waits for the prediction. The two parts can be trained separately, but the slow one always runs first. A joint model learns both at once, so video can shape the actions during training even if it is never generated on the robot. The next figure draws the same five branches, with how each one gets from the prediction to the action.</p>
 <figure>
   <img alt="The five branches of World Action Models. Cascaded models predict the future, then derive the actions. Explicit ones generate future frames or motion before the actions, such as UniPi, and implicit ones use the video model's features, such as VPP. Joint models predict the future and the actions together. Autoregressive ones predict both in sequence with a transformer, such as GR-1. Unified-stream ones use one denoiser for both, such as UWM, Cosmos Policy and DreamZero. Multi-stream ones use separate video and action streams that share information, such as UVA, LingBot-VA and Fast-WAM" src="../assets/history-of-wams/taxonomy.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Cascaded:</strong> the action waits for the prediction. The two parts can be trained separately, but the slow one always runs first.</li>
-<li><strong>Joint:</strong> one model learns both, so video can shape the actions during training even if it is never generated on the robot.</li>
-</ul>
 <h2 id="2-cascaded-explicit-generate-the-video-first">2. Cascaded, explicit: Generate the video first</h2>
-<p><a href="https://arxiv.org/pdf/2302.00111">UniPi</a> (2023) turned control into video generation: imagine a video of the task being done, then work out the actions that would produce it.</p>
+<p><a href="https://arxiv.org/pdf/2302.00111">UniPi</a> (2023) turned control into video generation: imagine a video of the task being done, then work out the actions that would produce it. In simulation it uses two video diffusion models of 1.7B parameters each. The first generates 10 frames from the image and the instruction, and the second raises that to 20. Real-world video uses more of these super-resolution models, and a separate 4.6B T5-XXL encodes the instruction.</p>
 <figure>
   <img alt="UniPi, 3.4B parameters. The instruction and a photo of a robot arm above an open drawer with an apple go into a video diffusion model. It generates a video of the task, shown as three frames: the arm reaches for the apple, grasps it and lifts it. An inverse dynamics model turns the frames into actions, one per frame, which the robot then carries out" src="../assets/history-of-wams/unipi.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> two video diffusion models of 1.7B parameters each in simulation. The first generates 10 frames from the image and the instruction, and the second raises that to 20. Real-world video uses more of these super-resolution models. A separate 4.6B T5-XXL encodes the instruction.</li>
-<li><strong>Actions:</strong> a small inverse dynamics model turns the generated frames into actions. It gives one action per frame, 20 in simulation, and the simulated robot runs them all without replanning.</li>
-<li><strong>What it showed:</strong> one video model can plan for many tasks, including ones it was not trained on. <strong>What it lacked:</strong> speed. The paper says a highly realistic video can take a minute, and the <a href="https://arxiv.org/pdf/2503.00200">UVA</a> paper timed a reimplementation at 24 s for 16 actions.</li>
-</ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2310.08576">AVDC</a> (2023) needs no action labels. It reads the motion from the generated video with optical flow.</p>
+<p>A small inverse dynamics model then turns the generated frames into actions. It gives one action per frame, 20 in simulation, and the simulated robot runs them all without replanning. UniPi showed that one video model can plan for many tasks, including ones it was not trained on. What it lacked was speed. The paper says a highly realistic video can take a minute, and the <a href="https://arxiv.org/pdf/2503.00200">UVA</a> paper timed a reimplementation at 24 s for 16 actions.</p>
+<p><a href="https://arxiv.org/pdf/2310.08576">AVDC</a> (2023), in the same branch, needs no action labels, because it reads the motion from the generated video with optical flow.</p>
 <h2 id="3-cascaded-implicit-use-the-video-models-features">3. Cascaded, implicit: Use the video model's features</h2>
-<p><a href="https://arxiv.org/pdf/2412.14803">VPP</a> (2024) kept the video model but stopped generating video.</p>
+<p><a href="https://arxiv.org/pdf/2412.14803">VPP</a> (2024) kept the video model but stopped generating video. It fine-tunes Stable Video Diffusion, 1.5B parameters, on human and robot video and runs it for one pass, whose features already hold a rough idea of the future.</p>
 <figure>
   <img alt="VPP, built on Stable Video Diffusion with 1.5B parameters. The instruction and the camera images of a robot arm above an open drawer with an apple go into the video diffusion model, which runs a single pass and gives predictive feature maps instead of a video. The Video Former compresses them, and a diffusion policy uses the result to denoise a chunk of 10 actions, which the robot then carries out" src="../assets/history-of-wams/vpp.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> Stable Video Diffusion, 1.5B parameters, fine-tuned on human and robot video. It runs one pass, and its features already hold a rough idea of the future.</li>
-<li><strong>Actions:</strong> a Video Former compresses those features, and a diffusion policy turns them into a chunk of 10 actions.</li>
-<li><strong>What it showed:</strong> the features are enough, and it runs at 7 to 10 Hz on an RTX 4090.</li>
-</ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2508.00795">Video Policy</a> (2025) reads the video model's features too, but denoises the whole video along with the actions.</p>
+<p>A Video Former compresses those features, and a diffusion policy turns them into a chunk of 10 actions. VPP showed that the features are enough to act on, and without a generated video it runs at 7 to 10 Hz on an RTX 4090.</p>
+<p><a href="https://arxiv.org/pdf/2508.00795">Video Policy</a> (2025), in the same branch, reads the video model's features too, but denoises the whole video along with the actions.</p>
 <h2 id="4-joint-autoregressive-predict-video-and-actions-in-sequence">4. Joint, autoregressive: Predict video and actions in sequence</h2>
-<p><a href="https://arxiv.org/pdf/2312.13139">GR-1</a> (2023) showed that a small GPT-style model gets better at acting if it first learns to predict video.</p>
+<p><a href="https://arxiv.org/pdf/2312.13139">GR-1</a> (2023) showed that a small GPT-style model gets better at acting if it first learns to predict video. The model has 195M parameters, 46M of them trainable, and is pretrained on 800,000 clips of 3 s from Ego4D, which films people's daily activities from their own view.</p>
 <figure>
   <img alt="GR-1, 195M parameters. CLIP encodes the instruction, an MAE vision transformer and a resampler encode the past camera images, and linear layers encode the past robot states, the arm pose and the gripper. A GPT-style transformer with causal attention reads these tokens timestep by timestep. An image decoder turns its OBS tokens into a future frame, where the arm lifts the apple, which is skipped when acting. An action decoder turns its ACT token into the next action for the arm and the gripper" src="../assets/history-of-wams/gr1.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> a 195M-parameter model, 46M of them trainable. It is pretrained on 800,000 clips of 3 s from Ego4D, which films people's daily activities from their own view.</li>
-<li><strong>Actions:</strong> it is trained to predict the next action and a future image in the same pass. The action does not depend on that image, and the released code skips it when acting.</li>
-<li><strong>What it showed:</strong> on the first task of each CALVIN sequence, it scores 94.9% against 88.9% for the best earlier method, and 85.4% against 53.3% in an unseen scene. Video explains part of that. Without any video training, the same model gets 88.9% and 82.3%.</li>
-</ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2410.06158">GR-2</a> (2024) scales GR-1 to 38 million video clips and outputs a chunk of actions instead of one. <a href="https://arxiv.org/pdf/2503.22020">CoT-VLA</a> (2025) is a 7B VLA that first generates an image of its next goal, token by token, and then a short chunk of actions to reach it.</p>
+<p>It is trained to predict the next action and a future image in the same pass. The action does not depend on that image, so the released code skips it when acting. On the first task of each CALVIN sequence, GR-1 scores 94.9% against 88.9% for the best earlier method, and 85.4% against 53.3% in an unseen scene. Video explains only part of that, because the same model without any video training still gets 88.9% and 82.3%.</p>
+<p>In the same branch, <a href="https://arxiv.org/pdf/2410.06158">GR-2</a> (2024) scales GR-1 to 38 million video clips and outputs a chunk of actions instead of one. <a href="https://arxiv.org/pdf/2503.22020">CoT-VLA</a> (2025) is a 7B VLA that first generates an image of its next goal, token by token, and then a short chunk of actions to reach it.</p>
 <h2 id="5-joint-unified-stream-one-denoiser-for-both">5. Joint, unified stream: One denoiser for both</h2>
 <h3 id="51-uwm">5.1 UWM</h3>
-<p><a href="https://arxiv.org/pdf/2504.02792">UWM</a> (2025) put future images and actions into one diffusion transformer, with a separate noise level for each.</p>
+<p><a href="https://arxiv.org/pdf/2504.02792">UWM</a> (2025) put future images and actions into one diffusion transformer, with a separate noise level for each. The transformer has 12 layers and denoises future image latents and actions together. With DROID's three cameras, the <a href="https://github.com/WEIRDLabUW/unified-world-model">released code</a> builds a model of 396M parameters, not counting the frozen image VAE.</p>
 <figure>
   <img alt="UWM, 396M parameters. A ResNet-18 encodes the camera images. A shared diffusion transformer with 12 layers takes 10 denoising steps over noisy video and noisy actions, each with its own noise level, so either one can be denoised without the other. It outputs 16 actions, of which the robot runs 8 before replanning. The future frames are optional" src="../assets/history-of-wams/uwm.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> a 12-layer transformer that denoises future image latents and actions together. With DROID's three cameras, the <a href="https://github.com/WEIRDLabUW/unified-world-model">released code</a> builds a model of 396M parameters, not counting the frozen image VAE.</li>
-<li><strong>Actions:</strong> setting the image's noise level to its maximum masks it out, so the model acts as a policy without generating the future. The noisy image tokens still go through the transformer at every step. Other settings make it predict the future or recover actions from video.</li>
-<li><strong>What it showed:</strong> one model can train on robot data and on video that has no actions.</li>
-</ul>
+<p>The separate noise levels are what make one model do several jobs. Setting the image's noise level to its maximum masks it out, so the model acts as a policy without generating the future, although the noisy image tokens still go through the transformer at every step. Other settings make it predict the future or recover actions from video. That showed one model can train on robot data and on video that has no actions.</p>
 <h3 id="52-cosmos-policy">5.2 Cosmos Policy</h3>
-<p><a href="https://arxiv.org/pdf/2601.16163">Cosmos Policy</a> (2026) fine-tuned a large pretrained video model into a policy without changing its architecture.</p>
+<p><a href="https://arxiv.org/pdf/2601.16163">Cosmos Policy</a> (2026) fine-tuned a large pretrained video model, NVIDIA's Cosmos-Predict2 2B, into a policy without changing its architecture. Actions, robot state and value are written as extra latent frames, so the video model denoises them like any other frame.</p>
 <figure>
   <img alt="Cosmos Policy, 2B parameters. T5-XXL encodes the instruction, a video VAE encodes the camera images, and the robot state is rescaled to a latent frame. Cosmos-Predict2 takes 5 denoising steps on LIBERO over the actions, the future state and its value, which are all frames of one latent video. It outputs the future state and value, and a chunk of 16 actions on LIBERO" src="../assets/history-of-wams/cosmos-policy.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> NVIDIA's Cosmos-Predict2 2B. Actions, robot state and value are written as extra latent frames, so the video model denoises them like any other frame.</li>
-<li><strong>Actions:</strong> a chunk of 16 on LIBERO, with 5 denoising steps. That takes 0.61 s on an H100. On RoboCasa, a single step takes 0.16 s with almost the same success.</li>
-<li><strong>What it showed:</strong> 98.5% on <a href="https://huggingface.co/nvidia/Cosmos-Policy-LIBERO-Predict2-2B">LIBERO</a> without any search. It also predicts the value of its own plan, so it can search over several and keep the best. <strong>What it costs:</strong> on a real two-armed robot, searching over 8 plans takes 4.9 s on 8 H100s.</li>
-</ul>
+<p>A chunk of 16 actions on LIBERO takes 5 denoising steps, or 0.61 s on an H100. On RoboCasa, a single step takes 0.16 s with almost the same success. The model scores 98.5% on <a href="https://huggingface.co/nvidia/Cosmos-Policy-LIBERO-Predict2-2B">LIBERO</a> without any search. Because it also predicts the value of its own plan, it can search over several and keep the best, but that costs time. On a real two-armed robot, searching over 8 plans takes 4.9 s on 8 H100s.</p>
 <h3 id="53-dreamzero">5.3 DreamZero</h3>
-<p><a href="https://arxiv.org/pdf/2602.15922">DreamZero</a> (2026) is NVIDIA's large WAM, and the paper argues that video models generalize to new motions better than VLAs.</p>
+<p><a href="https://arxiv.org/pdf/2602.15922">DreamZero</a> (2026) is NVIDIA's large WAM, and the paper argues that video models generalize to new motions better than VLAs. It is the Wan2.1 14B video model with small additions for actions. It generates chunk by chunk, and real camera frames replace its predicted ones in the KV cache, so errors do not build up.</p>
 <figure>
   <img alt="DreamZero, 14B parameters. A text encoder, a video VAE and a state encoder read the instruction, the camera images and the robot state. The Wan2.1 diffusion transformer denoises video and actions together, chunk by chunk, in 16 steps, 4 with caching or 1 with Flash, and reads a KV cache of past camera frames. It outputs future video and 48 actions, or 24 on DROID" src="../assets/history-of-wams/dreamzero.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> the Wan2.1 14B video model with small additions for actions. It generates chunk by chunk, and real camera frames replace its predicted ones in the KV cache, so errors do not build up.</li>
-<li><strong>Actions:</strong> 48 per chunk at 30 Hz, or 24 at 15 Hz on DROID. Both are 1.6 s of motion.</li>
-<li><strong>What it showed:</strong> over 2× the average task progress of the best VLA on new tasks and in new environments, on a two-armed AgiBot robot. The lead is smaller on DROID. <strong>What it costs:</strong> 5.7 s per chunk on one GPU at first. A second GPU, caching, compilation, kernel work, quantization and DreamZero-Flash, a version trained to act after one denoising step, bring that to 150 ms on two GB200s.</li>
-</ul>
+<p>A chunk holds 48 actions at 30 Hz, or 24 at 15 Hz on DROID, both 1.6 s of motion. On a two-armed AgiBot robot, DreamZero reaches over 2× the average task progress of the best VLA on new tasks and in new environments, and the lead is smaller on DROID. The price is time. A chunk first took 5.7 s on one GPU. A second GPU, caching, compilation, kernel work, quantization and DreamZero-Flash, a version trained to act after one denoising step, bring that to 150 ms on two GB200s.</p>
 <h2 id="6-joint-multi-stream-separate-parts-that-share-information">6. Joint, multi-stream: Separate parts that share information</h2>
 <h3 id="61-uva">6.1 UVA</h3>
-<p><a href="https://arxiv.org/pdf/2503.00200">UVA</a> (2025) trained on video but made generating it optional.</p>
+<p><a href="https://arxiv.org/pdf/2503.00200">UVA</a> (2025) trained on video but made generating it optional. It has about 0.5B parameters in all, with a shared transformer and one small diffusion head each for video and actions.</p>
 <figure>
   <img alt="UVA, 0.5B parameters. CLIP encodes the instruction, a VAE encodes the past camera images, and a linear layer encodes the past actions, which are optional. A shared transformer turns them into one latent for both video and actions. A small action head takes 16 to 100 denoising steps and outputs 16 actions, of which 8 are run in simulation. The video head, which gives the future frames, is skipped when acting" src="../assets/history-of-wams/uva.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> about 0.5B parameters in all, with a shared transformer and one small diffusion head each for video and actions.</li>
-<li><strong>Actions:</strong> 16 per pass. The shared transformer and the action head run on the robot, and the video head does not. On the real robot, 16 denoising steps take 95 ms on an RTX 3080. In simulation, 100 steps take 0.23 s on an L40, against 24 s for the paper's UniPi baseline.</li>
-<li><strong>What it showed:</strong> skipping the video at run time works, a year before Fast-WAM tested it with a large video model.</li>
-</ul>
+<p>Each pass gives 16 actions. Only the shared transformer and the action head run on the robot, and the video head does not. On the real robot, 16 denoising steps take 95 ms on an RTX 3080. In simulation, 100 steps take 0.23 s on an L40, against 24 s for the paper's UniPi baseline. UVA showed that skipping the video at run time works, a year before Fast-WAM tested it with a large video model.</p>
 <h3 id="62-lingbot-va">6.2 LingBot-VA</h3>
-<p><a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> (2026) takes turns. It predicts a short piece of video, then the actions that lead there, and then looks at the real world again.</p>
+<p><a href="https://arxiv.org/pdf/2601.21998">LingBot-VA</a> (2026) takes turns. It predicts a short piece of video, then the actions that lead there, and then looks at the real world again. The paper joins the Wan2.2 5B video model and a 350M action stream at every layer, while the <a href="https://github.com/Robbyant/lingbot-va">released weights</a> use one shared 5B transformer for both instead. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.</p>
 <figure>
   <img alt="LingBot-VA as its paper describes it, 5.3B parameters. T5 encodes the instruction, a video VAE encodes the camera images, and a small MLP encodes the past actions. The video stream, Wan2.2 with 5B parameters, takes 3 denoising steps and gives a rough future video. The action stream, 350M parameters, uses it and takes 10 denoising steps to output an action chunk, with 4 actions per video frame. Both streams read a KV cache of real frames and past actions" src="../assets/history-of-wams/lingbot-va.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> the Wan2.2 5B video model and a 350M action stream, joined at every layer. The <a href="https://github.com/Robbyant/lingbot-va">released weights</a> use one shared 5B transformer for both instead. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.</li>
-<li><strong>Actions:</strong> 3 denoising steps for the video, which stop partway because the actions only need a rough future, then 10 for the actions. The robot keeps moving while the next chunk is computed. The released settings take 25 and 50 steps on RoboTwin, and 20 and 50 on LIBERO.</li>
-<li><strong>What it showed:</strong> 98.5% on LIBERO, and a higher success rate than π0.5 on all six real-robot tasks in the paper. <strong>What it costs:</strong> 8.1 s per chunk on an L40S with the RoboTwin settings, as timed in the <a href="https://arxiv.org/pdf/2606.05254">Flash-WAM</a> paper.</li>
-</ul>
+<p>The paper takes 3 denoising steps for the video, which stop partway because the actions only need a rough future, then 10 for the actions. The robot keeps moving while the next chunk is computed. The released settings take far more steps, 25 and 50 on RoboTwin, and 20 and 50 on LIBERO.</p>
+<p>LingBot-VA scores 98.5% on LIBERO and has a higher success rate than π0.5 on all six real-robot tasks in the paper. With the RoboTwin settings, though, a chunk takes 8.1 s on an L40S, as timed in the <a href="https://arxiv.org/pdf/2606.05254">Flash-WAM</a> paper.</p>
 <h3 id="63-fast-wam">6.3 Fast-WAM</h3>
-<p><a href="https://arxiv.org/pdf/2603.16666">Fast-WAM</a> (2026) asked whether a WAM needs to imagine the future at all when it acts.</p>
+<p><a href="https://arxiv.org/pdf/2603.16666">Fast-WAM</a> (2026) asked whether a WAM needs to imagine the future at all when it acts. It pairs the Wan2.2 5B video model with a 1B action expert. The video model learns to predict the future in training, but on the robot it only reads the current frame, once.</p>
 <figure>
   <img alt="Fast-WAM, 6B parameters. T5 encodes the instruction, a video VAE encodes the current frame, and a linear layer encodes the robot state. The video model, Wan2.2 with 5B parameters, runs one pass, and its KV cache goes to a 1B action model, which also reads the text and state, reuses the cache at each of its 10 denoising steps and outputs 32 actions. Future video is predicted only in training" src="../assets/history-of-wams/fast-wam.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Architecture:</strong> the Wan2.2 5B video model and a 1B action expert. The video model learns to predict the future in training, but on the robot it only reads the current frame, once.</li>
-<li><strong>Actions:</strong> 32 per chunk, with 10 denoising steps in the action expert alone.</li>
-<li><strong>What it showed:</strong> 97.6% on LIBERO, against 98.0% to 98.5% for versions that also generate the video and 93.5% for one that never trains on video. The video helps mostly during training.</li>
-</ul>
-<p><strong>Also in this branch:</strong> <a href="https://arxiv.org/pdf/2512.13030">Motus</a> (2025) joins a language, a video and an action model, 8B parameters in all.</p>
+<p>The action expert alone then takes 10 denoising steps for a chunk of 32 actions. Fast-WAM scores 97.6% on LIBERO, against 98.0% to 98.5% for versions that also generate the video and 93.5% for one that never trains on video, so the video helps mostly during training.</p>
+<p><a href="https://arxiv.org/pdf/2512.13030">Motus</a> (2025), in the same branch, joins a language, a video and an action model, 8B parameters in all.</p>
 <h2 id="7-making-wams-fast">7. Making WAMs fast</h2>
 <p>WAMs can run faster by skipping future-video generation, taking fewer denoising steps or using a smaller backbone. The table compares five models that do this with the slower LingBot-VA. The <a href="https://arxiv.org/pdf/2610.35850">OSWAM</a> authors timed all six on an NVIDIA H20 GPU:</p>
 <table>
@@ -1725,37 +1794,22 @@
 </tbody>
 </table>
 <p>The models predict chunks of different lengths. LingBot-VA is pretrained on robot data, and Flash-WAM inherits that because it is distilled from it. The other four do not use it.</p>
-<ul>
-<li><strong>The fastest model is not the best one.</strong> Light-WAM has the lowest latency and the lowest success. Fast-WAM and OSWAM stay close to LingBot-VA at a fraction of its time.</li>
-<li><strong>The action part can be the bottleneck too.</strong> Huawei's <a href="https://arxiv.org/pdf/2608.02365">Faster-WAM</a> shrinks Fast-WAM's action expert to a single layer, which helps cut 196 ms to 52 ms on a 24 GB consumer GPU.</li>
-<li><strong>The video model can go too.</strong> <a href="https://arxiv.org/pdf/2611.02600">W2A</a> drops it completely after training and takes 55 ms on an A100.</li>
-<li><strong>It is not settled whether predicting the future helps when the scene changes.</strong> LIBERO-Plus changes things like the lighting and the camera. In one paper, Fast-WAM falls from 97.6% on LIBERO to 49.1% there, while Huazhong University's <a href="https://arxiv.org/pdf/2608.04404">Faster-WAM</a>, which computes the future in one pass, gets 73.6%. In another, Huawei's Faster-WAM gets 78.3% without predicting the future when it acts. The benchmark also garbles most of its instructions. With those corrected, the <a href="https://arxiv.org/pdf/2611.08156">La-JEPA</a> paper measures 70.8% for Fast-WAM instead of 51.5%.</li>
-</ul>
+<p><strong>The fastest model is not the best one.</strong> Light-WAM is both the quickest and the least successful, while Fast-WAM and OSWAM stay close to LingBot-VA's success at a fraction of its time.</p>
+<p>The action part can be the bottleneck too. Huawei's <a href="https://arxiv.org/pdf/2608.02365">Faster-WAM</a> shrinks Fast-WAM's action expert to a single layer, which helps cut 196 ms to 52 ms on a 24 GB consumer GPU. <a href="https://arxiv.org/pdf/2611.02600">W2A</a> goes further and drops the video model completely after training, which brings it to 55 ms on a data-center GPU.</p>
+<p>It is not settled whether predicting the future helps when the scene changes. LIBERO-Plus changes things like the lighting and the camera. In one paper, Fast-WAM falls from 97.6% on LIBERO to 49.1% there, while Huazhong University's <a href="https://arxiv.org/pdf/2608.04404">Faster-WAM</a>, which computes the future in one pass, gets 73.6%. In another, Huawei's Faster-WAM gets 78.3% without predicting the future when it acts. The benchmark also garbles most of its instructions, and with those corrected, the <a href="https://arxiv.org/pdf/2611.08156">La-JEPA</a> paper measures 70.8% for Fast-WAM instead of 51.5%.</p>
 <h2 id="8-predicting-embeddings-not-pixels">8. Predicting embeddings, not pixels</h2>
-<p>Pixels hold many details that do not matter for control. Another line of work predicts the future as embeddings, the features of a pretrained image or video encoder, and never draws a frame. These models are used in two ways:</p>
+<p>Pixels hold many details that do not matter for control. Another line of work predicts the future as embeddings, the features of a pretrained image or video encoder, and never draws a frame. These models are used in two ways, as planners that search for actions and as policies that output them directly.</p>
 <figure>
   <img alt="Two ways to use a model that predicts embeddings. A planner, such as DINO-WM, V-JEPA 2-AC and JEPA-WMs, encodes the current image and a goal image. Its predictor tries many action plans, the results are compared to the goal embedding, and the search repeats from the best plans. The robot runs some or all of the best plan. A policy, such as VLA-JEPA, V-JEPA Policy and La-JEPA, encodes the current image and the instruction, and outputs a whole action chunk directly, without a search" src="../assets/history-of-wams/embeddings.svg" width="100%" />
 </figure>
-<p><strong>Planners</strong> search for actions, so they need a goal image and pay for every plan they try. Strictly, they are world models with a search on top, not WAMs:</p>
-<ul>
-<li><strong><a href="https://arxiv.org/pdf/2411.04983">DINO-WM</a> (2024):</strong> predicts DINOv2 features. One search, with 100 plans refined 10 times, takes 53 s on an A6000.</li>
-<li><strong><a href="https://arxiv.org/pdf/2506.09985">V-JEPA 2-AC</a> (2025):</strong> Meta's 300M predictor on a 1B video encoder, trained on less than 62 hours of robot data. It tries 800 candidates in each of 10 rounds to pick one action, which takes 16 s on an RTX 4090, against 4 minutes for a Cosmos video model with a tenth of the candidates.</li>
-<li><strong><a href="https://arxiv.org/pdf/2512.24497">JEPA-WMs</a> (2025):</strong> a study of what makes these planners work, with a combination that beats both models above on most tasks.</li>
-</ul>
-<p><strong>Policies</strong> use the prediction to learn and output actions directly:</p>
-<ul>
-<li><strong><a href="https://arxiv.org/pdf/2602.10098">VLA-JEPA</a> (2026):</strong> a VLA on Qwen3-VL that learns to predict future V-JEPA 2 features. The future is only a training target, and the action head needs none of it when acting. It scores 97.2% on LIBERO.</li>
-<li><strong><a href="https://arxiv.org/pdf/2609.37250">V-JEPA Policy</a> (2026):</strong> 0.9B parameters, including a frozen V-JEPA 2.1 encoder. It still predicts the future when acting, but in one pass, and scores 97.25% on LIBERO.</li>
-<li><strong><a href="https://arxiv.org/pdf/2611.08156">La-JEPA</a> (2026):</strong> a compact policy trained from scratch on V-JEPA 2.1 features. Like Fast-WAM, it predicts the future only in training. Its two smallest versions run 2 to 5× faster than Fast-WAM and the single-layer Faster-WAM when all of them are compiled.</li>
-</ul>
+<p>Planners need a goal image and pay for every plan they try, so strictly they are world models with a search on top, not WAMs. <a href="https://arxiv.org/pdf/2411.04983">DINO-WM</a> (2024) predicts DINOv2 features, and one search, with 100 plans refined 10 times, takes 53 s on an A6000. <a href="https://arxiv.org/pdf/2506.09985">V-JEPA 2-AC</a> (2025) is Meta's 300M predictor on a 1B video encoder, trained on less than 62 hours of robot data. It tries 800 candidates in each of 10 rounds to pick one action, which takes 16 s on an RTX 4090, against 4 minutes for a Cosmos video model with a tenth of the candidates.</p>
+<p><a href="https://arxiv.org/pdf/2512.24497">JEPA-WMs</a> (2025) is a study of what makes these planners work, and it finds a combination that beats both models above on most tasks.</p>
+<p>Policies use the prediction to learn and output actions directly. <a href="https://arxiv.org/pdf/2602.10098">VLA-JEPA</a> (2026) is a VLA on Qwen3-VL that learns to predict future V-JEPA 2 features. The future is only a training target, so the action head needs none of it when acting, and it scores 97.2% on LIBERO. <a href="https://arxiv.org/pdf/2609.37250">V-JEPA Policy</a> (2026) has 0.9B parameters, including a frozen V-JEPA 2.1 encoder. It still predicts the future when acting, but in one pass, and scores 97.25% on LIBERO.</p>
+<p><a href="https://arxiv.org/pdf/2611.08156">La-JEPA</a> (2026) is a compact policy trained from scratch on V-JEPA 2.1 features. Like Fast-WAM, it predicts the future only in training. Its two smallest versions run 2 to 5× faster than Fast-WAM and the single-layer Faster-WAM when all of them are compiled.</p>
 <h2 id="9-wams-on-the-robot">9. WAMs on the robot</h2>
-<p>Most of the models above were timed on a desktop or data-center GPU. <a href="https://arxiv.org/pdf/2606.02800">Cosmos 3</a> (2026), NVIDIA's family of world models, has an Edge version of about 4B parameters made to run on the device. Its policy, <a href="https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID">Cosmos3-Edge-Policy-DROID</a>, came out in July 2026.</p>
-<ul>
-<li><strong>Architecture:</strong> one transformer tower reasons over text and images, and a diffusion tower generates video and actions together.</li>
-<li><strong>Actions:</strong> on a Jetson AGX Thor, NVIDIA reports 1.53 s for a chunk of 32 actions, with 4 denoising steps.</li>
-<li><strong>What it showed:</strong> at 15 Hz those 32 actions last 2.13 s, so the next chunk is ready in time. <strong>What it lacked:</strong> a fast reaction. The robot acts on an image that is more than a second old.</li>
-</ul>
-<p>That comparison is the <strong>real-time ratio</strong>: the time to compute a chunk divided by the time the chunk lasts. Below 1 the model keeps up. Here it is <span class="arithmatex">\(1.53 \div 2.13 \approx 0.7\)</span>.</p>
+<p>Most of the models above were timed on a desktop or data-center GPU. <a href="https://arxiv.org/pdf/2606.02800">Cosmos 3</a> (2026), NVIDIA's family of world models, has an Edge version of about 4B parameters made to run on the device. Its policy, <a href="https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID">Cosmos3-Edge-Policy-DROID</a>, came out in July 2026. One transformer tower reasons over text and images, and a diffusion tower generates video and actions together.</p>
+<p>On a Jetson AGX Thor, NVIDIA reports 1.53 s for a chunk of 32 actions, with 4 denoising steps. At 15 Hz those 32 actions last 2.13 s, so the next chunk is ready in time. What the model lacks is a fast reaction, because the robot acts on an image that is more than a second old.</p>
+<p>That comparison is the real-time ratio: the time to compute a chunk divided by the time the chunk lasts. Below 1 the model keeps up. Here it is <span class="arithmatex">\(1.53 \div 2.13 \approx 0.7\)</span>.</p>
 <h2 id="10-what-changed">10. What changed</h2>
 <table>
 <thead>
@@ -1860,21 +1914,9 @@
 </tbody>
 </table>
 <p>Sizes are the ones reported for each model, except UWM's, which comes from its code. Most leave out the text encoder and the VAE, and VPP's counts only its video model.</p>
-<ul>
-<li><strong>Backbones:</strong> from models built for each paper to openly released video models such as Stable Video Diffusion, Wan and Cosmos-Predict2.</li>
-<li><strong>Video:</strong> from always generating the future before acting to a choice. Some models still generate it when they act, while others use it only in training.</li>
-<li><strong>Speed:</strong> from tens of seconds per plan to under 100 ms per chunk.</li>
-</ul>
+<p>Over these four years the backbones moved from models built for each paper to openly released video models such as Stable Video Diffusion, Wan and Cosmos-Predict2. Video went from something always generated before acting to a choice, since some models still generate it when they act while others use it only in training. Speed went from tens of seconds per plan to under 100 ms per chunk.</p>
 <h2 id="11-what-comes-next">11. What comes next</h2>
-<p>The next notes profile six models one at a time and measure what runs before each action. Each one adds a new idea:</p>
-<ol>
-<li><strong>Cosmos Policy</strong> denoises the future and the actions together in one transformer.</li>
-<li><strong>DreamZero</strong> does the same chunk by chunk, with a KV cache and 14B parameters.</li>
-<li><strong>LingBot-VA</strong> generates a rough video first, then the actions from it.</li>
-<li><strong>Fast-WAM</strong> gives actions their own small model and skips the future video.</li>
-<li><strong>V-JEPA 2-AC</strong> is a world model that generates no video and searches for actions instead.</li>
-<li><strong>Cosmos 3 Edge</strong> is made to run on the robot itself.</li>
-</ol>
+<p>The next notes profile six models one at a time and measure what runs before each action, and each one adds a new idea. Cosmos Policy denoises the future and the actions together in one transformer, and DreamZero does the same chunk by chunk, with a KV cache and 14B parameters. LingBot-VA generates a rough video first, then the actions from it, while Fast-WAM gives actions their own small model and skips the future video. V-JEPA 2-AC is a world model that generates no video and searches for actions instead, and Cosmos 3 Edge is made to run on the robot itself.</p>
 
 
 

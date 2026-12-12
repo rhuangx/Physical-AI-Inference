@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -1019,6 +1019,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wam-profiling/lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wam-profiling/fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wam-profiling/v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wam-profiling/cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1106,10 +1218,10 @@
 
 
 <h1 class="home-title" id="physical-ai-inference">Physical AI Inference</h1>
-<p>Profiling vision-language-action model (VLA) and world-action model (WAM) inference on three GPUs: A100, RTX 4090 and Jetson AGX Thor.</p>
+<p>Profiling vision-language-action model (VLA) and world-action model (WAM) inference on two GPUs: RTX 4090 and Jetson AGX Thor.</p>
 <p><img alt="A humanoid robot hand picks up a green cube, linked by a glowing green line to the GPU on a compute module" class="home-hero" src="assets/home/hero.jpg" /></p>
 <h2 class="box-heading" id="introduction">Introduction</h2>
-<p>This series documents my learning journey into Physical AI inference. After reading papers on VLA and WAM models, I couldn't find many write-ups comparing their latency and throughput across a range of models. So I started drafting my own analytical models of where the time goes, then profiling them on data-center, desktop and edge GPUs to see where my intuition held and where it broke. Each post is one step of that process, written to build a deeper understanding of AI inference and its bottlenecks.</p>
+<p>This series documents my learning journey into Physical AI inference. After reading papers on VLA and WAM models, I couldn't find many write-ups comparing their latency and throughput across a range of models. So I started drafting my own analytical models of where the time goes, then profiling them on desktop and edge GPUs to see where my intuition held and where it broke. Each post is one step of that process, written to build a deeper understanding of AI inference and its bottlenecks.</p>
 <h2 class="box-heading" id="notes">Notes</h2>
 <div class="notes-table">
 <table>
@@ -1124,7 +1236,7 @@
 <tr>
 <td>GPU Fundamentals</td>
 <td><a href="gpu-fundamentals/gpu-architecture.html">GPU Architecture</a></td>
-<td>SMs, Tensor Cores and memory hierarchy across A100, 4090 and Thor</td>
+<td>SMs, Tensor Cores and memory hierarchy across 4090 and Thor</td>
 </tr>
 <tr>
 <td></td>
@@ -1159,7 +1271,7 @@
 <tr>
 <td></td>
 <td><a href="vla-profiling/rt-1.html">RT-1</a></td>
-<td>An early large-scale robot transformer, profiled on A100, RTX 4090 and Thor</td>
+<td>An early large-scale robot transformer, profiled on RTX 4090 and Thor</td>
 </tr>
 <tr>
 <td></td>

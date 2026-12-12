@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -1077,6 +1077,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1221,7 +1333,7 @@
 
 <h1 class="note-title" id="roofline-at-batch-size-1">Roofline at Batch Size 1</h1>
 <h2 id="foreword">Foreword</h2>
-<p>The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.</p>
+<p>The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.</p>
 <h2 id="1-the-roofline-model">1. The roofline model</h2>
 <h3 id="11-compute-and-memory">1.1 Compute and memory</h3>
 <p>Any kernel does two things: arithmetic, and moving data between DRAM and the chip. Each has its own time. With <span class="arithmatex">\(P\)</span> the GPU's peak FLOPs/s and <span class="arithmatex">\(B\)</span> its memory bandwidth in bytes/s:</p>
@@ -1270,12 +1382,6 @@ T_\text{math} &gt; T_\text{mem}
 </thead>
 <tbody>
 <tr>
-<td>A100</td>
-<td>312 TFLOPS</td>
-<td>2,039 GB/s</td>
-<td>≈ 153 FLOP/byte</td>
-</tr>
-<tr>
 <td>RTX 4090</td>
 <td>165 TFLOPS</td>
 <td>1,008 GB/s</td>
@@ -1289,18 +1395,16 @@ T_\text{math} &gt; T_\text{mem}
 </tr>
 </tbody>
 </table>
-<p>Thor's ridge point is about 6× higher than the others: nearly the A100's FP16 compute, but about an eighth of its bandwidth.</p>
+<p>Thor's ridge point is about 6× the 4090's: more FP16 compute, but far less bandwidth.</p>
 <details class="note">
 <summary>Derivation: ridge points</summary>
 <ul>
-<li>A100: 312 TFLOPS ÷ 2,039 GB/s ≈ <strong>153</strong></li>
-<li>RTX 4090: 165.2 ÷ 1,008 ≈ <strong>164</strong></li>
-<li>Thor: 258 ÷ 273 ≈ <strong>945</strong>, about <strong>6×</strong> the others</li>
+<li>RTX 4090: 165.2 TFLOPS ÷ 1,008 GB/s ≈ <strong>164</strong></li>
+<li>Thor: 258 ÷ 273 ≈ <strong>945</strong>, about <strong>6×</strong> the 4090's</li>
 </ul>
-<p>Thor vs A100: 258 ÷ 312 ≈ 83% of the compute, 273 ÷ 2,039 ≈ ⅛ of the bandwidth.</p>
 </details>
 <figure>
-  <img alt="Log-log roofline for the A100, RTX 4090 and Thor: memory-bound slopes starting near 2, 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 312, 165 and 258 TFLOPS at ridge points 153, 164 and 945 FLOP/byte" src="../assets/roofline-batch-1/roofline-three-gpus.png" width="760" />
+  <img alt="Log-log roofline for the RTX 4090 and Thor: memory-bound slopes starting near 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 165 and 258 TFLOPS at ridge points 164 and 945 FLOP/byte" src="../assets/roofline-batch-1/roofline-gpus.svg" width="100%" />
 </figure>
 <h3 id="22-a-linear-layer">2.2 A linear layer</h3>
 <p>This example uses <span class="arithmatex">\(N\)</span> for the sequence length, <span class="arithmatex">\(D\)</span> for the model's hidden size and <span class="arithmatex">\(F\)</span> for the MLP's inner width. A linear layer multiplies activations <span class="arithmatex">\(X\)</span>: fp16<span class="arithmatex">\([N, D]\)</span> by weights <span class="arithmatex">\(W\)</span>: fp16<span class="arithmatex">\([D, F]\)</span>, giving <span class="arithmatex">\(Z\)</span>: fp16<span class="arithmatex">\([N, F]\)</span>. At 2 bytes per element:</p>
@@ -1316,7 +1420,7 @@ I = \frac{2NDF}{2ND + 2DF + 2NF} = \frac{NDF}{ND + DF + NF}
 <div class="arithmatex">\[
 I \;\approx\; \frac{NDF}{DF} \;=\; N
 \]</div>
-<p>So a linear layer is compute-bound only when <span class="arithmatex">\(N &gt; I^{*}\)</span>. With the exact formula, a Gemma-2B MLP layer (<span class="arithmatex">\(D = 2048\)</span>, <span class="arithmatex">\(F = 16384\)</span>) on Thor has to process about 2,000 tokens at once to become compute-bound. On the A100 and 4090 about 170 and 180 are enough. So at batch size 1, a long prompt can be compute-bound on those two, while decoding one token at a time is memory-bound on all three.</p>
+<p>So a linear layer is compute-bound only when <span class="arithmatex">\(N &gt; I^{*}\)</span>. With the exact formula, a Gemma-2B MLP layer (<span class="arithmatex">\(D = 2048\)</span>, <span class="arithmatex">\(F = 16384\)</span>) on Thor has to process about 2,000 tokens at once to become compute-bound. On the 4090 about 180 are enough. So at batch size 1, a long prompt can be compute-bound on the 4090, while decoding one token at a time is memory-bound on both.</p>
 <details class="note">
 <summary>Derivation: compute-bound threshold for Gemma-2B</summary>
 <div class="arithmatex">\[
@@ -1324,7 +1428,7 @@ I \;\approx\; \frac{NDF}{DF} \;=\; N
 \;\Longrightarrow\;
 N &gt; \frac{945}{1 - \frac{945}{F} - \frac{945}{D}} = \frac{945}{1 - 0.058 - 0.461} \approx \mathbf{1{,}965}
 \]</div>
-<p>The same formula with ridge points 153 and 164 gives about 167 tokens on the A100 and 180 on the 4090.</p>
+<p>The same formula with ridge point 164 gives about 180 tokens on the 4090.</p>
 <p><span class="arithmatex">\(I \approx N\)</span> undercounts because at this size <span class="arithmatex">\(N\)</span> is no longer small next to <span class="arithmatex">\(D\)</span>.</p>
 </details>
 

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -1108,10 +1108,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-step" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per step
       
     </span>
   </a>
@@ -1169,6 +1169,118 @@
     
   
     DreamZero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
   
 
     
@@ -1372,10 +1484,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-step" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per step
       
     </span>
   </a>
@@ -1431,7 +1543,7 @@
 
 <h1 class="note-title" id="cosmos-policy">Cosmos Policy</h1>
 <h2 id="foreword">Foreword</h2>
-<p><a href="https://arxiv.org/pdf/2601.16163">Cosmos Policy</a> turns <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World">Cosmos-Predict2-2B</a>, a video generation model, into a robot policy without changing its architecture. The robot's state, the actions and a value become extra frames of a video, and the model denoises them together with the future camera images. This note uses the checkpoint fine-tuned on LIBERO, which scores 98.5% without any search. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<p><a href="https://arxiv.org/pdf/2601.16163">Cosmos Policy</a> turns <a href="https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World">Cosmos-Predict2-2B</a>, a video generation model, into a robot policy without changing its architecture. The robot's state, the actions and a value become extra frames of a video, and the model denoises them together with the future camera images. This note uses the checkpoint fine-tuned on LIBERO, which scores 98.5% without any search. The surprise is that the small video VAE takes more time than all five passes of the transformer on both GPUs. On Thor, one step takes 1.68 s, longer than the 0.8 s its 16 actions last. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-one-step">1.1 One step</h3>
 <p>Every step, Cosmos Policy reads a workspace and a wrist camera at 224 × 224, the instruction and the robot's state, and outputs a chunk of 16 actions, a prediction of the future and its value. Three stages do the work: a video VAE on the images, a diffusion transformer that denoises the whole latent video 5 times, and the VAE again to decode the future images.</p>
@@ -1439,88 +1551,30 @@
   <img alt="Cosmos Policy, 2B parameters. T5-XXL encodes the instruction, a video VAE encodes the camera images, and the robot state is rescaled to a latent frame. Cosmos-Predict2 takes 5 denoising steps on LIBERO over the actions, the future state and its value, which are all frames of one latent video. It outputs the future state and value, and a chunk of 16 actions on LIBERO" src="../assets/history-of-wams/cosmos-policy.svg" width="100%" />
 </figure>
 <h3 id="12-the-latent-video">1.2 The latent video</h3>
+<p>The video VAE encodes the first image on its own and every later group of images as one latent frame, so each camera image is copied to fill its group. The state, actions and value are not images, so they go in as blank ones, and after the VAE the state's numbers are copied until they fill its frame. When acting, the future slots hold copies of the current images, and all five predicted frames are replaced with noise. The transformer reads 196 tokens per frame, and the actions, the future and the value are read back out of their frames.</p>
 <figure>
   <img alt="Nine columns, the first four given and the last five predicted: blank, state, wrist, workspace, actions, future state, future wrist, future workspace and value. The video is 1 + 8 × 4 = 33 images of 224 × 224: one blank image, then four copies of each camera image and four blank images for each of the others. The video VAE turns them into latent frames of 28 × 28 × 16. The robot state's 9 numbers are written into its frame, and the five predicted frames start as noise. After the diffusion transformer denoises them, 16 actions of 7 numbers, the future state's 9 numbers, two future images and the value's 1 number are read out of the five predicted frames" src="../assets/cosmos-policy/latent-video.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>33 images make 9 frames.</strong> The VAE encodes the first image on its own, then every 4 images as 1 latent frame, so 9 frames take 1 + 8 × 4 = 33 images. Each camera image is copied 4 times to fill its group.</li>
-<li><strong>Blank images hold the places of the numbers.</strong> The state, actions and value are not images, so they go in as blank ones. After the VAE, the state's 9 numbers are copied until they fill its 28 × 28 × 16 frame.</li>
-<li><strong>The 5 predicted frames start as noise.</strong> When acting, the future slots hold copies of the current images, and all 5 predicted frames are replaced with noise. The transformer reads 196 tokens per frame, 1,764 in all, and the actions, the future and the value are read back out.</li>
-</ul>
 <h3 id="13-video-vae">1.3 Video VAE</h3>
+<p>The VAE is <a href="https://arxiv.org/pdf/2503.20314">Wan2.1</a>'s, loaded from Cosmos-Predict2. It is almost all convolutions, and its first level works at full resolution. Each frame sees only itself and earlier frames, and the first is encoded on its own. Cosmos Policy keeps that first slot blank, so every camera image, now and in the future, is encoded the same way, in a group of four. The decoder turns all the latent frames back into images so the released code can show the future, although acting needs none of them.</p>
 <figure>
   <img alt="The encoder, 54M parameters with 2 residual blocks per level, takes 33 images of 224 × 224 × 3 through four levels: 224 × 224 with 96 channels over 33 frames, 112 × 112 with 192 channels over 33 frames, 56 × 56 with 384 channels over 17 frames and 28 × 28 with 384 channels over 9 frames. Between levels a 3 × 3 convolution with stride 2 halves the height and width, and on the last two steps a 3 × 1 × 1 convolution in time with stride 2 halves the frames. An attention block within each frame and a latent head, a 3 × 3 × 3 convolution from 384 to 32 channels, give 9 latent frames of 28 × 28 × 16, the 16-channel mean used at inference. The decoder, 73M parameters with 3 residual blocks per level, starts with a 3 × 3 × 3 convolution from 16 to 384 channels and an attention block, then grows the frames back level by level with a 2× nearest upsample and a 3 × 3 convolution, and on the first two steps a 3 × 1 × 1 convolution in time that doubles the frames, ending at 33 frames of 224 × 224 × 3" src="../assets/cosmos-policy/vae.svg" width="100%" />
 </figure>
-<ul>
-<li><strong><a href="https://arxiv.org/pdf/2503.20314">Wan2.1</a>'s VAE,</strong> loaded from Cosmos-Predict2. It is almost all convolutions, 127M parameters, and works at full resolution in its first level.</li>
-<li><strong>Each frame sees only itself and earlier frames,</strong> and the first is encoded on its own. Cosmos Policy keeps that first slot blank, so every camera image, now and in the future, is encoded the same way, in a group of 4.</li>
-<li><strong>The decoder turns all 9 frames back into 33 images,</strong> so the released code can show the future. Acting needs none of them.</li>
-</ul>
 <h3 id="14-diffusion-transformer">1.4 Diffusion transformer</h3>
+<p>Every token sees every other, so the actions are denoised while reading the camera images, the future and the value. The noise level sets every norm, as a scale, shift and gate. <strong>There is no action head.</strong> The same 1.96B parameters denoise images, state, actions and value. The instruction is encoded by T5-XXL ahead of time, and the <a href="https://huggingface.co/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/tree/main">checkpoint</a> ships those encodings, so T5 never runs in a step.</p>
 <figure>
   <img alt="One block of the diffusion transformer, repeated 28 times over 1,764 tokens of width 2048. It has three parts, each after an adaptive norm and with a residual add: self-attention with 16 heads of 128, cross-attention that reads the instruction as 512 text tokens of width 1024, and an MLP of 2048 to 8192 to 2048. The noise level sets all three adaptive norms" src="../assets/cosmos-policy/transformer.svg" width="100%" />
 </figure>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Diffusion transformer</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Blocks</td>
-<td>28</td>
-</tr>
-<tr>
-<td>Width</td>
-<td>2048</td>
-</tr>
-<tr>
-<td>Attention</td>
-<td>16 heads of 128</td>
-</tr>
-<tr>
-<td>MLP</td>
-<td>8192</td>
-</tr>
-<tr>
-<td>Tokens</td>
-<td>1,764, and 512 for the instruction</td>
-</tr>
-<tr>
-<td>Parameters</td>
-<td>1.96B</td>
-</tr>
-<tr>
-<td>Runs per step</td>
-<td>5</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong>Every token sees every other,</strong> so the actions are denoised while reading the camera images, the future and the value.</li>
-<li><strong>The noise level sets every norm,</strong> as a scale, shift and gate.</li>
-<li><strong>There is no action head.</strong> The same weights denoise images, state, actions and value. The instruction is encoded by T5-XXL ahead of time, and the <a href="https://huggingface.co/nvidia/Cosmos-Policy-LIBERO-Predict2-2B/tree/main">checkpoint</a> ships those encodings, so T5 never runs in a step.</li>
-</ul>
 <h3 id="15-denoising">1.5 Denoising</h3>
+<p>The <a href="https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/modules/cosmos_sampler.py">solver</a> runs one pass of the transformer per step, and its last step is a pass at the lowest noise level that returns the clean result, so five steps take five passes. The LIBERO checkpoint always reads the instruction, so guidance needs no second pass without it. Only the actions are used to act, but the future images are still decoded and the value still computed.</p>
 <figure>
   <img alt="Nine latent frames, the last 5 starting as noise, go into a loop of 4 solver steps followed by 1 clean pass, 5 passes in all. Each pass runs the diffusion transformer, 28 blocks over 1,764 tokens, and each solver step lowers the noise from 80 toward 4. The first 4 frames stay as they are. The denoised frames split three ways: the action frame becomes 16 actions of 7 numbers, the future images go to a VAE decode that acting does not need, and the future state and value are not needed to act either" src="../assets/cosmos-policy/denoising.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Five steps take five passes.</strong> The <a href="https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/modules/cosmos_sampler.py">solver</a> takes 4 steps, one pass of the transformer each, and a fifth pass at the lowest noise level returns the clean result.</li>
-<li><strong>One pass per call.</strong> The LIBERO checkpoint always reads the instruction, so guidance needs no second pass without it.</li>
-<li><strong>Only the actions are used to act.</strong> The future images are still decoded and the value still computed.</li>
-</ul>
 <h3 id="16-planning">1.6 Planning</h3>
+<p>The paper samples N action chunks, predicts each one's future and its value, and runs the best. A second checkpoint, fine-tuned on the policy's own rollouts, does the predicting. <strong>Planning is slow.</strong> The paper reports 0.61 s per chunk on one H100 without planning, and 4.9 s with N = 8 on 8 H100s, one chunk each.</p>
 <figure>
   <img alt="Best-of-N planning. From the current image, the policy samples N action chunks. For each chunk, the planning model predicts 3 futures, and the value of each future is predicted 5 times. Each chunk gets a score, and the chunk with the best score runs" src="../assets/cosmos-policy/planning.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Best of N.</strong> The paper samples N action chunks, predicts each one's future and its value, and runs the best.</li>
-<li><strong>A second checkpoint plans.</strong> It is fine-tuned on the policy's own rollouts and predicts 3 futures per chunk and 5 values per future.</li>
-<li><strong>Planning is slow.</strong> The paper's speeds: 0.61 s per chunk on one H100 without planning, and 4.9 s with N = 8 on 8 H100s, one chunk each.</li>
-</ul>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
 <p>The released code encodes 33 images, runs the diffusion transformer 5 times and decodes 33 images:</p>
@@ -1567,13 +1621,12 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Each of the transformer's weights is used by 1,764 tokens per pass, so the step is compute-bound on the A100 and RTX 4090.</p>
+<p>The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Each of the transformer's weights is used by 1,764 tokens per pass, so the step is compute-bound on the RTX 4090.</p>
 <table>
 <thead>
 <tr>
 <th></th>
 <th>AI</th>
-<th>A100 (153)</th>
 <th>RTX 4090 (164)</th>
 <th>Thor (945)</th>
 </tr>
@@ -1583,13 +1636,11 @@
 <td>VAE encode</td>
 <td>384</td>
 <td>compute-bound</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>Diffusion transformer</td>
 <td>414</td>
-<td>compute-bound</td>
 <td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
@@ -1597,13 +1648,11 @@
 <td>VAE decode</td>
 <td>407</td>
 <td>compute-bound</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td><strong>Whole step</strong></td>
 <td><strong>407</strong></td>
-<td><strong>compute-bound</strong></td>
 <td><strong>compute-bound</strong></td>
 <td><strong>memory-bound</strong></td>
 </tr>
@@ -1617,51 +1666,36 @@
 <li>One pass: <span class="arithmatex">\(3.91 + 12.63 \approx 16.55\)</span> GB, and five passes 82.8 GB</li>
 <li>VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out</li>
 <li>Intensity: <span class="arithmatex">\(8{,}377 \div 21.8 \approx 384\)</span>, <span class="arithmatex">\(6{,}842 \div 16.55 \approx 414\)</span>, <span class="arithmatex">\(14{,}114 \div 34.7 \approx 407\)</span> and <span class="arithmatex">\(56{,}701 \div 139.2 \approx 407\)</span> FLOP/byte</li>
-<li>BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945</li>
-<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encode, the five passes and the decode, added up: A100 <span class="arithmatex">\(26.8 + 109.6 + 45.2 \approx 182\)</span> ms, RTX 4090 <span class="arithmatex">\(50.7 + 207.1 + 85.4 \approx 343\)</span> ms, Thor <span class="arithmatex">\(80.0 + 303.1 + 127.0 \approx 510\)</span> ms</li>
-<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s. Roofline time over chunk time: A100 0.23, RTX 4090 0.43, Thor 0.64</li>
+<li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
+<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encode, the five passes and the decode, added up: RTX 4090 <span class="arithmatex">\(50.7 + 207.1 + 85.4 \approx 343\)</span> ms, Thor <span class="arithmatex">\(80.0 + 303.1 + 127.0 \approx 510\)</span> ms</li>
+<li>A chunk of 16 actions at <a href="https://arxiv.org/pdf/2306.03310">LIBERO</a>'s 20 Hz lasts 0.8 s. Roofline time over chunk time: RTX 4090 0.43, Thor 0.64</li>
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>
-<p>This section measures Cosmos Policy on the A100 and RTX 4090 in PyTorch 2.7.0. Thor is measured separately.</p>
 <h3 id="31-setup">3.1 Setup</h3>
 <ul>
-<li><strong>Model:</strong> NVIDIA's released code with the checkpoint fine-tuned on LIBERO, in BF16 with Transformer Engine's fused attention.</li>
 <li><strong>Inputs:</strong> a random wrist and workspace image at 224 × 224, a random robot state, and the instruction "open the middle drawer of the cabinet", whose T5 embedding comes from the checkpoint. The inputs are already on the GPU.</li>
-<li><strong>One step:</strong> the VAE encode of 33 images, 5 passes of the diffusion transformer, the actions read out of their frame, and the VAE decode of the 33 future images. The actions match the released <code>get_action</code> exactly. The released function adds the work on the CPU before and after, 8 ms on the RTX 4090 and 27 ms on the A100.</li>
-<li><strong>Timing:</strong> batch 1, 3 warmup steps, then the median of 30. The peak memory is 4.75 GiB on both.</li>
+<li><strong>One step:</strong> the VAE encode of 33 images, 5 passes of the diffusion transformer, the actions read out of their frame, and the VAE decode of the 33 future images. The actions match the released <code>get_action</code> exactly. The released function adds the work on the CPU before and after, 8 ms on the RTX 4090 and 21 ms on Thor.</li>
+<li><strong>Timing:</strong> batch 1, 3 warmup steps, then the median of 30, without CUDA graphs. The peak memory is 4.75 GiB on both.</li>
 </ul>
-<p>The step runs without CUDA graphs, because the VAE and the sampler read values back to the CPU between kernels. That costs little on the RTX 4090 and more on the A100, whose CPU is slower per core.</p>
-<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
-<p>One step's roofline time from section 2.2, against its measured time, split into the VAE encode, the 5 transformer passes and the VAE decode:</p>
+<h3 id="32-time-per-step">3.2 Time per step</h3>
+<p>One step's measured time on each GPU, split into the VAE encode, the 5 transformer passes and the VAE decode:</p>
 <figure>
-  <img alt="Cosmos Policy time per step, with the roofline next to the measured time per GPU. The measured bars are split into VAE encode, diffusion transformer, VAE decode and other. A100: roofline 182 ms, measured 638 ms, of which 129.8 ms VAE encode, 297.5 ms diffusion transformer, 197.0 ms VAE decode and 13.4 ms other. RTX 4090: roofline 343 ms, measured 599 ms, of which 113.9, 273.7, 204.7 and 7.1 ms" src="../assets/cosmos-policy/ideal-vs-measured.svg" width="100%" />
+  <img alt="Cosmos Policy measured time per step, one bar per GPU, split into VAE encode, diffusion transformer, VAE decode and other. RTX 4090: 599 ms, of which 113.9 ms VAE encode, 273.7 ms diffusion transformer, 204.7 ms VAE decode and 7.1 ms other. Thor: 1683 ms, of which 392.5, 552.9, 725.2 and 12.3 ms" src="../assets/cosmos-policy/ideal-vs-measured.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>The VAE takes more time than the transformer.</strong> It does less of the work, but its convolutions run further from peak.</li>
-<li><strong>The transformer runs close to its roofline on the RTX 4090.</strong> Its matrices are large enough to keep the tensor cores busy.</li>
-<li><strong>The A100 is slower than the RTX 4090,</strong> although its roofline is twice as fast.</li>
-</ul>
+<p>On both GPUs <strong>the VAE takes more time than the transformer</strong>, although it does less of the work, because its convolutions run further from peak than the transformer's large matrices. Those matrices keep the RTX 4090's tensor cores busy. Thor falls furthest behind in the VAE, where the decode alone takes longer than all the transformer passes.</p>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One step, recorded under PyTorch's profiler. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its part. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's. The profiler slows the A100's CPU further, so its step is longer here than in the timed runs.</p>
+<p>One step on Thor, recorded under PyTorch's profiler, in two strips. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
 <figure>
-  <img alt="One Cosmos Policy step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by part, plus one enlarged transformer pass. The VAE encode comes first, then 5 transformer passes, then the VAE decode. A100: 825.1 ms under the profiler, 14,378 kernels, VAE encode 45%, diffusion transformer 48%, VAE decode 62%, 37% on average, and one pass of 88.7 ms with many gaps between kernels. RTX 4090: 607.7 ms, 14,367 kernels, 90%, 90% and 89%, 85% on average, and one pass of 55.5 ms with almost no gaps" src="../assets/cosmos-policy/timeline.svg" width="100%" />
+  <img alt="One Cosmos Policy step on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The VAE encode comes first, then 5 transformer passes, then the VAE decode. 1706.9 ms under the profiler, peak FLOP/s 12% in the VAE encode, 23% in the diffusion transformer and 13% in the VAE decode, 16% on average, and peak DRAM bandwidth 49%, 59% and 47%, 50% on average, with almost no gaps" src="../assets/cosmos-policy/timeline.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Well used on the RTX 4090.</strong> Every part keeps its GPU busy, and the matmuls run near peak.</li>
-<li><strong>Kernels too small on the A100.</strong> Its matmuls fill only part of its larger GPU, and gaps open whenever the CPU falls behind in launching the next kernel.</li>
-<li><strong>Repeated work.</strong> The VAE encodes every copied and blank image, though only the camera images are new, and decodes future images that acting never reads.</li>
-</ul>
+<p>Thor is waiting on memory in every part, which uses far more of its bandwidth than of its FLOP/s, as section 2.2 predicts. The RTX 4090 is the other way round, with its transformer matmuls near peak FLOP/s and its bandwidth well below peak. The step also does <strong>repeated work</strong>, because the VAE encodes every copied and blank image though only the camera images are new, and decodes future images that acting never reads.</p>
 <h3 id="34-before-the-action">3.4 Before the action</h3>
 <p>Everything above has to finish before the robot gets its 16 actions, which last 0.8 s at 20 Hz. The real-time ratio is the time a chunk takes divided by those 0.8 s. Below 1, the next chunk could be ready before the current one ends, if it were computed while the robot moves. A step is one denoising pass over the chunk, so every row makes the same 16 actions. The released code runs the top row, 5 steps that also decode the future video. The other rows make the actions only.</p>
 <figure>
-  <img alt="Time per chunk of 16 actions for four variants per GPU, stacked by part, against a dashed line at 800 ms, the time a chunk of 16 actions lasts. A100: 5 steps with the future video 638 ms, 1 step with actions only 199 ms, 5 steps with actions only 436 ms, 10 steps with actions only 777 ms. RTX 4090: 599 ms, 172 ms, 400 ms and 675 ms. The VAE encode takes the same time in every variant" src="../assets/cosmos-policy/before-the-action.svg" width="100%" />
+  <img alt="Time per chunk of 16 actions for four variants per GPU, stacked by part, against a dashed line at 800 ms, the time a chunk of 16 actions lasts. RTX 4090: 5 steps with the future video 599 ms, 1 step with actions only 172 ms, 5 steps with actions only 400 ms, 10 steps with actions only 675 ms. Thor: 1683 ms, 510 ms, 958 ms and 1516 ms. The VAE encode takes the same time in every variant" src="../assets/cosmos-policy/before-the-action.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Skipping the decode is free.</strong> Acting never reads the future images, and the step gets a third shorter.</li>
-<li><strong>Fewer steps leave only the VAE.</strong> With 1 step the encode takes most of the time, so the VAE becomes the part to speed up.</li>
-<li><strong>Two steps run as one.</strong> The released sampler takes one step fewer than asked and treats a single step as a special case, so asking for two runs the same single pass as asking for one.</li>
-</ul>
+<p>Leaving out the decode shortens the step on both GPUs without changing the actions, because acting never reads the future images. With a single step, <strong>the VAE encode takes most of the time</strong>, since it runs once however many steps follow. Thor keeps up with the chunk only with a single step, and every other variant there takes longer than the chunk lasts. Asking for two steps runs the same single pass as asking for one, because the released sampler takes one step fewer than asked and treats a single step as a special case.</p>
 
 
 

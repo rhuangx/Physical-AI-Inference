@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -952,10 +952,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-step" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per step
       
     </span>
   </a>
@@ -1160,6 +1160,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1339,10 +1451,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-step" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per step
       
     </span>
   </a>
@@ -1387,7 +1499,7 @@
 
 <h1 class="note-title" id="gr00t-n17">GR00T N1.7</h1>
 <h2 id="foreword">Foreword</h2>
-<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from <a href="https://arxiv.org/pdf/2602.16710">EgoScale</a> in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. It covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<p>GR00T is NVIDIA's open model family for humanoid and other robots. <a href="https://arxiv.org/pdf/2503.14734">GR00T N1</a> paired a vision-language model with a diffusion transformer that turns its features into actions, and <a href="https://huggingface.co/blog/nvidia/gr00t-n1-7">GR00T N1.7</a> keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from <a href="https://arxiv.org/pdf/2602.16710">EgoScale</a> in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. The diffusion transformer takes the most time on both GPUs, because each denoising step reads all of its weights again. On Thor, one GR00T N1.7 step, a chunk of 40 actions, takes 74.3 ms. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-one-step">1.1 One step</h3>
 <p>Every step, GR00T N1.7 reads a workspace and a wrist camera at 256 × 256, the instruction and the robot's state, and outputs a chunk of 40 actions. Three stages do the work: a ViT on each image, the language model of Cosmos-Reason2 once over the image and text tokens, and a diffusion transformer that runs 4 times.</p>
@@ -1395,41 +1507,25 @@
   <img alt="GR00T N1.7, 3.1B parameters. The instruction &quot;pick up the apple&quot; and two camera images of an open drawer with an apple go in, a workspace and a wrist view. Each image goes through a ViT, and Cosmos-Reason2 reads the image tokens with the instruction. Its output goes to a diffusion transformer, which reads the robot state and noise, runs 4 times and outputs a chunk of actions, and the robot reaches into the drawer for the apple" src="../assets/groot/architecture.svg" width="100%" />
 </figure>
 <h3 id="12-image-tokens">1.2 Image tokens</h3>
+<p>The ViT cuts each image into 16-pixel patches, and each image attends only to itself, so two cameras cost twice one. A small MLP then merges every 2 × 2 patches into one token, which is why an image costs the language model a quarter of what it costs π0. The text is only the instruction and the chat markers around it, and nothing is padded, so the language model reads a short sequence.</p>
 <figure>
   <img alt="The instruction &quot;pick up the apple&quot; goes through a tokenizer that adds chat markers, 13 text tokens. The workspace and wrist images at 256 × 256 each go through a ViT of 24 layers into a 16 × 16 grid, and a merge step turns every 2 × 2 patches into one, giving an 8 × 8 grid, 64 tokens. One sequence of 2 × 64 + 13 = 141 tokens holds both images, with the text tokens before, between and after them" src="../assets/groot/tokens.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>A ViT of 24 layers</strong> and width 1024 cuts each image into a 16 × 16 grid of 16-pixel patches, 256 in all. Each image attends only to itself.</li>
-<li><strong>Four patches become one token.</strong> A small MLP merges every 2 × 2 patches, so an image costs the language model 64 tokens, a quarter of what it costs π0.</li>
-<li><strong>The language model reads 141 tokens:</strong> 128 image tokens, then the instruction and the chat markers around it, 13 for "pick up the apple". Nothing is padded.</li>
-</ul>
 <h3 id="13-vision-language-model">1.3 Vision-language model</h3>
+<p>The vision-language model is Cosmos-Reason2-2B, NVIDIA's reasoning model built on Qwen3-VL. GR00T needs its features for the actions and never writes text, so it keeps only the lower layers of the language model and removes the rest. Four more layers, which belong to the action head, then refine the output, and in them every token sees every other. The result is one feature per token, where π0 passes on a KV cache.</p>
 <figure>
   <img alt="141 tokens of width 2048 go through the language model's layer, repeated 16 times: RMSNorm, attention with 16 heads of 128 and a residual add, then RMSNorm, an MLP of 2048 to 6144 to 2048 and another residual add. Four refining layers added by GR00T follow and give 141 features. Below, the first 16 of the language model's 28 layers are kept and the last 12 removed. In the language model each token attends only to itself and earlier tokens, and in the refining layers to every token" src="../assets/groot/backbone.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Cosmos-Reason2-2B</strong> is NVIDIA's reasoning model, built on Qwen3-VL. Its language model has 28 layers of width 2048, with 16 query heads, 8 key and value heads and a gated MLP of 6144.</li>
-<li><strong>GR00T keeps only the first 16 layers.</strong> It needs features for the actions and never writes text, so the last 12 are removed.</li>
-<li><strong>Four more layers refine the output.</strong> They belong to the action head, and every token in them sees every other. The result is 141 features, one per token, where π0 passes on a KV cache.</li>
-</ul>
 <h3 id="14-diffusion-transformer">1.4 Diffusion transformer</h3>
+<p>The diffusion transformer has 1.08B parameters, 3.5× the size of π0's action expert, and every denoising step runs all of it. Its layers alternate. The cross-attention layers read the vision-language features, first the text and then the images, and the self-attention layers mix the state and action tokens among themselves. The denoising step enters every layer through an adaptive LayerNorm, which turns the step into a scale and a shift, much like π0.5's adaptive RMSNorm.</p>
 <figure>
   <img alt="The diffusion transformer reads 41 tokens, 1 for the robot state and 40 for the actions. A cross-attention layer and a self-attention layer follow each other, and the pair repeats 16 times. Each layer has an adaptive norm set by the denoising step, attention with 32 heads of 48, a residual add, a LayerNorm, an MLP of 1536 to 6144 to 1536 and another residual add. The cross-attention layers read the 13 text features and the 128 image features in turn. The output goes to the decoder" src="../assets/groot/diffusion-transformer.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>32 layers of width 1536,</strong> each with 32 heads of 48 and an MLP of 6144. At 1.08B parameters it is 3.5× the size of π0's action expert.</li>
-<li><strong>Its layers alternate.</strong> Even layers use cross-attention to read the vision-language features, first the text and then the images. Odd layers use self-attention among the 41 state and action tokens.</li>
-<li><strong>The denoising step enters every layer</strong> through an adaptive LayerNorm, which turns the step into a scale and a shift, much like π0.5's adaptive RMSNorm.</li>
-</ul>
 <h3 id="15-robots-and-flow-matching">1.5 Robots and flow matching</h3>
+<p>Each robot type has its own encoder and decoder, small MLPs that map its state and actions into the shared transformer and back. There are 32 sets, 326M parameters in all, but a step uses only one. The chunk has a fixed size, with 132 numbers per action, enough for a humanoid, so the LIBERO checkpoint computes the whole chunk and keeps only the first 16 actions and 7 of the numbers. GR00T takes fewer flow-matching steps than π0's 10, which keeps the repeated part short.</p>
 <figure>
   <img alt="Noise goes through an encoder, a diffusion transformer and a decoder, repeated for 4 steps, and becomes 40 actions. The encoder and the decoder have one set of weights per robot, and the diffusion transformer is shared by all robots" src="../assets/groot/robots.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Each robot type has its own encoders and decoder.</strong> Small MLPs map its state and actions into the shared transformer and back. There are 32 sets, 326M parameters in all, and a step uses one.</li>
-<li><strong>The chunk has a fixed size:</strong> 40 actions of 132 numbers, enough for a humanoid. The LIBERO checkpoint keeps the first 16 actions and 7 of the numbers, and the rest is computed and ignored.</li>
-<li><strong>Four flow-matching steps</strong> turn noise into actions, against 10 in π0.</li>
-</ul>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
 <p>The released code runs the ViT on both images, the 16 language model layers over 141 tokens, the 4 refining layers once, and the diffusion transformer 4 times:</p>
@@ -1488,7 +1584,6 @@
 <tr>
 <th></th>
 <th>AI</th>
-<th>A100 (153)</th>
 <th>RTX 4090 (164)</th>
 <th>Thor (945)</th>
 </tr>
@@ -1498,13 +1593,11 @@
 <td>Vision encoder</td>
 <td>196</td>
 <td>compute-bound</td>
-<td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>Language model</td>
 <td>114</td>
-<td>memory-bound</td>
 <td>memory-bound</td>
 <td>memory-bound</td>
 </tr>
@@ -1513,12 +1606,10 @@
 <td>44</td>
 <td>memory-bound</td>
 <td>memory-bound</td>
-<td>memory-bound</td>
 </tr>
 <tr>
 <td><strong>Whole step</strong></td>
 <td><strong>76</strong></td>
-<td><strong>memory-bound</strong></td>
 <td><strong>memory-bound</strong></td>
 <td><strong>memory-bound</strong></td>
 </tr>
@@ -1534,39 +1625,29 @@
 <li>One diffusion transformer step: 2.18 GB of weights, 0.20 GB of activations, 22 reads or writes of <span class="arithmatex">\(41 \times 1536\)</span> and 4 of <span class="arithmatex">\(41 \times 6144\)</span> per layer plus the features, keys and values of the 16 cross-attention layers, and 0.05 GB to pick out and use the robot's own encoder and decoder weights, 2.43 GB. Four steps: <span class="arithmatex">\(4 \times 2.43 \approx 9.73\)</span> GB</li>
 <li>Totals: vision encoder <span class="arithmatex">\(0.81 + 0.97 \approx 1.78\)</span> GB, language model <span class="arithmatex">\(1.61 + 0.50 + 0.67 \approx 2.78\)</span> GB, action <span class="arithmatex">\(0.49 + 9.73 \approx 10.22\)</span> GB, 14.8 GB in all</li>
 <li>Intensity: <span class="arithmatex">\(349.5 \div 1.78 \approx 196\)</span>, <span class="arithmatex">\(317.5 \div 2.78 \approx 114\)</span>, <span class="arithmatex">\(450.8 \div 10.22 \approx 44\)</span> and <span class="arithmatex">\(1{,}118 \div 14.8 \approx 76\)</span> FLOP/byte</li>
-<li>BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945</li>
-<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each of the three blocks, added up: A100 <span class="arithmatex">\(1.1 + 1.4 + 5.0 \approx 7.5\)</span> ms, RTX 4090 <span class="arithmatex">\(2.1 + 2.8 + 10.1 \approx 15.0\)</span> ms, Thor <span class="arithmatex">\(6.5 + 10.2 + 37.4 \approx 54.1\)</span> ms</li>
+<li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
+<li>Roofline time per step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for each of the three blocks, added up: RTX 4090 <span class="arithmatex">\(2.1 + 2.8 + 10.1 \approx 15.0\)</span> ms, Thor <span class="arithmatex">\(6.5 + 10.2 + 37.4 \approx 54.1\)</span> ms</li>
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>
-<p>This section measures GR00T N1.7 on the A100, RTX 4090 and Thor in PyTorch, version 2.9.0 on the first two and 2.13 on Thor.</p>
 <h3 id="31-setup">3.1 Setup</h3>
 <ul>
-<li><strong>Model:</strong> NVIDIA's released code with the checkpoint fine-tuned on LIBERO, in BF16 with fused attention.</li>
 <li><strong>Inputs:</strong> two random camera frames at 256 × 256, a random robot state, and the prompt for "pick up the apple". The frames are already on the GPU, so preprocessing is not included.</li>
 <li><strong>One step:</strong> the ViT on each frame, one pass of the language model over 141 tokens, the 4 refining layers, and 4 denoising steps for a chunk of 40 actions.</li>
 <li><strong>Timing:</strong> batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.</li>
 </ul>
-<p>CUDA graphs matter most on the 4090 and A100, because the diffusion transformer launches thousands of small kernels. Thor gains less, since each kernel runs longer there and hides the launch cost.</p>
-<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
-<p>One step's roofline time from section 2.2, against its measured time. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:</p>
+<h3 id="32-time-per-step">3.2 Time per step</h3>
+<p>One step's measured time on each GPU, split by block. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:</p>
 <figure>
-  <img alt="GR00T N1.7 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 7.5 ms, measured 31.5 ms, of which 5.7 ms vision encoder, 5.8 ms language model and 20.0 ms action. RTX 4090: roofline 15.0 ms, measured 28.0 ms, of which 4.5, 5.3 and 18.3 ms. Thor: roofline 54.1 ms, measured 74.3 ms, of which 11.3, 14.1 and 48.9 ms" src="../assets/groot/ideal-vs-measured.svg" width="100%" />
+  <img alt="Measured GR00T N1.7 time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: 74.3 ms, of which 11.3, 14.1 and 48.9 ms" src="../assets/groot/ideal-vs-measured.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>The action part is the slowest, as the roofline predicts.</strong> The diffusion transformer is large, and every denoising step reads all of its weights again.</li>
-<li><strong>A bigger GPU does not always help.</strong> The 4090 beats the A100, which is the furthest from its roofline. Thor is the slowest but comes the closest to its own.</li>
-</ul>
+<p>The action part is the slowest on both GPUs, because the diffusion transformer is large and <strong>every denoising step reads all of its weights again</strong>. The RTX 4090 finishes first, and Thor is slower because its memory sets the pace.</p>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher, and color its block. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
+<p>One step on Thor, with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.</p>
 <figure>
-  <img alt="One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored by block, plus one enlarged denoising step. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. A100: 32.4 ms, 4,814 kernels, vision encoder 35%, language model 29%, action 26%, 28% on average. RTX 4090: 28.7 ms, 5,241 kernels, 72%, 63% and 57%, 59% on average. Thor: 75.6 ms, 4,790 kernels, 75%, 80% and 76%, 78% on average" src="../assets/groot/timeline-groot.svg" width="100%" />
+  <img alt="One GR00T N1.7 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. 75.6 ms in all. Peak FLOP/s: vision encoder 12%, language model 8%, action 3%, 6% on average. Peak DRAM bandwidth: vision encoder 75%, language model 80%, action 76%, 78% on average" src="../assets/groot/timeline-groot.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Kernels too small.</strong> Every block has few tokens, so the A100 finishes each kernel before it can fill up.</li>
-<li><strong>Waiting on memory.</strong> Thor is well used in every block, and its memory bandwidth sets the pace. Fewer denoising steps would cut both the kernels and the bytes.</li>
-<li><strong>Repeated work.</strong> Each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses. Dropping both would save a little on every GPU.</li>
-</ul>
+<p>Thor is well used in every block and spends the step waiting on memory, which its bandwidth sets. Some of the time is repeated work, because each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses. On the RTX 4090 every block has few tokens, so each kernel finishes before the GPU can fill up.</p>
 
 
 

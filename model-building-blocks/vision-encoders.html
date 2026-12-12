@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor">
+        <meta name="description" content="Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor">
       
       
       
@@ -661,10 +661,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-image" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per image
       
     </span>
   </a>
@@ -1193,6 +1193,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/lingbot-va.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LingBot-VA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/fast-wam.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fast-WAM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/v-jepa-2-ac.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    V-JEPA 2-AC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/cosmos-3-edge.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cosmos 3 Edge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1394,10 +1506,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-roofline-vs-measured" class="md-nav__link">
+  <a href="#32-time-per-image" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 Roofline vs measured
+        3.2 Time per image
       
     </span>
   </a>
@@ -1453,7 +1565,7 @@
 
 <h1 class="note-title" id="vision-encoders">Vision Encoders</h1>
 <h2 id="foreword">Foreword</h2>
-<p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.</p>
+<p>A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. With one image, the RTX 4090 runs every encoder faster than Thor, and Thor, with little bandwidth for its compute, spends most of each pass waiting on memory. On Thor, one SigLIP 224 image takes 7.4 ms. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the RTX 4090 and Thor.</p>
 <h2 id="1-background">1. Background</h2>
 <h3 id="11-vit-vs-cnn">1.1 ViT vs CNN</h3>
 <p>A CNN builds up its view of the image slowly: each layer looks at a small window, so two distant parts of the image only meet after many layers. A <a href="https://cameronrwolfe.substack.com/p/vision-transformers" target="_blank">vision transformer (ViT)</a> lets every patch see the whole image from the first layer. When pretrained on very large datasets it beats CNNs on accuracy. With less data, CNNs still win.</p>
@@ -1461,34 +1573,31 @@
   <img alt="Left: a CNN passes the image through Conv 1, 2 and 3, each looking at a small window, then an MLP. Right: a Vision Transformer cuts the image into patches, projects each to a token, adds a summary token, runs L transformer blocks (LayerNorm, multi-head attention, LayerNorm, MLP, each with a skip connection), and an MLP head outputs the class" src="../assets/vision-encoders/cnn-vs-vit.svg" width="85%" />
 </figure>
 <h3 id="12-patchify">1.2 Patchify</h3>
-<p>ViT-B/16 turns a 224 × 224 image into tokens with patch size <span class="arithmatex">\(p = 16\)</span> and width <span class="arithmatex">\(D = 768\)</span>:</p>
-<figure>
-  <img alt="Patchify in five steps: a [3, 224, 224] image is cut into 196 patches of [3, 16, 16], flattened to [196, 768], projected by a learned [768, 768] matrix to [196, 768] patch embeddings, given a class token to make [197, 768], and added to a learned [197, 768] position table to give the final [197, 768] tokens" src="../assets/vision-encoders/patchify.svg" width="100%" />
-</figure>
-<p>The class token is where the classifier reads its answer. The position table tells the model where each patch came from, since attention treats tokens as an unordered set. In general:</p>
+<p>ViT-B/16 turns a 224 × 224 image into tokens with patch size <span class="arithmatex">\(p = 16\)</span> and width <span class="arithmatex">\(D = 768\)</span>. The class token is where the classifier reads its answer. The position table tells the model where each patch came from, since attention treats tokens as an unordered set. In general, an <span class="arithmatex">\(H \times W\)</span> image gives this many patch tokens:</p>
 <div class="arithmatex">\[
 N = \frac{H}{p} \cdot \frac{W}{p}
 \]</div>
+<figure>
+  <img alt="Patchify in five steps: a [3, 224, 224] image is cut into 196 patches of [3, 16, 16], flattened to [196, 768], projected by a learned [768, 768] matrix to [196, 768] patch embeddings, given a class token to make [197, 768], and added to a learned [197, 768] position table to give the final [197, 768] tokens" src="../assets/vision-encoders/patchify.svg" width="100%" />
+</figure>
 <h3 id="13-the-encoder-block">1.3 The encoder block</h3>
 <p>Each block mixes information across tokens with attention, then processes each token on its own with an MLP:</p>
-<figure>
-  <img alt="One ViT-B/16 encoder block. Attention: the [197, 768] block input is normalized and projected by W_Q, W_K and W_V into Q, K and V, each [197, 768]. Q times K transpose over the square root of 64, then softmax, gives [12, 197, 197] attention scores for 12 heads of 64. Weighting V and concatenating the heads gives [197, 768], and W_O [768, 768] projects it to the attention output, which a skip connection adds back to the input. MLP: the result is normalized and expanded to [197, 3072] with GELU, projected back down to [197, 768], and added to its input by a second skip connection, giving the [197, 768] block output. The block repeats 12 times" src="../assets/vision-encoders/encoder-block.svg" width="100%" />
-</figure>
-<p>In short:</p>
 <div class="arithmatex">\[
 X \leftarrow X + \text{Attention}(\text{Norm}(X))
 \qquad
 X \leftarrow X + \text{MLP}(\text{Norm}(X))
 \]</div>
 <p>Every token sees every other token, so the encoder processes all 197 in a single pass, with no token-by-token loop.</p>
+<figure>
+  <img alt="One ViT-B/16 encoder block. Attention: the [197, 768] block input is normalized and projected by W_Q, W_K and W_V into Q, K and V, each [197, 768]. Q times K transpose over the square root of 64, then softmax, gives [12, 197, 197] attention scores for 12 heads of 64. Weighting V and concatenating the heads gives [197, 768], and W_O [768, 768] projects it to the attention output, which a skip connection adds back to the input. MLP: the result is normalized and expanded to [197, 3072] with GELU, projected back down to [197, 768], and added to its input by a second skip connection, giving the [197, 768] block output. The block repeats 12 times" src="../assets/vision-encoders/encoder-block.svg" width="100%" />
+</figure>
 <h3 id="14-vit-output">1.4 ViT output</h3>
-<p>A classifier reads only the class token. A VLA keeps all 196 patch tokens, because grasping needs to know <em>where</em> things are, and a projector maps them to the language model's width <span class="arithmatex">\(D_\text{LM}\)</span>:</p>
+<p>A classifier reads only the class token. A VLA keeps all 196 patch tokens, because grasping needs to know <em>where</em> things are, and a projector maps them to the language model's width <span class="arithmatex">\(D_\text{LM}\)</span>. They go in front of the <span class="arithmatex">\(M\)</span> prompt tokens, and the language model then reads the image tokens like any other tokens.</p>
 <figure>
   <img alt="The [197, 768] encoder output splits two ways. An image classifier takes the [1, 768] class token and passes it through an MLP head to get a class label. A VLA drops the class token, projects the [196, 768] patch tokens to [196, D_LM] image tokens, and puts them in front of the M prompt tokens, giving a [196 + M, D_LM] language model input" src="../assets/vision-encoders/to-language-model.svg" width="100%" />
 </figure>
-<p><span class="arithmatex">\(M\)</span> is the number of prompt tokens. The language model then reads the image tokens like any other tokens.</p>
 <h3 id="15-how-they-learn">1.5 How they learn</h3>
-<p><a href="https://openai.com/index/clip/" target="_blank">CLIP</a> and <a href="https://arxiv.org/pdf/2303.15343" target="_blank">SigLIP</a> learn from image–caption pairs. <a href="https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/" target="_blank">DINOv2</a> learns from images alone.</p>
+<p><a href="https://openai.com/index/clip/" target="_blank">CLIP</a> and <a href="https://arxiv.org/pdf/2303.15343" target="_blank">SigLIP</a> learn from image–caption pairs. <a href="https://ai.meta.com/blog/dino-v2-computer-vision-self-supervised-learning/" target="_blank">DINOv2</a> learns from images alone. At inference all three are a plain ViT. A VLA leaves out the text encoder of CLIP and SigLIP, and DINOv2's released encoder is the averaged copy of the network, not the student. So <strong>the cost depends on the encoder's size and the image resolution</strong>, not on how it was trained.</p>
 <figure>
   <img alt="CLIP and DINO training. CLIP: an image and its caption, A robot., are each tokenized and encoded, and a contrastive loss pulls the matching image and caption together. DINO: a large crop of an image goes to a teacher and a small crop of the same image goes to a student, the teacher is an exponential moving average (e.m.a.) of the student, and a cross-entropy loss makes the student's output match the teacher's" src="../assets/vision-encoders/training-objectives.svg" width="100%" />
 </figure>
@@ -1524,10 +1633,9 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 </tbody>
 </table>
 </div>
-<p>At inference all three are a plain ViT. A VLA leaves out the text encoder of CLIP and SigLIP, and DINOv2's released encoder is the averaged copy of the network, not the student. So the cost depends on the encoder's size and the image resolution, not on how it was trained.</p>
 <h2 id="2-theoretical-cost">2. Theoretical cost</h2>
 <h3 id="21-flops">2.1 FLOPs</h3>
-<p>Multiplying an <span class="arithmatex">\([N, D]\)</span> matrix by a <span class="arithmatex">\([D, F]\)</span> matrix costs <span class="arithmatex">\(2NDF\)</span> FLOPs (see the roofline note). With <span class="arithmatex">\(N\)</span> tokens, width <span class="arithmatex">\(D\)</span> and MLP width <span class="arithmatex">\(F\)</span>, one encoder block does six matrix multiplies:</p>
+<p>Multiplying an <span class="arithmatex">\([N, D]\)</span> matrix by a <span class="arithmatex">\([D, F]\)</span> matrix costs <span class="arithmatex">\(2NDF\)</span> FLOPs. With <span class="arithmatex">\(N\)</span> tokens, width <span class="arithmatex">\(D\)</span> and MLP width <span class="arithmatex">\(F\)</span>, one encoder block does six matrix multiplies:</p>
 <table>
 <thead>
 <tr>
@@ -1608,7 +1716,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <div class="arithmatex">\[
 \text{Bytes} \approx 2 \cdot \text{Params}
 \]</div>
-<p>That gives an arithmetic intensity of about <strong>204 FLOP/byte</strong>: above the A100 and 4090 ridge points, below Thor's.</p>
+<p>That gives an arithmetic intensity of about <strong>204 FLOP/byte</strong>: above the 4090's ridge point, below Thor's.</p>
 <p>A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its <strong>roofline time</strong>, which section 3.2 compares with the measured times.</p>
 <details class="note">
 <summary>Derivation: ViT-B/16 bytes, intensity and roofline times</summary>
@@ -1617,12 +1725,12 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 <li>12 blocks: <span class="arithmatex">\(\approx 84.9\)</span>M, plus the patch projection (<span class="arithmatex">\(768 \times 768 \approx 0.6\)</span>M), biases and position table, giving <strong>≈ 86M</strong></li>
 <li>FP16: <span class="arithmatex">\(86\text{M} \times 2\)</span> bytes <span class="arithmatex">\(\approx\)</span> <strong>172 MB</strong></li>
 <li>Activations: <span class="arithmatex">\(197 \times 768 \times 2\)</span> bytes <span class="arithmatex">\(\approx 0.3\)</span> MB and <span class="arithmatex">\(197 \times 3072 \times 2\)</span> bytes <span class="arithmatex">\(\approx 1.2\)</span> MB</li>
-<li>Intensity: <span class="arithmatex">\(35.1\text{G} \div 172\text{MB} \approx\)</span> <strong>204 FLOP/byte</strong>, against ridge points of 153, 164 and 945</li>
-<li>Peaks, BF16 dense: A100 312 TFLOP/s and 2,039 GB/s, RTX 4090 165.2 TFLOP/s and 1,008 GB/s, Thor 258 TFLOP/s and 273 GB/s</li>
+<li>Intensity: <span class="arithmatex">\(35.1\text{G} \div 172\text{MB} \approx\)</span> <strong>204 FLOP/byte</strong>, against ridge points of 164 and 945</li>
+<li>Peaks, BF16 dense: RTX 4090 165.2 TFLOP/s and 1,008 GB/s, Thor 258 TFLOP/s and 273 GB/s</li>
 <li>Roofline time at batch 1, for the encoders of 2.4 and their weights: <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s},\ \text{bytes} \div \text{peak bandwidth})\)</span></li>
-<li>SigLIP 224, 219 GFLOPs and 0.82 GB: <span class="arithmatex">\(219\text{G} \div 312\text{T} \approx 0.70\)</span> ms on the A100, <span class="arithmatex">\(219\text{G} \div 165.2\text{T} \approx 1.33\)</span> ms on the 4090, and <span class="arithmatex">\(0.82\text{GB} \div 273\text{GB/s} \approx 3.0\)</span> ms on Thor, where bandwidth sets it</li>
-<li>SigLIP 384, 666 GFLOPs and 0.83 GB: 2.13, 4.03 and 3.04 ms</li>
-<li>DINOv2 224, 162 GFLOPs and 0.61 GB: 0.52, 0.98 and 2.23 ms</li>
+<li>SigLIP 224, 219 GFLOPs and 0.82 GB: <span class="arithmatex">\(219\text{G} \div 165.2\text{T} \approx 1.33\)</span> ms on the 4090, and <span class="arithmatex">\(0.82\text{GB} \div 273\text{GB/s} \approx 3.0\)</span> ms on Thor, where bandwidth sets it</li>
+<li>SigLIP 384, 666 GFLOPs and 0.83 GB: 4.03 and 3.04 ms</li>
+<li>DINOv2 224, 162 GFLOPs and 0.61 GB: 0.98 and 2.23 ms</li>
 </ul>
 </details>
 <h3 id="23-resolution-scaling">2.3 Resolution scaling</h3>
@@ -1694,39 +1802,29 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 </table>
 <p>SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs DINOv2 next to it. The 384 checkpoint, common in open VLMs, tests the resolution scaling from 2.3 on a real released encoder.</p>
 <h2 id="3-profiling">3. Profiling</h2>
-<p>This section measures the three encoders on the A100, RTX 4090 and Thor.</p>
 <h3 id="31-setup">3.1 Setup</h3>
 <ul>
-<li><strong>Models:</strong> SigLIP So400m/14 at 224 and 384, and DINOv2 ViT-L/14 at 224, in BF16. Each run returns all patch tokens, which is what a VLA uses.</li>
-<li><strong>Timing:</strong> 20 warmup passes, then the median of 100 timed passes. The input is already on the GPU, so preprocessing and the copy from the CPU are not included.</li>
+<li><strong>Timing:</strong> each pass returns all patch tokens, which is what a VLA uses. 20 warmup passes, then the median of 100 timed passes. The input is already on the GPU, so preprocessing and the copy from the CPU are not included.</li>
 <li><strong>CUDA graphs:</strong> each pass is recorded once and replayed, so the timings measure the GPU, not the host CPU.</li>
 <li><strong>Batch sizes:</strong> 1 to 64. Batch 1 is the robot case, and batch 3 is three cameras.</li>
 </ul>
-<h3 id="32-roofline-vs-measured">3.2 Roofline vs measured</h3>
-<p>Each encoder's roofline time at batch 1 from section 2.2, against its measured time:</p>
+<h3 id="32-time-per-image">3.2 Time per image</h3>
+<p>Each encoder's measured time per image at batch 1 on each GPU, split into matmul and vector kernels:</p>
 <figure>
-  <img alt="Time per image at batch 1, three panels side by side, one per encoder, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. SigLIP 224: A100 0.7 and 3.4 ms, RTX 4090 1.3 and 3.0 ms, Thor 3.0 and 7.4 ms. SigLIP 384: A100 2.1 and 7.2 ms, RTX 4090 4.0 and 9.2 ms, Thor 3.0 and 13.6 ms. DINOv2 224: A100 0.5 and 2.9 ms, RTX 4090 1.0 and 2.5 ms, Thor 2.2 and 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor" src="../assets/vision-encoders/ideal-vs-measured.svg" width="100%" />
+  <img alt="Measured time per image at batch 1 as stacked bars, one group per encoder, one bar per GPU, split into matmul and vector. SigLIP 224: RTX 4090 3.0 ms, Thor 7.4 ms. SigLIP 384: RTX 4090 9.2 ms, Thor 13.6 ms. DINOv2 224: RTX 4090 2.5 ms, Thor 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor" src="../assets/vision-encoders/ideal-vs-measured.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>A bigger GPU does not help with one small image.</strong> The A100's extra compute goes unused, so the 4090 keeps up with it.</li>
-<li><strong>The small operations between the matmuls add up.</strong> The roofline leaves them out, but they cost real time, most of all on Thor.</li>
-</ul>
+<p><strong>The RTX 4090 is faster than Thor on every encoder</strong>, and the gap is smallest at 384 pixels, where each matmul has the most work. The vector kernels between the matmuls add real time on both GPUs and the most on Thor.</p>
 <h3 id="33-utilization-over-time">3.3 Utilization over time</h3>
-<p>One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time, height its estimated share of peak FLOPS or DRAM bandwidth, whichever is higher. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running.</p>
+<p>One SigLIP 224 pass at batch 1 on Thor with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.</p>
 <figure>
-  <img alt="One SigLIP 224 pass at batch 1 per GPU, with each kernel drawn as a bar as long as it ran and as tall as its share of peak FLOPS or DRAM bandwidth, colored matmul or vector, plus one enlarged block. A100: 3.9 ms, 359 kernels, matmul bars at 20 to 35%, 23% on average. RTX 4090: 3.1 ms, 356 kernels, matmul bars at 55 to 75%, 53% on average. Thor: 7.5 ms, 330 kernels, matmul bars near 90%, 70% on average. There are few gaps with no kernel running" src="../assets/vision-encoders/timeline.svg" width="100%" />
+  <img alt="One SigLIP 224 pass at batch 1 on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average" src="../assets/vision-encoders/timeline.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Kernels too small.</strong> The GPU is almost always busy but rarely full, because one image gives each matmul too little work to spread over a large GPU.</li>
-<li><strong>Waiting on memory.</strong> Thor has little bandwidth for its compute, so its matmuls wait for data even with one image.</li>
-</ul>
+<p>Thor is almost always busy but far from its compute limit. One image gives each matmul little work, and Thor has little bandwidth for its compute, so its matmuls spend their time <strong>waiting on memory</strong>. The RTX 4090 uses a larger share of its compute and a smaller share of its bandwidth, but one image is too little work to fill it either.</p>
 <h3 id="34-larger-batches">3.4 Larger batches</h3>
 <figure>
-  <img alt="Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The A100 climbs from 57 to 93 TFLOPS at batch 1 to 141 to 160 at batch 64. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8" src="../assets/vision-encoders/tflops-vs-batch.svg" width="100%" />
+  <img alt="Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8" src="../assets/vision-encoders/tflops-vs-batch.svg" width="100%" />
 </figure>
-<ul>
-<li><strong>Batching helps fill a large GPU.</strong> Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.</li>
-</ul>
+<p>More images in one pass give each matmul more work, so the RTX 4090 climbs steadily with batch size. Thor gains much less and peaks at a few images. Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.</p>
 
 
 
