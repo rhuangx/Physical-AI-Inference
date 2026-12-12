@@ -23,7 +23,6 @@ ve, vb = ov.ve, ov.vb
 svg, text, line, legend, INK, MUTED, EDGE = ve.svg, ve.text, ve.line, ve.charts.legend, ve.INK, ve.MUTED, "#94a3b8"
 from plot_style import HEADING, LABEL, SMALL  # noqa: E402 (common/ is on the path once the script above is loaded)
 VIS, LM, ACT = (c for _, c in vb.PARTS)
-COMPUTE, MEMORY = "#6250d6", "#2a9d8f"
 
 # (label, results folder, timeline case, key in the results file, LIBERO %)
 MODELS = [("RT-1", "rt-1/torch", "rt1-b1", None, None), ("Octo-Base", "octo", "octo-base-b1", None, 75.1),
@@ -119,25 +118,13 @@ def fig_openvla():
     return svg(900, top + rh * len(rows) + 48, b)
 
 
-def fig_hbars(names, panels, keys, xlabel, left):
-    """One panel per GPU on one 0 to 100 axis. panels: [(GPU, [[(value, colour)] per name])], the bars of a name side by side."""
-    pw, gap, bh, pad = (1000 - left - 2 * 46 - 46) / 3, 46, 17, 12
-    top, rh = 76, len(panels[0][1][0]) * bh + pad
-    ph = rh * len(names)
-    b = legend(keys, left, 24)
-    b += [text(left - 10, top + (i + 0.5) * rh + 4.5, n, LABEL, INK, 600, "end") for i, n in enumerate(names)]
-    for p, (gpu, rows) in enumerate(panels):
-        x0 = left + p * (pw + gap)
-        b.append(text(x0, top - 14, gpu, HEADING, INK, 700))
-        for v in (0, 50, 100):
-            b += [line(x0 + v / 100 * pw, top, x0 + v / 100 * pw, top + ph), text(x0 + v / 100 * pw, top + ph + 18, str(v), SMALL, MUTED, anchor="middle")]
-        b.append(text(x0 + pw / 2, top + ph + 38, xlabel, SMALL, MUTED, anchor="middle"))
-        for i, bars in enumerate(rows):
-            for j, (v, color) in enumerate(bars):
-                y = top + i * rh + pad / 2 + j * bh
-                b += [f'<rect x="{x0:.1f}" y="{y}" width="{v / 100 * pw:.1f}" height="{bh - 1}" rx="1.5" fill="{color}"/>',
-                      halo(text(x0 + v / 100 * pw + 5, y + bh / 2 + 4, f"{v:.0f}%", SMALL, INK, 600))]
-    return svg(1000, top + ph + 48, b)
+def fig_share_bars(names, use):
+    """Two panels of bars going up on one 0 to 100 scale, the average share of peak compute and of peak memory bandwidth
+    over one step, one group per model with the RTX 4090's bar next to Thor's. use: [(GPU, [(compute %, memory %) per name])]."""
+    color = {g: c for _, g, c in ve.GPUS}
+    panels = [ve.fig_vbars([(n, [("", [(rows[i][p], color[g])], f"{rows[i][p]:.0f}") for g, rows in use]) for i, n in enumerate(names)],
+                           [(g, color[g]) for g, _ in use], "Share (%)", 25, ymax=100) for p in (0, 1)]
+    return ve.stack_panels(panels, ["Share of peak compute", "Share of peak memory bandwidth"])
 
 
 def main():
@@ -147,12 +134,11 @@ def main():
         rows = []
         for name, folder, case, key, libero in MODELS:
             c, m = limits(dict(ve.load_timelines(RESULTS / folder, case))[gpu])
-            rows.append([(c, COMPUTE), (m, MEMORY)])
+            rows.append((c, m))
             print(f"{gpu}, {name}: {step_ms(folder, key, slug):.1f} ms, LIBERO {libero}, compute {c:.0f}%, memory {m:.0f}%")
         use.append((gpu, rows))
     for name, chart in (("steps.svg", fig_steps()), ("accuracy-vs-speed.svg", fig_accuracy()), ("openvla-actions.svg", fig_openvla()),
-                        ("compute-vs-memory.svg", fig_hbars([m[0] for m in MODELS], use, [("Compute", COMPUTE), ("Memory bandwidth", MEMORY)],
-                                                            "Share of peak (%)", 120))):
+                        ("compute-vs-memory.svg", fig_share_bars([m[0] for m in MODELS], use))):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

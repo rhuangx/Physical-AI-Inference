@@ -124,7 +124,7 @@ def floor_per_action(model, steps, peaks):
 
 
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time of each VLA's language model passes in one action, split into matmul and vector."""
+    """Measured (CUDA-graph) time of each VLA's language model passes in one action, split into matmul and vector."""
     panels = []
     for title, model, kind, n, times in (("π0: prefill, 800 tokens", "gemma2b", "prefill", 800, 1),
                                          ("OpenVLA: prefill, 280 tokens", "llama2_7b", "prefill", 280, 1),
@@ -139,7 +139,7 @@ def fig_ideal(data):
                          ve.kernel_terms(times * measured(g["sweep"], model, kind, n), share)))
             print(title, g["label"], round(bars[-1][1], 1), [round(t, 1) for t in bars[-1][2]], round(sum(bars[-1][2]), 1), f"{sum(bars[-1][2]) / bars[-1][1]:.2f}x")
         panels.append((title, bars))
-    return ve.fig_roofline_bars(panels, "Time per action (ms)", pw=264)
+    return ve.fig_measured(panels, "Time per action (ms)")
 
 
 TIMELINES = [("π0 prefill", "gemma2b-prefill-800"), ("OpenVLA decode", "llama2_7b-decode-280")]
@@ -153,7 +153,7 @@ def main():
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
     for name, case in (("timeline-prefill.svg", "gemma2b-prefill-800"), ("timeline-decode.svg", "llama2_7b-decode-280")):
-        (OUT / name).write_text(charts.fig_timeline_split(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], section_avg=False))
+        (OUT / name).write_text(charts.fig_timeline_split(ve.timeline_rows(RESULTS, case, ("Thor",)), OP_CLASSES[:2], section_avg=False))
         print("wrote", OUT / name)
     for title, model, n, steps in CASES:
         for g in data.values():

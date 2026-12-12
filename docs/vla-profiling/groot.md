@@ -6,7 +6,7 @@ title: "GR00T N1.7"
 
 ## Foreword
 
-GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from [EgoScale](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. The diffusion transformer takes the most time on both GPUs, because each denoising step reads all of its weights again. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
+GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from [EgoScale](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. The diffusion transformer takes the most time on both GPUs, because each denoising step reads all of its weights again. On Thor, one GR00T N1.7 step, a chunk of 40 actions, takes 74.3 ms. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -112,22 +112,22 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 - **One step:** the ViT on each frame, one pass of the language model over 141 tokens, the 4 refining layers, and 4 denoising steps for a chunk of 40 actions.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per step
 
-One step's roofline time from section 2.2, against its measured time. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:
+One step's measured time on each GPU, split by block. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:
 
 <figure markdown="span">
-  ![GR00T N1.7 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. RTX 4090: roofline 15.0 ms, measured 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: roofline 54.1 ms, measured 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
+  ![Measured GR00T N1.7 time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The action part is the slowest on both GPUs, as the roofline predicts, because the diffusion transformer is large and every denoising step reads all of its weights again. **The RTX 4090 finishes first**. Thor is slower but comes closer to its own roofline, because its memory sets the pace and its kernels keep it busy.
+The action part is the slowest on both GPUs, because the diffusion transformer is large and **every denoising step reads all of its weights again**. The RTX 4090 finishes first, and Thor is slower because its memory sets the pace.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor, with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. RTX 4090: 28.7 ms, peak FLOP/s vision encoder 47%, language model 37%, action 15%, 24% on average, and peak DRAM bandwidth 52%, 63%, 57%, 56% on average. Thor: 75.6 ms, FLOP/s 12%, 8%, 3%, 6% on average, DRAM 75%, 80%, 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }
+  ![One GR00T N1.7 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. 75.6 ms in all. Peak FLOP/s: vision encoder 12%, language model 8%, action 3%, 6% on average. Peak DRAM bandwidth: vision encoder 75%, language model 80%, action 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }
 </figure>
 
-Every block has few tokens, so on the RTX 4090 the kernels are too small and each one finishes before the GPU can fill up. Thor is the opposite. It is well used in every block and spends the step waiting on memory, which its bandwidth sets. Some of the time on both GPUs is repeated work, because each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses.
+Thor is well used in every block and spends the step waiting on memory, which its bandwidth sets. Some of the time is repeated work, because each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses. On the RTX 4090 every block has few tokens, so each kernel finishes before the GPU can fill up.

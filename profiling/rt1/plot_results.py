@@ -286,7 +286,7 @@ def main():
                      ("transformer.svg", fig_transformer), ("action-tokens.svg", fig_action_tokens)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in vb.section3(ve, TORCH, "rt1-b1", vb.rt1, "RT-1, one step", STEP_FLOPS, STEP_BYTES, one_pass):
+    for name, chart in vb.section3(ve, TORCH, "rt1-b1", vb.rt1, "RT-1, one step", STEP_FLOPS, STEP_BYTES, one_pass, timeline_gpus=("Thor",), roofline=False):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
     latency_plots()

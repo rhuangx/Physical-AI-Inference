@@ -213,7 +213,7 @@ def main():
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("flow-matching.svg", fig_flow), ("pi05.svg", fig_pi05)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS):
+    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS, timeline_gpus=("Thor",), roofline=False):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

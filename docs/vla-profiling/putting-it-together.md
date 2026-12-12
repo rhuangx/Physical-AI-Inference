@@ -64,12 +64,12 @@ Two things differ from LIBERO. Pretraining matters more, because real scenes bri
 
 ## 3. What fills the GPU
 
-A GPU can be busy in two ways: doing math, or moving data. This chart shows how much of each peak a step uses on average, estimated from each kernel's tensor sizes and run time.
+A GPU can be busy in two ways: doing math, or moving data. The chart shows how much of each peak a step uses on average, estimated from each kernel's tensor sizes and run time, with the RTX 4090's bar next to Thor's for every model. Both panels use the same scale.
 
 **A full GPU is not a fast model.** OpenVLA keeps the memory busy because it reads all its weights again for every token, while GR00T N1.7 uses less of the 4090 and is far faster. OpenVLA-OFT is the only model that uses more compute than memory bandwidth, and only on the 4090, because it does all its work in one pass over many tokens, so each weight it reads is used many times. Thor waits on memory with every design, so its compute stays mostly idle.
 
 <figure markdown="span">
-  ![Average share of peak compute and of peak memory bandwidth over one step, one panel per GPU, compute first. RTX 4090: RT-1 7 and 27%, Octo-Base 19 and 41%, OpenVLA 18 and 72%, OpenVLA-OFT 71 and 37%, π0 40 and 40%, π0.5 40 and 45%, GR00T N1.7 24 and 56%. Thor: 2 and 63%, 2 and 69%, 4 and 82%, 19 and 63%, 11 and 66%, 10 and 72%, 6 and 78%](../assets/vla-putting-it-together/compute-vs-memory.svg){ width="100%" }
+  ![Bars going up in two panels on one 0 to 100 scale, share of peak compute on top and share of peak memory bandwidth below, one group per model with the RTX 4090's bar next to Thor's. Compute, RTX 4090 then Thor: RT-1 7 and 2%, Octo-Base 19 and 2%, OpenVLA 18 and 4%, OpenVLA-OFT 71 and 19%, π0 40 and 11%, π0.5 40 and 10%, GR00T N1.7 24 and 6%. Memory bandwidth, RTX 4090 then Thor: RT-1 27 and 63%, Octo-Base 41 and 69%, OpenVLA 72 and 82%, OpenVLA-OFT 37 and 63%, π0 40 and 66%, π0.5 45 and 72%, GR00T N1.7 56 and 78%. Every model uses less of the compute peak and more of the bandwidth peak on Thor](../assets/vla-putting-it-together/compute-vs-memory.svg){ width="100%" }
 </figure>
 
 

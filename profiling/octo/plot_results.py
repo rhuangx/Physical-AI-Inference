@@ -266,7 +266,7 @@ def main():
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("diffusion-head.svg", fig_diffusion_head)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in vb.section3(ve, RESULTS, "octo-base-b1", vb.octo, "Octo-Base, one step", STEP_FLOPS, STEP_BYTES, one_layer):
+    for name, chart in vb.section3(ve, RESULTS, "octo-base-b1", vb.octo, "Octo-Base, one step", STEP_FLOPS, STEP_BYTES, one_layer, timeline_gpus=("Thor",), roofline=False):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

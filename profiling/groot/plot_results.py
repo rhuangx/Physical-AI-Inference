@@ -262,7 +262,7 @@ def main():
                      ("diffusion-transformer.svg", fig_dit), ("robots.svg", fig_robots)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS):
+    for name, chart in ov.vb.section3_pair(ov.ve, RESULTS, MODELS, timeline_gpus=("Thor",), roofline=False):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

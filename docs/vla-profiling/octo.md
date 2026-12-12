@@ -6,7 +6,7 @@ title: "Octo"
 
 ## Foreword
 
-[Octo](https://arxiv.org/pdf/2405.12213) was one of the first open generalist robot policies, trained on 800k episodes from 25 Open X-Embodiment datasets. It comes in two sizes, Octo-Small at 27M parameters and Octo-Base at 93M, and both read the instruction through a frozen T5 encoder of 110M more. Each step it reads the last two frames from a workspace camera and a wrist camera and outputs a chunk of 4 actions with a diffusion head. T5 and the transformer together take most of each step on both GPUs, and the diffusion head's kernels are too small to keep either GPU busy. This note covers how one Octo step runs, what it should cost, and how fast Octo-Base runs on the RTX 4090 and Thor.
+[Octo](https://arxiv.org/pdf/2405.12213) was one of the first open generalist robot policies, trained on 800k episodes from 25 Open X-Embodiment datasets. It comes in two sizes, Octo-Small at 27M parameters and Octo-Base at 93M, and both read the instruction through a frozen T5 encoder of 110M more. Each step it reads the last two frames from a workspace camera and a wrist camera and outputs a chunk of 4 actions with a diffusion head. T5 and the transformer together take most of each step on both GPUs, and the diffusion head's kernels are too small to keep either GPU busy. On Thor, one Octo-Base step takes 21.0 ms. This note covers how one Octo step runs, what it should cost, and how fast Octo-Base runs on the RTX 4090 and Thor.
 
 
 
@@ -100,22 +100,22 @@ Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 - **One step:** T5 on the instruction, both CNNs on both frames, one transformer pass over 690 tokens, and 20 denoising steps of the head.
 - **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with CUDA graphs, which capture the whole step once and replay it with a single launch.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per step
 
-One step's roofline time from section 2.2, against its measured time. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:
+One step's measured time on each GPU, split by block. The vision encoder is the two CNNs, the language model is T5 and the transformer, and the action part is the diffusion head:
 
 <figure markdown="span">
-  ![Octo-Base time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. RTX 4090: roofline 3.0 ms, measured 7.4 ms, of which 0.4 ms vision encoder, 5.5 ms language model and 1.5 ms action. Thor: roofline 11.0 ms, measured 21.0 ms, of which 1.0, 17.8 and 2.2 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
+  ![Measured Octo-Base time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 7.4 ms, of which 0.4 ms vision encoder, 5.5 ms language model and 1.5 ms action. Thor: 21.0 ms, of which 1.0, 17.8 and 2.2 ms](../assets/octo/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The language model part, T5 and the transformer, takes most of the time on both GPUs. Turning the images into tokens is cheap by comparison. The diffusion head does almost no math but still takes real time, because its denoising steps run one after another and each one is too small to fill the GPU. Those small kernels leave **most of the RTX 4090's compute and bandwidth unused**.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor, with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One Octo-Base step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. T5 comes first, then the CNNs, then the transformer, then the diffusion head's 20 steps of short kernels. RTX 4090: 8.5 ms, peak FLOP/s T5 3%, vision encoder 8%, transformer 30%, action 0%, 19% on average, and peak DRAM bandwidth 34%, 33%, 56%, 9%, 41% on average. Thor: 21.4 ms, FLOP/s 0%, 1%, 3%, 0%, 2% on average, DRAM 64%, 52%, 77%, 25%, 69% on average](../assets/octo/timeline.svg){ width="100%" }
+  ![One Octo-Base step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. T5 comes first, then the CNNs, then the transformer, then the diffusion head's 20 steps of short kernels. 21.4 ms in all. Peak FLOP/s: T5 0%, vision encoder 1%, transformer 3%, action 0%, 2% on average. Peak DRAM bandwidth: T5 64%, vision encoder 52%, transformer 77%, action 25%, 69% on average](../assets/octo/timeline.svg){ width="100%" }
 </figure>
 
-The diffusion head barely uses the GPU because its kernels are too small, and the transformer's kernels do not fill the RTX 4090 either. T5 encodes the same instruction again in every step, which is repeated work. On Thor the transformer is waiting on memory, moving data close to Thor's limit while its compute sits almost unused.
+On Thor the transformer is waiting on memory, moving data close to Thor's limit while its compute sits almost unused. The diffusion head barely uses the GPU because its kernels are too small, and T5 encodes the same instruction again in every step, which is repeated work. On the RTX 4090 the transformer's kernels do not fill the GPU either.

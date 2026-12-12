@@ -6,7 +6,7 @@ title: "RT-1"
 
 ## Foreword
 
-[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. Most of each step goes to the transformer, which the released code runs once for every action token, and its kernels are so small that the RTX 4090 sits mostly idle while Thor keeps its memory busy. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
+[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. Most of each step goes to the transformer, which the released code runs once for every action token, and its kernels are so small that the RTX 4090 sits mostly idle while Thor keeps its memory busy. On Thor, one RT-1 step takes 13.5 ms. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -103,22 +103,22 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 - **One step:** what the released code does once the six-frame history is full: encode the new frame, then run the transformer 11 times over 114 tokens and detokenize the 11 action tokens.
 - **Timing:** batch 1, 20 warmup steps, then the median of 100 steps, 1,000 on Thor, with the whole step captured as one CUDA graph.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per step
 
-One step's roofline time from section 2.2, against its measured time. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
+One step's measured time on each GPU, split by block. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
 
 <figure markdown="span">
-  ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4 ms vision encoder, 7.5 ms language model and 0.09 ms action. Thor: roofline 7.1 ms, measured 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
+  ![Measured RT-1 time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 9.0 ms, of which 1.4 ms vision encoder, 7.5 ms language model and 0.09 ms action. Thor: 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The transformer takes most of the step on both GPUs, because it runs again for every action token while the vision encoder runs only once, on the newest frame. **Neither GPU comes close to its roofline.** The RTX 4090 finishes the step sooner, while Thor gets closer to its own roofline.
+The transformer takes most of the step on both GPUs, because it **runs again for every action token** while the vision encoder runs only once, on the newest frame. The RTX 4090 finishes the step sooner than Thor.
 
 ### 3.3 Utilization over time
 
-One step with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor, with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One RT-1 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. RTX 4090: 9.4 ms, peak FLOP/s vision encoder 4%, language model 9%, 7% on average, and peak DRAM bandwidth 45%, 25%, 27% on average. Thor: 14.1 ms, FLOP/s 0%, 2%, 2% on average, DRAM 54%, 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
+  ![One RT-1 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. 14.1 ms in all. Peak FLOP/s: vision encoder 0%, language model 2%, 2% on average. Peak DRAM bandwidth: vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
 </figure>
 
-Most of the step is repeated work, because every transformer pass gets the same input and a single pass would give the same action. The **kernels are too small** for a large GPU, which finishes each one before it can fill up, so the RTX 4090 sits mostly idle. Thor is small enough that the same kernels keep its memory busy.
+Most of the step is repeated work, because every transformer pass gets the same input and a single pass would give the same action. The kernels are small, but Thor is small enough that **they keep its memory busy**, while its FLOP/s strip stays nearly empty. The RTX 4090 sits mostly idle on the same kernels, because it finishes each one before it can fill up.

@@ -6,7 +6,7 @@ title: "Language Models"
 
 ## Foreword
 
-The [language model](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison){ target="_blank" } reads the image tokens from the vision encoder together with the text prompt. Some VLAs hand its state to a separate action head, others decode the actions as tokens. On both the RTX 4090 and Thor, OpenVLA's six decode steps take longer than either prefill, because each step reads all of Llama 2's weights to write a single token. This note covers how a language model runs, using the two that VLAs use most: Gemma 2B in π0 and π0.5, and Llama 2 7B in OpenVLA.
+The [language model](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison){ target="_blank" } reads the image tokens from the vision encoder together with the text prompt. Some VLAs hand its state to a separate action head, others decode the actions as tokens. On both the RTX 4090 and Thor, OpenVLA's six decode steps take longer than either prefill, because each step reads all of Llama 2's weights to write a single token. On Thor, OpenVLA's six decode steps take 343 ms, against 81.1 ms for its prefill. This note covers how a language model runs, using the two that VLAs use most: Gemma 2B in π0 and π0.5, and Llama 2 7B in OpenVLA.
 
 
 
@@ -149,35 +149,35 @@ The cache would only match the weights at about 25,000 tokens for Llama 2 and ov
 - **Decode:** one token, with 64 to 2048 tokens already in the KV cache.
 - **Timing:** batch 1, 20 warmup passes, then the median of 100, with CUDA graphs, which capture each pass once and replay it with a single launch.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per action
 
-Each VLA's language model work for one action, with its roofline time from section 2.2 against its measured time. π0 only runs a prefill. OpenVLA runs a prefill and then 6 decode steps:
+Each VLA's language model work for one action, measured on each GPU and split into matmul and vector kernels. π0 only runs a prefill. OpenVLA runs a prefill and then 6 decode steps:
 
 <figure markdown="span">
-  ![Time per action in three panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. π0's prefill of 800 tokens: RTX 4090 19.8 and 26.7 ms, Thor 14.5 and 58.8 ms. OpenVLA's prefill of 280 tokens: RTX 4090 22.2 and 34.8 ms, Thor 48.4 and 81.1 ms. OpenVLA's 6 decode steps: RTX 4090 78.6 and 96.5 ms, Thor 290 and 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per action as stacked bars in three groups on the same axis, one bar per GPU, split into matmul and vector. π0's prefill of 800 tokens: RTX 4090 26.7 ms, Thor 58.8 ms. OpenVLA's prefill of 280 tokens: RTX 4090 34.8 ms, Thor 81.1 ms. OpenVLA's 6 decode steps: RTX 4090 96.5 ms, Thor 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-Prefill and decode are limited by different things. Decode waits on memory on both GPUs, because each step reads all the weights for a single token. Prefill keeps the 4090 busy computing, but on Thor it waits on memory too. **Writing tokens is what makes a language model slow**, so π0, which only runs the prefill, avoids most of the cost.
+Prefill and decode are limited by different things. Decode waits on memory on both GPUs, because each step reads all the weights for a single token. Prefill keeps the 4090 busy computing, but on Thor it waits on memory too. Thor is slower on all three and furthest behind in decode, where its lower bandwidth matters most. **Writing tokens is what makes a language model slow**, so π0, which only runs the prefill, avoids most of the cost.
 
 ### 3.3 Utilization over time
 
-The first figure is one prefill and the second is one decode step, both with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+The first figure is one prefill and the second is one decode step on Thor, both with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
 
 **One prefill:** π0's Gemma 2B reads its whole prompt of 800 tokens in a single pass.
 
 <figure markdown="span">
-  ![One π0 prefill of 800 tokens per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Long matmul bars fill most of each pass, with short vector kernels between them. RTX 4090: 25.9 ms, 76% of peak FLOP/s and 34% of peak DRAM bandwidth on average. Thor: 61.0 ms, 21% of peak FLOP/s and 63% of peak DRAM bandwidth on average](../assets/language-models/timeline-prefill.svg){ width="100%" }
+  ![One π0 prefill of 800 tokens on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Long matmul bars fill most of the pass, with short vector kernels between them. 61.0 ms, 21% of peak FLOP/s and 63% of peak DRAM bandwidth on average](../assets/language-models/timeline-prefill.svg){ width="100%" }
 </figure>
 
-The prompt gives every matmul many tokens to work on, so the prefill is well used and the 4090 runs close to its compute limit. Thor stays further from its limit and is held back by memory rather than compute.
+The prompt gives every matmul many tokens to work on, so Thor stays busy through the prefill, but it stays far from its compute limit and is held back by memory rather than compute. The RTX 4090 runs the same prefill close to its compute limit.
 
 **One decode step:** OpenVLA's Llama 2 7B writes one token, with 280 already in the KV cache. An action takes 6 of these steps.
 
 <figure markdown="span">
-  ![One OpenVLA decode step with 280 cached tokens per GPU, drawn the same way. The matmuls barely register in the FLOP/s strip and stand tall in the DRAM strip, with runs of tiny vector kernels between them. RTX 4090: 16.1 ms, 1% of peak FLOP/s and 82% of peak DRAM bandwidth on average. Thor: 58.3 ms, 0% of peak FLOP/s and 84% of peak DRAM bandwidth on average](../assets/language-models/timeline-decode.svg){ width="100%" }
+  ![One OpenVLA decode step with 280 cached tokens on Thor, drawn the same way. The matmuls barely register in the FLOP/s strip and stand tall in the DRAM strip, with runs of tiny vector kernels between them. 58.3 ms, 0% of peak FLOP/s and 84% of peak DRAM bandwidth on average](../assets/language-models/timeline-decode.svg){ width="100%" }
 </figure>
 
-Every decode step reads all the weights to produce a single token, so the matmuls do almost no arithmetic and spend the step **waiting on memory**.
+Every decode step reads all the weights to produce a single token, so on Thor the matmuls do almost no arithmetic and spend the step **waiting on memory**.
 
 ### 3.4 Prefill
 

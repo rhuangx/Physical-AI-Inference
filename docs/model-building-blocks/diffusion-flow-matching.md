@@ -6,7 +6,7 @@ title: "Diffusion & Flow Matching"
 
 ## Foreword
 
-A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. Measured, ten denoising steps of π0's action expert take two to four times their roofline on the RTX 4090 and Thor, because each step is a long chain of small kernels, and the RTX 4090 finishes a chunk in less than half of Thor's time. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
+A VLA ends by turning what it sees into motor commands. OpenVLA decodes them as tokens from its language model. π0 and π0.5 instead hand the language model's KV cache to a small **action expert**, which generates a whole chunk of actions with **flow matching**, a close relative of diffusion. A chunk takes ten denoising steps of π0's action expert, each a long chain of small kernels, and the RTX 4090 finishes a chunk in less than half of Thor's time. On Thor, one chunk of 50 actions takes 49.4 ms. This note covers how diffusion and flow matching generate actions, and why the number of denoising steps sets the latency of the action head.
 
 
 
@@ -126,25 +126,25 @@ The chunk length barely matters. Doubling the chunk to 100 actions doubles the F
 - **Sweeps:** 1 to 10 steps, and chunks of 10 to 200 actions.
 - **Timing:** batch 1, 20 warmup runs, then the median of 100, with CUDA graphs, which capture the whole run once and replay it with a single launch.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per chunk
 
-One chunk's roofline time from section 2.2, against its measured time:
+One chunk's measured time on each GPU, split into matmul and vector kernels:
 
 <figure markdown="span">
-  ![Time per chunk, 10 steps of 50 actions, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. RTX 4090: 6.3 and 22.3 ms. Thor: 23.4 and 49.4 ms. Matmuls take the larger part on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per chunk, 10 steps of 50 actions, as stacked bars, one bar per GPU, split into matmul and vector. RTX 4090: 22.3 ms. Thor: 49.4 ms. Matmuls take the larger part on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The action expert is small, but a chunk runs it ten times, and each run is a long chain of small kernels, so the measured time sits well above the roofline on both GPUs. **The RTX 4090 finishes first**, and most of its time goes to the matmuls rather than the vector kernels.
+The action expert is small, but a chunk runs it ten times, and each run is a long chain of small kernels. **The RTX 4090 finishes first**, and most of its time goes to the matmuls rather than the vector kernels.
 
 ### 3.3 Utilization over time
 
-One denoising step with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+One denoising step on Thor with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
 
 <figure markdown="span">
-  ![One denoising step of 50 actions per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Many short kernels, mostly vector, sit low with a few taller matmuls between them. RTX 4090: 2.4 ms, 10% of peak FLOP/s and 36% of peak DRAM bandwidth on average. Thor: 5.1 ms, 3% of peak FLOP/s and 62% of peak DRAM bandwidth on average](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
+  ![One denoising step of 50 actions on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Many short kernels, mostly vector, sit low with a few taller matmuls between them. 5.1 ms, 3% of peak FLOP/s and 62% of peak DRAM bandwidth on average](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
 </figure>
 
-Each step is a long chain of tiny operations, mostly vector kernels, and **none of them can fill a large GPU**, so the RTX 4090 leaves most of its compute and bandwidth unused. Thor is small enough that the same step comes close to its memory limit instead. There most of the step goes to the matmuls, which wait on memory as they read all the weights again.
+Each step is a long chain of tiny operations, mostly vector kernels. Thor is small enough that the step comes close to its memory limit, and most of it goes to the matmuls, which **wait on memory** as they read all the weights again. On the RTX 4090 none of these kernels can fill the larger GPU, so it leaves most of its compute and bandwidth unused.
 
 ### 3.4 Steps and chunk length
 

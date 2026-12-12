@@ -81,9 +81,10 @@ def scaled(ms, split):
     return [ms * x / sum(v) for x in v]
 
 
-def section3(ve, results, case, find, title, flops, nbytes, zoom):
+def section3(ve, results, case, find, title, flops, nbytes, zoom, timeline_gpus=None, roofline=True):
     """[(file name, SVG)]: the step's roofline against its measured time, and its timeline, both by block.
-    ve is the Vision Encoders plot script, which holds the roofline bars every note shares."""
+    ve is the Vision Encoders plot script, which holds the roofline bars every note shares. timeline_gpus and
+    roofline as in section3_pair."""
     tls = ve.load_timelines(results, case)
     split = {label: block_ms(tl, find, tl["checks"]["timed_graph_median_ms"]) for label, tl in tls}
     bars = []
@@ -96,8 +97,11 @@ def section3(ve, results, case, find, title, flops, nbytes, zoom):
         bars.append((label, roof, scaled(ms, split[label])))
         print(f"{title}, {label}: roofline {roof:.2f} ms, measured {ms:.2f} ms ({ms / roof:.1f}x),",
               [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
-    return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
-            ("timeline.svg", charts.fig_timeline_split([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3]))]
+    times = (ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS) if roofline else
+             ve.fig_measured([(title, bars)], "Time per step (ms)", parts=PARTS))
+    return [("ideal-vs-measured.svg", times),
+            ("timeline.svg", charts.fig_timeline_split([(label, tl, find(tl)) for label, tl in tls
+                                                        if not timeline_gpus or label in timeline_gpus], BLOCKS[:3]))]
 
 
 def section3_pair(ve, results, models, timeline_gpus=None, roofline=True):
@@ -124,7 +128,6 @@ def section3_pair(ve, results, models, timeline_gpus=None, roofline=True):
     if roofline:
         times = ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)
     else:
-        times = ve.fig_vbars([(title, [(label, list(zip(terms, [c for _, c in PARTS])), f"{sum(terms):.0f}") for label, _, terms in bars])
-                              for title, bars in panels], PARTS, "Time per step (ms)", 100, spread=True)
+        times = ve.fig_measured(panels, "Time per step (ms)", parts=PARTS)
     return [("ideal-vs-measured.svg", times), *figs]
 

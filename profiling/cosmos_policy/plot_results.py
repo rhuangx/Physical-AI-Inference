@@ -372,7 +372,7 @@ def one_pass(ks, blocks, which=2):
 
 
 def fig_section3():
-    """3.2 roofline vs measured, 3.3 timelines, 3.4 what has to run before the actions."""
+    """3.2 measured time per step, 3.3 Thor's timeline, 3.4 what has to run before the actions."""
     tls = ov.ve.load_timelines(RESULTS, "cosmos-policy-b1")
     bars, rows = [], []
     for slug, label, _ in plot_style.GPUS:
@@ -385,8 +385,8 @@ def fig_section3():
         bars.append((label, roof, [ms[k] for k, _, _ in PARTS]))
         print(f"{label}: roofline {roof:.0f} ms, measured {sum(ms.values()):.0f} ms ({sum(ms.values()) / roof:.2f}x),",
               {k: round(v, 1) for k, v in ms.items()})
-    roofline = ov.ve.fig_roofline_bars([("Cosmos Policy, 16 actions", bars)], "Time per step (ms)", parts=[(l, c) for _, l, c in PARTS])
-    timeline = charts.fig_timeline_split([(label, tl, labelled(tl)) for label, tl in tls], PARTS[:3])
+    roofline = ov.ve.fig_measured([("Cosmos Policy, 16 actions", bars)], "Time per step (ms)", parts=[(l, c) for _, l, c in PARTS])
+    timeline = charts.fig_timeline_split([(label, tl, labelled(tl)) for label, tl in tls if label == "Thor"], PARTS[:3])
     return roofline, timeline, fig_before_action()
 
 

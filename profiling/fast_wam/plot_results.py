@@ -271,8 +271,7 @@ def split(run):
 
 
 def fig_roofline():
-    """3.2: per mode, each GPU's roofline next to its measured call, stacked by part. A GPU the model does not load on
-    is left out."""
+    """3.2: per mode, each GPU's measured call, stacked by part. A GPU the model does not load on is left out."""
     panels = {m: [] for m, _, _ in MODES}
     for slug, label, _ in plot_style.GPUS:
         d = results(slug)
@@ -289,8 +288,8 @@ def fig_roofline():
             panels[mode].append((label, roof, [ms[k] for k, _, _, _ in PARTS]))
             print(f"{label} {name}: roofline {roof:.1f} ms, measured {r['median_ms']:.1f} ms ({r['median_ms'] / roof:.2f}x), "
                   f"p95 {r['p95_ms']:.1f}, peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,", {k: round(v, 1) for k, v in ms.items()})
-    return cp.ov.ve.fig_roofline_bars([(name, panels[m]) for m, _, name in MODES], "Time per call (ms)",
-                                      parts=[(lab, c) for _, lab, c, _ in PARTS])
+    return cp.ov.ve.fig_measured([(name, panels[m]) for m, _, name in MODES], "Time per call (ms)",
+                                 parts=[(lab, c) for _, lab, c, _ in PARTS])
 
 
 def labelled(tl):

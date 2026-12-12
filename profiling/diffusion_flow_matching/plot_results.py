@@ -84,10 +84,10 @@ def fig_steps_chunk(data):
 
 
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time per chunk, 10 steps of 50 actions, split into matmul and vector."""
+    """Measured (CUDA-graph) time per chunk, 10 steps of 50 actions, split into matmul and vector."""
     bars = [(g["label"], ve.floor_ms(ACTION_FLOPS, ACTION_BYTES, g["sweep"]["peaks"]),
              ve.kernel_terms(measured(g["sweep"], 10, 50), g["profile"]["share_by_category_pct"])) for g in data.values()]
-    return ve.fig_roofline_bars([("π0 action expert, 10 steps of 50 actions", bars)], "Time per chunk (ms)")
+    return ve.fig_measured([("π0 action expert, 10 steps of 50 actions", bars)], "Time per chunk (ms)")
 
 
 def main():
@@ -96,7 +96,7 @@ def main():
     case = "expert-1step-50actions"
     figs = (("steps-chunk.svg", fig_steps_chunk(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)),
-            ("timeline.svg", charts.fig_timeline_split(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], section_avg=False)))
+            ("timeline.svg", charts.fig_timeline_split(ve.timeline_rows(RESULTS, case, ("Thor",)), OP_CLASSES[:2], section_avg=False)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)

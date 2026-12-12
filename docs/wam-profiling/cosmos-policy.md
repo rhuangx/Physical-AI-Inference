@@ -6,7 +6,7 @@ title: "Cosmos Policy"
 
 ## Foreword
 
-[Cosmos Policy](https://arxiv.org/pdf/2601.16163) turns [Cosmos-Predict2-2B](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World), a video generation model, into a robot policy without changing its architecture. The robot's state, the actions and a value become extra frames of a video, and the model denoises them together with the future camera images. This note uses the checkpoint fine-tuned on LIBERO, which scores 98.5% without any search. The surprise is that the small video VAE takes more time than all five passes of the transformer on both GPUs. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
+[Cosmos Policy](https://arxiv.org/pdf/2601.16163) turns [Cosmos-Predict2-2B](https://huggingface.co/nvidia/Cosmos-Predict2-2B-Video2World), a video generation model, into a robot policy without changing its architecture. The robot's state, the actions and a value become extra frames of a video, and the model denoises them together with the future camera images. This note uses the checkpoint fine-tuned on LIBERO, which scores 98.5% without any search. The surprise is that the small video VAE takes more time than all five passes of the transformer on both GPUs. On Thor, one step takes 1.68 s, longer than the 0.8 s its 16 actions last. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -117,25 +117,25 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 - **One step:** the VAE encode of 33 images, 5 passes of the diffusion transformer, the actions read out of their frame, and the VAE decode of the 33 future images. The actions match the released `get_action` exactly. The released function adds the work on the CPU before and after, 8 ms on the RTX 4090 and 21 ms on Thor.
 - **Timing:** batch 1, 3 warmup steps, then the median of 30, without CUDA graphs. The peak memory is 4.75 GiB on both.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per step
 
-One step's roofline time from section 2.2, against its measured time, split into the VAE encode, the 5 transformer passes and the VAE decode:
+One step's measured time on each GPU, split into the VAE encode, the 5 transformer passes and the VAE decode:
 
 <figure markdown="span">
-  ![Cosmos Policy time per step, with the roofline next to the measured time per GPU. The measured bars are split into VAE encode, diffusion transformer, VAE decode and other. RTX 4090: roofline 343 ms, measured 599 ms, of which 113.9 ms VAE encode, 273.7 ms diffusion transformer, 204.7 ms VAE decode and 7.1 ms other. Thor: roofline 510 ms, measured 1683 ms, of which 392.5, 552.9, 725.2 and 12.3 ms](../assets/cosmos-policy/ideal-vs-measured.svg){ width="100%" }
+  ![Cosmos Policy measured time per step, one bar per GPU, split into VAE encode, diffusion transformer, VAE decode and other. RTX 4090: 599 ms, of which 113.9 ms VAE encode, 273.7 ms diffusion transformer, 204.7 ms VAE decode and 7.1 ms other. Thor: 1683 ms, of which 392.5, 552.9, 725.2 and 12.3 ms](../assets/cosmos-policy/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-On both GPUs **the VAE takes more time than the transformer**, although it does less of the work, because its convolutions run further from peak than the transformer's large matrices. Those matrices keep the RTX 4090's tensor cores busy, so its transformer comes close to its roofline. Thor falls furthest behind in the VAE, where the decode alone takes longer than all the transformer passes.
+On both GPUs **the VAE takes more time than the transformer**, although it does less of the work, because its convolutions run further from peak than the transformer's large matrices. Those matrices keep the RTX 4090's tensor cores busy. Thor falls furthest behind in the VAE, where the decode alone takes longer than all the transformer passes.
 
 ### 3.3 Utilization over time
 
-One step, recorded under PyTorch's profiler, in two strips per GPU. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor, recorded under PyTorch's profiler, in two strips. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One Cosmos Policy step per GPU, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The VAE encode comes first, then 5 transformer passes, then the VAE decode. RTX 4090: 607.7 ms under the profiler, peak FLOP/s 56% in the VAE encode, 78% in the diffusion transformer and 63% in the VAE decode, 65% on average, and peak DRAM bandwidth 40%, 29% and 34%, 31% on average, with almost no gaps. Thor: 1706.9 ms, peak FLOP/s 12%, 23% and 13%, 16% on average, and peak DRAM bandwidth 49%, 59% and 47%, 50% on average, with almost no gaps](../assets/cosmos-policy/timeline.svg){ width="100%" }
+  ![One Cosmos Policy step on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The VAE encode comes first, then 5 transformer passes, then the VAE decode. 1706.9 ms under the profiler, peak FLOP/s 12% in the VAE encode, 23% in the diffusion transformer and 13% in the VAE decode, 16% on average, and peak DRAM bandwidth 49%, 59% and 47%, 50% on average, with almost no gaps](../assets/cosmos-policy/timeline.svg){ width="100%" }
 </figure>
 
-The RTX 4090 is well used. Its transformer matmuls run near peak FLOP/s while DRAM bandwidth stays well below its peak. Thor is waiting on memory in every part, which uses far more of its bandwidth than of its FLOP/s, as section 2.2 predicts. Both also do **repeated work**, because the VAE encodes every copied and blank image though only the camera images are new, and decodes future images that acting never reads.
+Thor is waiting on memory in every part, which uses far more of its bandwidth than of its FLOP/s, as section 2.2 predicts. The RTX 4090 is the other way round, with its transformer matmuls near peak FLOP/s and its bandwidth well below peak. The step also does **repeated work**, because the VAE encodes every copied and blank image though only the camera images are new, and decodes future images that acting never reads.
 
 ### 3.4 Before the action
 

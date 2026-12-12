@@ -6,7 +6,7 @@ title: "Fast-WAM"
 
 ## Foreword
 
-[Fast-WAM](https://arxiv.org/pdf/2603.16666) is a 6B World Action Model built on the Wan2.2 5B video model, with a 1B action expert next to it. It learns to predict future video in training but can skip it on the robot, reading only the current frame once before it denoises the actions. This note uses the Optional IDM [checkpoint](https://huggingface.co/yuanty/fastwam) trained on [LIBERO](https://arxiv.org/pdf/2306.03310), which runs either way: straight from the current frame, or by first imagining the future video. Measured, a first-frame call finishes inside the 0.5 s of actions the LIBERO evaluation runs between calls on Thor, an IDM call does not, and the RTX 4090 cannot even load the model. This note covers what runs in each mode, what each should cost, and how fast each runs on Thor.
+[Fast-WAM](https://arxiv.org/pdf/2603.16666) is a 6B World Action Model built on the Wan2.2 5B video model, with a 1B action expert next to it. It learns to predict future video in training but can skip it on the robot, reading only the current frame once before it denoises the actions. This note uses the Optional IDM [checkpoint](https://huggingface.co/yuanty/fastwam) trained on [LIBERO](https://arxiv.org/pdf/2306.03310), which runs either way: straight from the current frame, or by first imagining the future video. Measured, a first-frame call finishes inside the 0.5 s of actions the LIBERO evaluation runs between calls on Thor, an IDM call does not, and the RTX 4090 cannot even load the model. On Thor, a first-frame call takes 265 ms and an IDM call 931 ms. This note covers what runs in each mode, what each should cost, and how fast each runs on Thor.
 
 
 
@@ -54,11 +54,11 @@ In first-frame mode, which is Fast-WAM itself, the video expert runs once over t
 
 ### 1.6 Speed and success
 
-The model card reports scores on LIBERO, 40 tasks with 50 trials each, for both modes from this one checkpoint, and **imagining the future adds less than a point**. The reported times come from the paper, on an RTX 5090D, and from a later code update that compiles the first-frame mode, on an RTX 4090.
+The model card reports scores on LIBERO, 40 tasks with 50 trials each, for both modes from this one checkpoint, and **imagining the future adds less than a point**. The reported times come from the paper, on an RTX 5090D.
 
 | Mode | LIBERO average | Reported time per call |
 |---|---|---|
-| First frame | 97.75% | 190 ms, later 110 ms |
+| First frame | 97.75% | 190 ms |
 | IDM | 98.55% | 810 ms |
 
 
@@ -141,15 +141,15 @@ The RTX 4090 runs out of memory while loading the model, with 23.51 of its 23.52
 - **One call:** in first-frame mode T5, the VAE encode, 1 video pass that fills the KV cache and 10 action passes. IDM adds 10 video passes over 3 latent frames before the cache pass, and IDM with video adds the VAE decode of 9 frames. A call ends with the 32 actions on the CPU, and they match the released call exactly.
 - **Timing:** batch 1, 3 warmup calls, then the median of 30, in BF16 with the video and action experts compiled as the released evaluation compiles them. The peak memory is 23.3 to 24.3 GiB on Thor.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per call
 
-One call's roofline time from section 2.2 in each mode, against its measured time, split into T5, the VAE encode, the video expert's passes, the action expert's 10 passes and the VAE decode:
+One call's measured time on Thor in each mode, split into T5, the VAE encode, the video expert's passes, the action expert's 10 passes and the VAE decode:
 
 <figure markdown="span">
-  ![Fast-WAM time per call in three panels on the same axis, with the roofline next to the measured time on Thor. The measured bars are split into T5, VAE encode, video expert, action expert, VAE decode and other. First frame: Thor roofline 172 ms, measured 265 ms, of which 54.2 ms T5, 15.8 ms VAE encode, 49.8 ms video expert, 134.4 ms action expert and 10.3 ms other. IDM: Thor roofline 703 ms, measured 931 ms, of which 53.9, 15.9, 702.5, 146.8 and 12.3 ms. IDM with video: Thor roofline 769 ms, measured 1376 ms, of which 53.9 ms T5, 15.8 ms VAE encode, 704.0 ms video expert, 146.8 ms action expert, 432.2 ms VAE decode and 23.7 ms other](../assets/fast-wam/ideal-vs-measured.svg){ width="100%" }
+  ![Fast-WAM measured time per call on Thor, one bar per mode on the same axis, split into T5, VAE encode, video expert, action expert, VAE decode and other. First frame: 265 ms, of which 54.2 ms T5, 15.8 ms VAE encode, 49.8 ms video expert, 134.4 ms action expert and 10.3 ms other. IDM: 931 ms, of which 53.9, 15.9, 702.5, 146.8 and 12.3 ms. IDM with video: 1376 ms, of which 53.9 ms T5, 15.8 ms VAE encode, 704.0 ms video expert, 146.8 ms action expert, 432.2 ms VAE decode and 23.7 ms other](../assets/fast-wam/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-In first-frame mode **the action expert takes the most time**, because it runs 10 times and each pass reads all of its weights for only 32 tokens. Thor is waiting on memory there. In IDM the video expert's passes take most of the call instead, and Thor comes closest to its roofline. T5 is repeated work, since it encodes the same instruction on every call. The VAE decode runs far from both of Thor's peaks to make images that acting never reads.
+In first-frame mode **the action expert takes the most time**, because it runs 10 times and each pass reads all of its weights for only 32 tokens. Thor is waiting on memory there. In IDM the video expert's passes take most of the call instead. T5 is repeated work, since it encodes the same instruction on every call. The VAE decode runs far from both of Thor's peaks to make images that acting never reads.
 
 ### 3.3 Utilization over time
 
@@ -169,7 +169,7 @@ Thor is waiting on memory in T5 and both experts, which use far more of its band
   ![One IDM call on Thor, drawn the same way. The VAE encode and T5 come first, then 10 video passes and the cache pass, then 10 action passes. Thor: 1000.6 ms, peak FLOP/s 9% in T5, 20% in the video expert and 3% in the action expert, 15% on average, and peak DRAM bandwidth 80%, 80% and 69%, 71% on average](../assets/fast-wam/timeline-idm.svg){ width="100%" }
 </figure>
 
-The video expert's passes take most of the call, and they keep its memory busy almost the whole time, which is why Thor lands closest to its roofline in this mode. With the future frames each weight serves more tokens, so the video expert's share of peak FLOP/s on Thor rises above first-frame mode, but it is still waiting on memory.
+The video expert's passes take most of the call, and they keep its memory busy almost the whole time. With the future frames each weight serves more tokens, so the video expert's share of peak FLOP/s on Thor rises above first-frame mode, but it is still waiting on memory.
 
 ### 3.4 Before the action
 

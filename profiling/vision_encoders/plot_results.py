@@ -80,13 +80,10 @@ def measured_terms(g, model):
 def fig_vbars(groups, legend, ylabel, tick, ymax=None, spread=False):
     """Compact grouped bar chart with bars going up. groups: [(group label, [(bar label, [(value, colour)], top label)])],
     each bar's segments stacked from the bottom. legend: [(label, colour)]. ymax fixes the axis, so panels can share it.
-    spread=True fills the full canvas width, with wider bars and the gap between groups twice that between bars."""
+    spread=True uses wider bars with the same fixed gaps in every chart, centred on the canvas."""
     bw, bgap, ggap, left, top, ph, right = 40, 12, 36, 56, 64, 200, 16
     if spread:
-        n, inner = sum(len(bars) for _, bars in groups), sum(len(bars) - 1 for _, bars in groups)
-        bw = 64
-        bgap = (plot_style.WIDTH - left - right - 16 - n * bw) / (inner + 2 * (len(groups) - 1) + 1)   # half a gap at each end
-        ggap = 2 * bgap
+        bw, bgap, ggap = 64, 40, 100
     widths = [len(bars) * (bw + bgap) - bgap for _, bars in groups]
     w = max(left + sum(widths) + ggap * (len(groups) - 1) + right, left + sum(46 + 8 * len(lab) for lab, _ in legend))
     h = top + ph + 56
@@ -281,15 +278,27 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
     return svg(w, h, b)
 
 
+def fig_measured(panels, ylabel, parts=None):
+    """Measured times only, from fig_roofline_bars' panels: one group per panel, one bar per GPU stacked by part,
+    spread over the page width. Bars of a GPU the model does not fit are left out."""
+    parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
+    top = max(sum(terms) for _, bars in panels for _, _, terms in bars if terms is not None)
+    tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200, 500, 1000) if top * 1.12 / t <= 6)
+    num = lambda v: f"{v:.0f}" if v >= 99.5 else f"{v:.1f}"
+    return fig_vbars([(title, [(label, list(zip(terms, [c for _, c in parts])), num(sum(terms))) for label, _, terms in bars if terms is not None])
+                      for title, bars in panels], parts, ylabel, tick, spread=True)
+
+
 def fig_ideal(data):
-    """Roofline and measured (CUDA-graph) time per image at batch 1, one panel per encoder on a shared axis."""
-    return fig_roofline_bars([(label, [(g["label"], floor_ms(flops, nbytes, g["sweep"]["peaks"]), measured_terms(g, key)) for g in data.values()])
-                              for key, label, flops, nbytes in WORKLOADS], "Time per image (ms)")
+    """Measured (CUDA-graph) time per image at batch 1, split into matmul and vector, one group per encoder."""
+    return fig_measured([(label, [(g["label"], floor_ms(flops, nbytes, g["sweep"]["peaks"]), measured_terms(g, key)) for g in data.values()])
+                         for key, label, flops, nbytes in WORKLOADS], "Time per image (ms)")
 
 
-def timeline_rows(results, case):
-    """[(GPU label, timeline, op class per kernel)] for charts.fig_timeline_split."""
-    return [(label, tl, classify_all([k[5] for k in tl["kernels"]])) for label, tl in load_timelines(results, case)]
+def timeline_rows(results, case, gpus=None):
+    """[(GPU label, timeline, op class per kernel)] for charts.fig_timeline_split. gpus, GPU labels, keeps only those."""
+    return [(label, tl, classify_all([k[5] for k in tl["kernels"]])) for label, tl in load_timelines(results, case)
+            if not gpus or label in gpus]
 
 
 def op_split(tl):
@@ -303,7 +312,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     figs = (("tflops-vs-batch.svg", fig_tflops_vs_batch(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)),
-            ("timeline.svg", charts.fig_timeline_split(timeline_rows(RESULTS, "siglip224-b1"), OP_CLASSES[:2], section_avg=False)))
+            ("timeline.svg", charts.fig_timeline_split(timeline_rows(RESULTS, "siglip224-b1", ("Thor",)), OP_CLASSES[:2], section_avg=False)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)

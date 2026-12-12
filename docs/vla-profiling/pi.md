@@ -6,7 +6,7 @@ title: "π0 and π0.5"
 
 ## Foreword
 
-[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. The surprise is that the action expert, a tenth of the model's size, takes the most time on both GPUs. This note covers how one step of each runs, what it should cost, and how fast both run on the RTX 4090 and Thor.
+[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. The surprise is that the action expert, a tenth of the model's size, takes the most time on both GPUs. On Thor, one π0 step, a chunk of 50 actions, takes 153 ms, and one π0.5 step takes 181 ms. This note covers how one step of each runs, what it should cost, and how fast both run on the RTX 4090 and Thor.
 
 
 
@@ -113,32 +113,32 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 - **One step:** SigLIP on each frame, one prefill over 816 or 968 tokens, and 10 denoising steps for a chunk of 50 actions.
 - **Timing:** batch 1, 20 warmup steps, then the median of 1,000, with the whole step captured as one CUDA graph.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per step
 
-One step's roofline time from section 2.2, against its measured time. The vision encoder is SigLIP and the projector, the language model is Gemma 2B's prefill, and the action part is the action expert's 10 denoising steps:
+One step's measured time on each GPU, split by block. The vision encoder is SigLIP and the projector, the language model is Gemma 2B's prefill, and the action part is the action expert's 10 denoising steps:
 
 <figure markdown="span">
-  ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. π0: RTX 4090 roofline 36.8 ms, measured 65.3 ms, of which 10.7 ms vision encoder, 26.5 ms language model and 28.0 ms action. Thor roofline 107 ms, measured 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5: RTX 4090 roofline 46.1 ms, measured 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor roofline 134 ms, measured 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per step as stacked bars, one group per model, one bar per GPU, split into vision encoder, language model and action. π0, 50 actions: RTX 4090 65.3 ms, of which 10.7 ms vision encoder, 26.5 ms language model and 28.0 ms action. Thor 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5, 50 actions: RTX 4090 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The action expert is the smallest block and **the slowest on both GPUs**, because it runs again in every denoising step while SigLIP and Gemma run once. π0.5 is slower than π0 because Gemma reads a longer prompt and the action expert reads more weights in every step.
 
 ### 3.3 Utilization over time
 
-The first figure is one step of π0 and the second one step of π0.5, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of π0 and the second one step of π0.5 on Thor, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 **One π0 step:** SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.
 
 <figure markdown="span">
-  ![One π0 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then Gemma's prefill, then 10 identical denoising steps of short kernels. RTX 4090: 66.9 ms, peak FLOP/s vision encoder 37%, language model 76%, action 8%, 40% on average, and peak DRAM bandwidth 44%, 40%, 42%, 40% on average. Thor: 156.4 ms, FLOP/s 10%, 21%, 2%, 11% on average, DRAM 69%, 74%, 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
+  ![One π0 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then Gemma's prefill, then 10 identical denoising steps of short kernels. 156.4 ms in all. Peak FLOP/s: vision encoder 10%, language model 21%, action 2%, 11% on average. Peak DRAM bandwidth: vision encoder 69%, language model 74%, action 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
 </figure>
 
-Gemma's prefill is well used, because its long prompt gives the GPU plenty to do at once. The action expert is the opposite. Its kernels are too small to fill the RTX 4090, so most of the GPU sits idle. Thor is small enough that the same kernels come close to its memory limit instead, which is why Thor lands nearer its roofline.
+Gemma's prefill is well used, because its long prompt gives the GPU plenty to do at once. The action expert's kernels are small and do almost no math, but Thor is small enough that they still **keep its memory busy**. On the RTX 4090 the same kernels are too small to fill the GPU, so most of it sits idle.
 
 **One π0.5 step:** the same stages, with a longer prompt and adaptive norms.
 
 <figure markdown="span">
-  ![One π0.5 step per GPU, drawn the same way. RTX 4090: 76.6 ms, peak FLOP/s vision encoder 37%, language model 77%, action 7%, 40% on average, and peak DRAM bandwidth 44%, 41%, 50%, 45% on average. Thor: 185.7 ms, FLOP/s 10%, 21%, 2%, 10% on average, DRAM 69%, 75%, 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
+  ![One π0.5 step on Thor, drawn the same way. 185.7 ms in all. Peak FLOP/s: vision encoder 10%, language model 21%, action 2%, 10% on average. Peak DRAM bandwidth: vision encoder 69%, language model 75%, action 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
 </figure>
 
 The adaptive norms add kernels and weights to every denoising step, so π0.5 leans harder on memory than π0.

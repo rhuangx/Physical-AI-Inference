@@ -46,13 +46,13 @@ The 4090 has several times Thor's memory bandwidth but less dense FP16 compute. 
 
 Every NVIDIA GPU is built from the same nested blocks:
 
-| Level | RTX 4090 | Thor | What it is |
+| Level | RTX 4090 | Thor | Role in the GPU |
 |---|---|---|---|
-| GPC (Graphics Processing Cluster) | 11 | 3 | Top-level group of TPCs |
-| TPC (Texture Processing Cluster) | 64 | 10 | Pair of SMs |
-| SM (Streaming Multiprocessor) | 128 | 20 | Runs thread blocks using its own registers and shared memory |
-| CUDA cores per SM | 128 | 128 | FP32 lane: one fused multiply-add (2 FLOPs) per clock |
-| Tensor Cores per SM | 4 (4th gen) | 4 (5th gen) | Matrix multiply-accumulate unit (D = A × B + C) for low-precision math |
+| GPC (Graphics Processing Cluster) | 11 | 3 | Major GPU partition that contains several TPCs |
+| TPC (Texture Processing Cluster) | 64 | 10 | Hardware cluster that contains two SMs |
+| SM (Streaming Multiprocessor) | 128 | 20 | Runs CUDA thread blocks, schedules their warps, and provides registers and shared memory |
+| CUDA cores per SM | 128 | 128 | Executes scalar FP32 arithmetic for individual threads. One fused multiply-add counts as two FLOPs |
+| Tensor Cores per SM | 4 (4th gen) | 4 (5th gen) | Executes tiled matrix multiply-accumulate operations used by workloads such as neural network inference |
 
 
 Without Tensor Cores, the CUDA cores peak at *cores × 2 FLOPs × clock*: **82.6 TFLOPS** FP32 on the 4090 and **8** on Thor. In practice, elementwise ops like softmax and layer norm rarely hit this ceiling: they do only a few FLOPs per byte loaded, so memory bandwidth limits them first.

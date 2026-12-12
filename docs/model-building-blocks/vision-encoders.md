@@ -6,7 +6,7 @@ title: "Vision Encoders"
 
 ## Foreword
 
-A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. Measured with one image, every encoder runs two to five times slower than its roofline, and Thor, with little bandwidth for its compute, spends that time waiting on memory. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the RTX 4090 and Thor.
+A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. With one image, the RTX 4090 runs every encoder faster than Thor, and Thor, with little bandwidth for its compute, spends most of each pass waiting on memory. On Thor, one SigLIP 224 image takes 7.4 ms. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -175,25 +175,25 @@ SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs 
 - **CUDA graphs:** each pass is recorded once and replayed, so the timings measure the GPU, not the host CPU.
 - **Batch sizes:** 1 to 64. Batch 1 is the robot case, and batch 3 is three cameras.
 
-### 3.2 Roofline vs measured
+### 3.2 Time per image
 
-Each encoder's roofline time at batch 1 from section 2.2, against its measured time:
+Each encoder's measured time per image at batch 1 on each GPU, split into matmul and vector kernels:
 
 <figure markdown="span">
-  ![Time per image at batch 1, three panels side by side, one per encoder, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. SigLIP 224: RTX 4090 1.3 and 3.0 ms, Thor 3.0 and 7.4 ms. SigLIP 384: RTX 4090 4.0 and 9.2 ms, Thor 3.0 and 13.6 ms. DINOv2 224: RTX 4090 1.0 and 2.5 ms, Thor 2.2 and 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per image at batch 1 as stacked bars, one group per encoder, one bar per GPU, split into matmul and vector. SigLIP 224: RTX 4090 3.0 ms, Thor 7.4 ms. SigLIP 384: RTX 4090 9.2 ms, Thor 13.6 ms. DINOv2 224: RTX 4090 2.5 ms, Thor 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-**The RTX 4090 is faster than Thor on every encoder**, even at 384 pixels, where Thor's roofline is the lower of the two. The vector kernels between the matmuls, which the roofline leaves out, add real time on both GPUs and the most on Thor.
+**The RTX 4090 is faster than Thor on every encoder**, and the gap is smallest at 384 pixels, where each matmul has the most work. The vector kernels between the matmuls add real time on both GPUs and the most on Thor.
 
 ### 3.3 Utilization over time
 
-One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+One SigLIP 224 pass at batch 1 on Thor with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
 
 <figure markdown="span">
-  ![One SigLIP 224 pass at batch 1 per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. RTX 4090: 3.1 ms, 43% of peak FLOP/s and 46% of peak DRAM bandwidth on average. Thor: 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average](../assets/vision-encoders/timeline.svg){ width="100%" }
+  ![One SigLIP 224 pass at batch 1 on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average](../assets/vision-encoders/timeline.svg){ width="100%" }
 </figure>
 
-The GPU is almost always busy but rarely full. One image gives each matmul too little work to spread over a large GPU, so the kernels are too small. Thor has little bandwidth for its compute, so its matmuls spend their time waiting on memory even with one image.
+Thor is almost always busy but far from its compute limit. One image gives each matmul little work, and Thor has little bandwidth for its compute, so its matmuls spend their time **waiting on memory**. The RTX 4090 uses a larger share of its compute and a smaller share of its bandwidth, but one image is too little work to fill it either.
 
 ### 3.4 Larger batches
 
