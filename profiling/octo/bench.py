@@ -43,7 +43,7 @@ _spec.loader.exec_module(lm)
 
 # Dense TF32 Tensor Core peak (FLOP/s) and DRAM bandwidth (bytes/s): FP32 weights with TF32 matrix math.
 # Thor has no published TF32 peak, so it uses the series' BF16 one, as in the RT-1 bench.
-TF32_PEAKS = {"A100": (156e12, 2039e9), "RTX 4090": (82.6e12, 1008e9), "Thor": (258e12, 273e9)}
+TF32_PEAKS = {"RTX 4090": (82.6e12, 1008e9), "Thor": (258e12, 273e9)}
 
 
 def sample_head(head, transformer_outputs):

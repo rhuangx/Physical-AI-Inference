@@ -6,7 +6,7 @@ title: "DreamZero"
 
 ## Foreword
 
-[DreamZero](https://arxiv.org/pdf/2602.15922) is NVIDIA's 14B World Action Model, built on the [Wan2.1](https://arxiv.org/pdf/2503.20314) video model. It generates video and actions together, one chunk at a time, and after each chunk the real camera frames replace its predicted ones in a KV cache. The [checkpoint](https://huggingface.co/GEAR-Dreams/DreamZero-DROID) used here is trained only on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Even its roofline estimate puts one call at about 3.2 s on the A100 and 5.3 s on Thor, twice and more than three times the 1.6 s its 24 actions last. This note covers how one call runs, what it should cost, and how fast it runs on the A100 and Thor.
+[DreamZero](https://arxiv.org/pdf/2602.15922) is NVIDIA's 14B World Action Model, built on the [Wan2.1](https://arxiv.org/pdf/2503.20314) video model. It generates video and actions together, one chunk at a time, and after each chunk the real camera frames replace its predicted ones in a KV cache. The [checkpoint](https://huggingface.co/GEAR-Dreams/DreamZero-DROID) used here is trained only on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Even its roofline estimate puts one call at about 5.3 s on Thor, more than three times the 1.6 s its 24 actions last. This note covers how one call runs, what it should cost, and how fast it runs on Thor.
 
 
 
@@ -92,13 +92,13 @@ The released server on one GPU, averaged over the 4 calls of the cache's cycle:
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 45.8 GB, more than the RTX 4090's 24 GB, so it runs on the A100 and Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
+The released server runs in BF16. Its weights are 45.8 GB, more than the RTX 4090's 24 GB, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
 
-| | AI | A100 (153) | Thor (945) |
-|---|---|---|---|
-| Text encoder | 339 | compute-bound | memory-bound |
-| Diffusion transformer | 706 | compute-bound | memory-bound |
-| **Whole call** | **about 700** | **compute-bound** | **memory-bound** |
+| | AI | Thor (945) |
+|---|---|---|
+| Text encoder | 339 | memory-bound |
+| Diffusion transformer | 706 | memory-bound |
+| **Whole call** | **about 700** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Transformer weights in BF16: $16.48\text{B} \times 2 \approx 33.0$ GB, read once per pass
@@ -107,6 +107,6 @@ The released server runs in BF16. Its weights are 45.8 GB, more than the RTX 409
     - One denoising pass: $33.0 + 4.3 + 41.1 \approx 78.4$ GB, and $55.3 \div 78.4 \approx 706$ FLOP/byte
     - umt5-xxl: $4.63\text{B} \times 2 \approx 9.3$ GB of weights per prompt and its activations over 512 tokens, $4.84 \div 14.3 \approx 339$ FLOP/byte
     - Memory at the end of a cycle: 45.8 GB of weights and two KV caches of 6,160 tokens, $2 \times 6160 \times 0.82 \approx 10.1$ GB
-    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, Thor 258 and 273. Ridge points 153 and 945
-    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up: A100 about 3.2 s, set by compute, and Thor about 5.3 s, set by bandwidth
-    - A chunk of 24 actions at 15 Hz lasts 1.6 s. Roofline time over chunk time: A100 2.0, Thor 3.3
+    - BF16 peaks: Thor 258 TFLOPS and 273 GB/s. Ridge point 945
+    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up: Thor about 5.3 s, set by bandwidth
+    - A chunk of 24 actions at 15 Hz lasts 1.6 s. Roofline time over chunk time: Thor 3.3

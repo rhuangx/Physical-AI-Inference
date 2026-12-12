@@ -65,7 +65,7 @@ BLOCKS = OrderedDict([
 BLOCK_FLOPS = {"vision_encoder": 3.39e9, "language_model": 53.0e9, "diffusion": 0.0, "other": 0.33e9}
 
 # Peak FLOP/s and DRAM bandwidth per GPU, and the precision each peak assumes.
-PEAKS = {"A100": (156e12, 2039e9, "dense TF32"), "RTX 4090": (82.6e12, 1008e9, "dense TF32"),
+PEAKS = {"RTX 4090": (82.6e12, 1008e9, "dense TF32"),
          "Thor": (258e12, 273e9, "dense BF16, the series' Thor entry (TF32 is lower)")}
 T = 6                                                  # frames of history
 NVTX = {"on": True}

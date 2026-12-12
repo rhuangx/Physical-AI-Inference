@@ -63,7 +63,6 @@ CONFIGS = {
 # Dense BF16/FP16 Tensor Core peak (FLOP/s) and DRAM bandwidth (bytes/s),
 # matching the GPU Architecture and Roofline notes.
 GPU_PEAKS = {
-    "A100-SXM4-80GB": (312e12, 2039e9),
     "RTX 4090": (165.2e12, 1008e9),
     "Thor": (258e12, 273e9),
 }
@@ -76,9 +75,6 @@ def gpu_peaks(name):
     for key, peaks in GPU_PEAKS.items():
         if key in name:
             return key, peaks
-    if "A100" in name:
-        print(f"WARNING: {name} is not the A100 80GB SXM. Peaks and predictions assume SXM.")
-        return "A100-SXM4-80GB", GPU_PEAKS["A100-SXM4-80GB"]
     print(f"WARNING: no peaks known for {name}. Roofline columns will be empty.")
     return None, (None, None)
 

@@ -6,7 +6,7 @@ title: "RT-1"
 
 ## Foreword
 
-[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. Most of each step goes to the transformer, which the released code runs once for every action token, and its kernels are so small that a desktop RTX 4090 is the fastest of the three GPUs and the A100 is no faster than Thor. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
+[RT-1](https://arxiv.org/pdf/2212.06817) was one of the first robot transformers trained on large-scale real-world data. It has 35M parameters, reads the last six camera frames and an instruction, and outputs an action three times a second. It is the first VLA this series profiles end to end. Most of each step goes to the transformer, which the released code runs once for every action token, and its kernels are so small that the RTX 4090 sits mostly idle while Thor keeps its memory busy. This note covers how one RT-1 step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -79,9 +79,9 @@ The released code, whose schedule section 3 measures, encodes only the newest fr
 
 RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is for BF16.
 
-| | AI | A100 (77) | RTX 4090 (82) | Thor (945) |
-|---|---|---|---|---|
-| **Whole step** | **29** | **memory-bound** | **memory-bound** | **memory-bound** |
+| | AI | RTX 4090 (82) | Thor (945) |
+|---|---|---|---|
+| **Whole step** | **29** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights: $35.0\text{M} \times 4$ bytes $\approx 140$ MB, 62 MB on the image side and 77 MB in the transformer
@@ -90,8 +90,8 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
     - Largest single tensor: the second stage's first expansion, $150 \times 150 \times 144 \times 4$ bytes $\approx 13$ MB
     - Transformer activations per layer, $T = 114$: the inputs and outputs of the two LayerNorms, Q, K and V, the output projection, the feed-forward layer and the two residual adds come to 30 tensors of $T \times 512$, and the attention scores, their softmax and the weighted sum read or write 4 tensors of $8 \times T \times T$. In FP32 that is 8.7 MB per layer, 69 MB per pass and $11 \times 69 \approx 0.76$ GB per step
     - Intensity: $56.7\text{ G} \div (0.91 + 0.27 + 0.76)\text{ GB} \approx 29$ FLOP/byte. Weights only: $56.7\text{ G} \div 0.91\text{ GB} \approx 62$
-    - TF32 ridge points: A100 $156\text{ TFLOPS} \div 2{,}039\text{ GB/s} \approx 77$, RTX 4090 $82.6 \div 1{,}008 \approx 82$
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: A100 $\max(56.7\text{ G} \div 156\text{ T}, 1.94\text{ GB} \div 2{,}039\text{ GB/s}) = \max(0.36, 0.95) = 0.95$ ms, RTX 4090 $\max(0.69, 1.92) = 1.92$ ms, Thor $\max(0.22, 7.11) = 7.11$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. All three are set by bandwidth
+    - TF32 ridge point: RTX 4090 $82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82$
+    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: RTX 4090 $\max(56.7\text{ G} \div 82.6\text{ T}, 1.94\text{ GB} \div 1{,}008\text{ GB/s}) = \max(0.69, 1.92) = 1.92$ ms, Thor $\max(0.22, 7.11) = 7.11$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. Both are set by bandwidth
 
 
 
@@ -108,17 +108,17 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 One step's roofline time from section 2.2, against its measured time. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
 
 <figure markdown="span">
-  ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 0.95 ms, measured 13.7 ms, of which 2.5 ms vision encoder, 11.1 ms language model and 0.15 ms action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4, 7.5 and 0.09 ms. Thor: roofline 7.1 ms, measured 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
+  ![RT-1 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. RTX 4090: roofline 1.9 ms, measured 9.0 ms, of which 1.4 ms vision encoder, 7.5 ms language model and 0.09 ms action. Thor: roofline 7.1 ms, measured 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The transformer takes most of the step on every GPU, because it runs again for every action token while the vision encoder runs only once, on the newest frame. **A bigger GPU does not always help.** The RTX 4090 is the fastest, while the A100 sits furthest from its roofline and is no faster than Thor.
+The transformer takes most of the step on both GPUs, because it runs again for every action token while the vision encoder runs only once, on the newest frame. **Neither GPU comes close to its roofline.** The RTX 4090 finishes the step sooner, while Thor gets closer to its own roofline.
 
 ### 3.3 Utilization over time
 
 One step with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One RT-1 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. A100: 14.6 ms, peak FLOP/s vision encoder 1%, language model 3%, 3% on average, and peak DRAM bandwidth 15%, 8%, 9% on average. RTX 4090: 9.4 ms, FLOP/s 4%, 9%, 7% on average, DRAM 45%, 25%, 27% on average. Thor: 14.1 ms, FLOP/s 0%, 2%, 2% on average, DRAM 54%, 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
+  ![One RT-1 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. RTX 4090: 9.4 ms, peak FLOP/s vision encoder 4%, language model 9%, 7% on average, and peak DRAM bandwidth 45%, 25%, 27% on average. Thor: 14.1 ms, FLOP/s 0%, 2%, 2% on average, DRAM 54%, 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }
 </figure>
 
-Most of the step is repeated work, because every transformer pass gets the same input and a single pass would give the same action. The **kernels are too small** for a large GPU, which finishes each one before it can fill up, so the A100 and RTX 4090 sit mostly idle. Thor is small enough that the same kernels keep its memory busy, which is how it keeps up with the A100.
+Most of the step is repeated work, because every transformer pass gets the same input and a single pass would give the same action. The **kernels are too small** for a large GPU, which finishes each one before it can fill up, so the RTX 4090 sits mostly idle. Thor is small enough that the same kernels keep its memory busy.

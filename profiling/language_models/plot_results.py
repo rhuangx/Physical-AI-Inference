@@ -133,7 +133,7 @@ def fig_ideal(data):
         for g in data.values():
             prof = next(r for r in g["profile"]["models"][model]["profile"] if r["kind"] == kind and r["n"] == n)
             share = dict(prof["share_by_category_pct"])
-            # These models have no convolutions: "conv" in the A100 and 4090 profiles is PyTorch's dtype cast, a vector kernel.
+            # These models have no convolutions: "conv" in the 4090 profiles is PyTorch's dtype cast, a vector kernel.
             share["elementwise"] = share.get("elementwise", 0) + share.pop("conv", 0)
             bars.append((g["label"], times * ve.floor_ms(*COST[model][kind], g["sweep"]["peaks"]),
                          ve.kernel_terms(times * measured(g["sweep"], model, kind, n), share)))

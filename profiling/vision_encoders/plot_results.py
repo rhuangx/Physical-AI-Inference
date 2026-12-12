@@ -29,9 +29,8 @@ WORKLOADS = [("siglip224", "SigLIP So400m/14, 224", 219e9, 0.82e9), ("siglip384"
              ("dinov2_224", "DINOv2 ViT-L/14, 224", 162e9, 0.61e9)]
 ATTENTION = re.compile(r"flash_fwd|flash_bwd|fmha|efficient_attention|flash_attn")   # fused attention, as in op_class.py
 
-# Fixed colour per GPU (validated categorical slots 1-3), used in every figure.
+# Fixed colour per GPU (validated categorical slots 2-3), used in every figure.
 GPUS = [
-    ("nvidia-a100-sxm4-80gb", "A100", "#2a78d6"),
     ("nvidia-geforce-rtx-4090", "RTX 4090", "#eb6834"),
     ("nvidia-thor", "Thor", "#1baf7a"),
 ]

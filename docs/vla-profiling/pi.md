@@ -6,7 +6,7 @@ title: "π0 and π0.5"
 
 ## Foreword
 
-[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. The surprise is that the action expert, a tenth of the model's size, takes the most time on every GPU, and that is why a desktop RTX 4090 runs both models faster than an A100. This note covers how one step of each runs, what it should cost, and how fast both run on the A100, RTX 4090 and Thor.
+[π0](https://arxiv.org/pdf/2410.24164) kept a pretrained vision-language model but stopped writing actions as tokens. A small action expert reads the language model's KV cache and generates a chunk of 50 continuous actions with flow matching. [π0.5](https://arxiv.org/pdf/2504.16054) keeps that design and trains it on far broader data, so it works in homes it has never seen. Both are released with open weights. The surprise is that the action expert, a tenth of the model's size, takes the most time on both GPUs. This note covers how one step of each runs, what it should cost, and how fast both run on the RTX 4090 and Thor.
 
 
 
@@ -81,14 +81,14 @@ The released code encodes all three cameras, runs Gemma 2B once over the padded 
 
 ### 2.2 Bytes and intensity
 
-Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. The vision encoder sits almost exactly on the A100's ridge point, so there it needs both.
+Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
 
-| | π0 AI | π0.5 AI | A100 (153) | RTX 4090 (164) | Thor (945) |
-|---|---|---|---|---|---|
-| Vision encoder | 152 | 152 | memory-bound | memory-bound | memory-bound |
-| Language model | 270 | 274 | compute-bound | compute-bound | memory-bound |
-| Action | 31 | 22 | memory-bound | memory-bound | memory-bound |
-| **Whole step** | **150** | **137** | **memory-bound** | **memory-bound** | **memory-bound** |
+| | π0 AI | π0.5 AI | RTX 4090 (164) | Thor (945) |
+|---|---|---|---|---|
+| Vision encoder | 152 | 152 | memory-bound | memory-bound |
+| Language model | 270 | 274 | compute-bound | memory-bound |
+| Action | 31 | 22 | memory-bound | memory-bound |
+| **Whole step** | **150** | **137** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights in BF16: SigLIP and projector $414.8\text{M} \times 2 \approx 0.83$ GB, Gemma's layers $1.98\text{B} \times 2 \approx 3.96$ GB, action expert $311.4\text{M} \times 2 \approx 0.62$ GB. The action, state and step layers stay in FP32, 0.01 GB, and so do π0.5's norm layers, $116.5\text{M} \times 4 \approx 0.47$ GB. Gemma's embedding table is only read one row per token
@@ -99,9 +99,9 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
     - KV cache: $2 \times 18 \times 256 \times 2$ bytes $\approx 18.4$ KB per token, 15.0 MB in π0 and 17.8 MB in π0.5. In every denoising step, each layer appends the expert's own keys and values to it and repeats the result for the 8 query heads, 0.30 GB of traffic per step in π0 and 0.36 GB in π0.5
     - One denoising step: π0 $0.62 + 0.01$ GB of weights, 0.30 for the cache, 0.18 for the attention scores and 0.12 for the other activations, 1.24 GB. π0.5 $0.62 + 0.47 + 0.01$, 0.36, 0.21 and 0.12, 1.78 GB. $1.78 \div 1.24 \approx 1.4\times$
     - Totals: π0 $4.35 + 12.35 + 12.43 \approx 29.1$ GB, π0.5 $4.35 + 14.52 + 17.83 \approx 36.7$ GB
-    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
-    - Roofline time per π0 step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: A100 $2.1 + 10.7 + 6.1 \approx 18.9$ ms, RTX 4090 $4.3 + 20.2 + 12.3 \approx 36.8$ ms, Thor $16.0 + 45.2 + 45.5 \approx 107$ ms
-    - Roofline time per π0.5 step: A100 $2.1 + 12.7 + 8.7 \approx 23.6$ ms, RTX 4090 $4.3 + 24.1 + 17.7 \approx 46.1$ ms, Thor $16.0 + 53.2 + 65.3 \approx 134$ ms
+    - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
+    - Roofline time per π0 step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: RTX 4090 $4.3 + 20.2 + 12.3 \approx 36.8$ ms, Thor $16.0 + 45.2 + 45.5 \approx 107$ ms
+    - Roofline time per π0.5 step: RTX 4090 $4.3 + 24.1 + 17.7 \approx 46.1$ ms, Thor $16.0 + 53.2 + 65.3 \approx 134$ ms
 
 
 
@@ -118,10 +118,10 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 One step's roofline time from section 2.2, against its measured time. The vision encoder is SigLIP and the projector, the language model is Gemma 2B's prefill, and the action part is the action expert's 10 denoising steps:
 
 <figure markdown="span">
-  ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. π0: A100 roofline 18.9 ms, measured 79.5 ms, of which 12.6 ms vision encoder, 23.3 ms language model and 43.6 ms action. RTX 4090 roofline 36.8 ms, measured 65.3 ms, of which 10.7, 26.5 and 28.0 ms. Thor roofline 107 ms, measured 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5: A100 roofline 23.6 ms, measured 85.4 ms, of which 12.6, 25.9 and 46.9 ms. RTX 4090 roofline 46.1 ms, measured 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor roofline 134 ms, measured 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
+  ![Time per step in two panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. π0: RTX 4090 roofline 36.8 ms, measured 65.3 ms, of which 10.7 ms vision encoder, 26.5 ms language model and 28.0 ms action. Thor roofline 107 ms, measured 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5: RTX 4090 roofline 46.1 ms, measured 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor roofline 134 ms, measured 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The action expert is the smallest block and the slowest on every GPU, because it runs again in every denoising step while SigLIP and Gemma run once. That also decides which GPU wins. The A100 is faster on Gemma's prefill, but it loses more than that in the action expert, so **the RTX 4090 finishes first**. π0.5 is slower than π0 because Gemma reads a longer prompt and the action expert reads more weights in every step.
+The action expert is the smallest block and **the slowest on both GPUs**, because it runs again in every denoising step while SigLIP and Gemma run once. π0.5 is slower than π0 because Gemma reads a longer prompt and the action expert reads more weights in every step.
 
 ### 3.3 Utilization over time
 
@@ -130,15 +130,15 @@ The first figure is one step of π0 and the second one step of π0.5, both with 
 **One π0 step:** SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.
 
 <figure markdown="span">
-  ![One π0 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then Gemma's prefill, then 10 identical denoising steps of short kernels. A100: 82.4 ms, peak FLOP/s vision encoder 16%, language model 45%, action 3%, 17% on average, and peak DRAM bandwidth 19%, 30%, 13%, 19% on average. RTX 4090: 66.9 ms, FLOP/s 37%, 76%, 8%, 40% on average, DRAM 44%, 40%, 42%, 40% on average. Thor: 156.4 ms, FLOP/s 10%, 21%, 2%, 11% on average, DRAM 69%, 74%, 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
+  ![One π0 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then Gemma's prefill, then 10 identical denoising steps of short kernels. RTX 4090: 66.9 ms, peak FLOP/s vision encoder 37%, language model 76%, action 8%, 40% on average, and peak DRAM bandwidth 44%, 40%, 42%, 40% on average. Thor: 156.4 ms, FLOP/s 10%, 21%, 2%, 11% on average, DRAM 69%, 74%, 58%, 66% on average](../assets/pi/timeline-pi0.svg){ width="100%" }
 </figure>
 
-Gemma's prefill is well used, because its long prompt gives the GPU plenty to do at once. The action expert is the opposite. Its kernels are too small to fill the A100, so most of the GPU sits idle. Thor is small enough that the same kernels come close to its memory limit instead, which is why Thor lands nearest its roofline.
+Gemma's prefill is well used, because its long prompt gives the GPU plenty to do at once. The action expert is the opposite. Its kernels are too small to fill the RTX 4090, so most of the GPU sits idle. Thor is small enough that the same kernels come close to its memory limit instead, which is why Thor lands nearer its roofline.
 
 **One π0.5 step:** the same stages, with a longer prompt and adaptive norms.
 
 <figure markdown="span">
-  ![One π0.5 step per GPU, drawn the same way. A100: 88.7 ms, peak FLOP/s vision encoder 16%, language model 48%, action 3%, 18% on average, and peak DRAM bandwidth 19%, 32%, 18%, 22% on average. RTX 4090: 76.6 ms, FLOP/s 37%, 77%, 7%, 40% on average, DRAM 44%, 41%, 50%, 45% on average. Thor: 185.7 ms, FLOP/s 10%, 21%, 2%, 10% on average, DRAM 69%, 75%, 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
+  ![One π0.5 step per GPU, drawn the same way. RTX 4090: 76.6 ms, peak FLOP/s vision encoder 37%, language model 77%, action 7%, 40% on average, and peak DRAM bandwidth 44%, 41%, 50%, 45% on average. Thor: 185.7 ms, FLOP/s 10%, 21%, 2%, 10% on average, DRAM 69%, 75%, 70%, 72% on average](../assets/pi/timeline-pi05.svg){ width="100%" }
 </figure>
 
 The adaptive norms add kernels and weights to every denoising step, so π0.5 leans harder on memory than π0.

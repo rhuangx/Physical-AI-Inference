@@ -7,7 +7,7 @@ step is and how it differs from the released `sample_actions`. `plot_results.py`
 
 ## Run
 
-On a RunPod A100 SXM 80GB or RTX 4090, template `x9ybswpi6c`, with a container disk of at least 60 GB, or on
+On a RunPod RTX 4090, template `x9ybswpi6c`, with a container disk of at least 60 GB, or on
 Thor in the active venv with PyTorch for Thor, in the maximum power mode (`sudo nvpmodel -m 0 && sudo jetson_clocks`):
 
 ```bash

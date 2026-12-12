@@ -6,7 +6,7 @@ title: "Roofline at Batch Size 1"
 
 ## Foreword
 
-The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the A100, RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.
+The previous note listed each GPU's peak compute and memory bandwidth. This note turns those two numbers into a simple time model and applies it to the RTX 4090 and Jetson Thor. The result predicts which limit a kernel hits first, and when a robot running one inference at a time is limited by memory instead of compute.
 
 
 
@@ -70,21 +70,17 @@ $I^{*} = P/B$ is the **ridge point**: the intensity where the slope meets the ce
 
 | | $P$ (dense FP16) | $B$ | $I^{*} = P/B$ |
 |---|---|---|---|
-| A100 | 312 TFLOPS | 2,039 GB/s | ≈ 153 FLOP/byte |
 | RTX 4090 | 165 TFLOPS | 1,008 GB/s | ≈ 164 FLOP/byte |
 | Thor | 258 TFLOPS | 273 GB/s | ≈ 945 FLOP/byte |
 
-Thor's ridge point is about 6× higher than the others: nearly the A100's FP16 compute, but about an eighth of its bandwidth.
+Thor's ridge point is about 6× the 4090's: more FP16 compute, but far less bandwidth.
 
 ??? note "Derivation: ridge points"
-    - A100: 312 TFLOPS ÷ 2,039 GB/s ≈ **153**
-    - RTX 4090: 165.2 ÷ 1,008 ≈ **164**
-    - Thor: 258 ÷ 273 ≈ **945**, about **6×** the others
-
-    Thor vs A100: 258 ÷ 312 ≈ 83% of the compute, 273 ÷ 2,039 ≈ ⅛ of the bandwidth.
+    - RTX 4090: 165.2 TFLOPS ÷ 1,008 GB/s ≈ **164**
+    - Thor: 258 ÷ 273 ≈ **945**, about **6×** the 4090's
 
 <figure markdown="span">
-  ![Log-log roofline for the A100, RTX 4090 and Thor: memory-bound slopes starting near 2, 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 312, 165 and 258 TFLOPS at ridge points 153, 164 and 945 FLOP/byte](../assets/roofline-batch-1/roofline-three-gpus.png){ width="760" }
+  ![Log-log roofline for the RTX 4090 and Thor: memory-bound slopes starting near 1 and 0.27 TFLOPS at 1 FLOP/byte, rising to compute ceilings of 165 and 258 TFLOPS at ridge points 164 and 945 FLOP/byte](../assets/roofline-batch-1/roofline-gpus.svg){ width="100%" }
 </figure>
 
 ### 2.2 A linear layer
@@ -107,7 +103,7 @@ $$
 I \;\approx\; \frac{NDF}{DF} \;=\; N
 $$
 
-So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula, a Gemma-2B MLP layer ($D = 2048$, $F = 16384$) on Thor has to process about 2,000 tokens at once to become compute-bound. On the A100 and 4090 about 170 and 180 are enough. So at batch size 1, a long prompt can be compute-bound on those two, while decoding one token at a time is memory-bound on all three.
+So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula, a Gemma-2B MLP layer ($D = 2048$, $F = 16384$) on Thor has to process about 2,000 tokens at once to become compute-bound. On the 4090 about 180 are enough. So at batch size 1, a long prompt can be compute-bound on the 4090, while decoding one token at a time is memory-bound on both.
 
 ??? note "Derivation: compute-bound threshold for Gemma-2B"
     $$
@@ -116,6 +112,6 @@ So a linear layer is compute-bound only when $N > I^{*}$. With the exact formula
     N > \frac{945}{1 - \frac{945}{F} - \frac{945}{D}} = \frac{945}{1 - 0.058 - 0.461} \approx \mathbf{1{,}965}
     $$
 
-    The same formula with ridge points 153 and 164 gives about 167 tokens on the A100 and 180 on the 4090.
+    The same formula with ridge point 164 gives about 180 tokens on the 4090.
 
     $I \approx N$ undercounts because at this size $N$ is no longer small next to $D$.

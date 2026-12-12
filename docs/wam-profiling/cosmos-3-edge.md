@@ -6,7 +6,7 @@ title: "Cosmos 3 Edge"
 
 ## Foreword
 
-[Cosmos 3](https://arxiv.org/pdf/2606.02800) is NVIDIA's family of world models that read and write text, video, audio and actions. Its smallest size, Edge, has 4B parameters and is made to run on a Jetson Thor. This note uses its robot policy, the [checkpoint](https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID) Cosmos3-Edge-Policy-DROID, post-trained on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Like Cosmos Policy, it denoises future video and actions together. Its roofline puts one call at 0.34 s on the A100 and about 0.65 s on the RTX 4090 and Thor, well inside the 2.13 s the chunk lasts, and the generator's 8 passes take almost all of that time. This note covers how one call runs, what changed from Cosmos Policy and what a call should cost on the A100, RTX 4090 and Thor.
+[Cosmos 3](https://arxiv.org/pdf/2606.02800) is NVIDIA's family of world models that read and write text, video, audio and actions. Its smallest size, Edge, has 4B parameters and is made to run on a Jetson Thor. This note uses its robot policy, the [checkpoint](https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID) Cosmos3-Edge-Policy-DROID, post-trained on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Like Cosmos Policy, it denoises future video and actions together. Its roofline puts one call at about 0.65 s on the RTX 4090 and Thor, well inside the 2.13 s the chunk lasts, and the generator's 8 passes take almost all of that time. This note covers how one call runs, what changed from Cosmos Policy and what a call should cost on the RTX 4090 and Thor.
 
 
 
@@ -102,14 +102,14 @@ The released server on one GPU, with its defaults of 4 steps and guidance 3.0:
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 9.1 GB, so it fits all three GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is above every part, so its bandwidth sets the pace.
+The released server runs in BF16. Its weights are 9.1 GB, so it fits both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is above every part, so its bandwidth sets the pace.
 
-| | AI | A100 (153) | RTX 4090 (164) | Thor (945) |
-|---|---|---|---|---|
-| Video VAE encode | 671 | compute-bound | compute-bound | memory-bound |
-| Reasoner tower | 75 | memory-bound | memory-bound | memory-bound |
-| Generator pass | 616 | compute-bound | compute-bound | memory-bound |
-| **Whole call** | **595** | **compute-bound** | **compute-bound** | **memory-bound** |
+| | AI | RTX 4090 (164) | Thor (945) |
+|---|---|---|---|
+| Video VAE encode | 671 | compute-bound | memory-bound |
+| Reasoner tower | 75 | memory-bound | memory-bound |
+| Generator pass | 616 | compute-bound | memory-bound |
+| **Whole call** | **595** | **compute-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Generator weights in BF16: $1.41\text{B} \times 2 \approx 2.82$ GB, read once per pass
@@ -118,6 +118,6 @@ The released server runs in BF16. Its weights are 9.1 GB, so it fits all three G
     - Reasoner tower: its weights, 2.82 GB, read once per prompt, and the activations of 173 text tokens, 6.55 GB for both prompts, and $0.49 \div 6.55 \approx 75$ FLOP/byte
     - VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 160 channels at 272 × 368 is 32 MB. With the encoder's weights, 0.30 GB, that is 2.78 GB, and $1{,}866 \div 2.78 \approx 671$ FLOP/byte
     - Whole call: $4 \times (21.17 + 21.15) + 6.55 + 2.78 \approx 178.6$ GB, and $106.2 \div 178.6 \approx 595$ FLOP/byte
-    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
-    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the VAE, the reasoner and each pass, added up: A100 $6.0 + 3.2 + 332.9 \approx 342$ ms, RTX 4090 $11.3 + 6.5 + 628.6 \approx 646$ ms, Thor $10.2 + 24.0 + 620.1 \approx 654$ ms
-    - A chunk of 32 actions at 15 Hz lasts 2.13 s. Roofline time over chunk time: A100 0.16, RTX 4090 0.30, Thor 0.31
+    - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
+    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the VAE, the reasoner and each pass, added up: RTX 4090 $11.3 + 6.5 + 628.6 \approx 646$ ms, Thor $10.2 + 24.0 + 620.1 \approx 654$ ms
+    - A chunk of 32 actions at 15 Hz lasts 2.13 s. Roofline time over chunk time: RTX 4090 0.30, Thor 0.31

@@ -266,7 +266,9 @@ def one_pass(ks):
 
 def latency_plots():
     """Per-step latency of every timed run, written next to its results file."""
-    for slug, label, _ in ve.GPUS[:2]:
+    for slug, label, _ in ve.GPUS:
+        if label == "Thor":                            # the pod GPUs only
+            continue
         f = TORCH / slug / f"{slug}.json"
         if not f.exists():
             continue

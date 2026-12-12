@@ -6,7 +6,7 @@ title: "GR00T N1.7"
 
 ## Foreword
 
-GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from [EgoScale](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. The diffusion transformer takes the most time on every GPU, because each denoising step reads all of its weights again, and a desktop RTX 4090 runs a step faster than an A100. This note covers how one step runs, what it should cost, and how fast it runs on the A100, RTX 4090 and Thor.
+GR00T is NVIDIA's open model family for humanoid and other robots. [GR00T N1](https://arxiv.org/pdf/2503.14734) paired a vision-language model with a diffusion transformer that turns its features into actions, and [GR00T N1.7](https://huggingface.co/blog/nvidia/gr00t-n1-7) keeps that design with a newer vision-language model, a larger diffusion transformer and 20,854 hours of human video from [EgoScale](https://arxiv.org/pdf/2602.16710) in its training data. This note uses the released checkpoint fine-tuned on the LIBERO benchmark. The diffusion transformer takes the most time on both GPUs, because each denoising step reads all of its weights again. This note covers how one step runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -84,12 +84,12 @@ The released code runs the ViT on both images, the 16 language model layers over
 
 The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
 
-| | AI | A100 (153) | RTX 4090 (164) | Thor (945) |
-|---|---|---|---|---|
-| Vision encoder | 196 | compute-bound | compute-bound | memory-bound |
-| Language model | 114 | memory-bound | memory-bound | memory-bound |
-| Action | 44 | memory-bound | memory-bound | memory-bound |
-| **Whole step** | **76** | **memory-bound** | **memory-bound** | **memory-bound** |
+| | AI | RTX 4090 (164) | Thor (945) |
+|---|---|---|---|
+| Vision encoder | 196 | compute-bound | memory-bound |
+| Language model | 114 | memory-bound | memory-bound |
+| Action | 44 | memory-bound | memory-bound |
+| **Whole step** | **76** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights in BF16: ViT and mergers $405\text{M} \times 2 \approx 0.81$ GB, language model layers $805.3\text{M} \times 2 \approx 1.61$ GB, output layer $311.2\text{M} \times 2 \approx 0.62$ GB, refining layers $201.3\text{M} \times 2 \approx 0.40$ GB, diffusion transformer $1{,}091\text{M} \times 2 \approx 2.18$ GB
@@ -99,8 +99,8 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
     - One diffusion transformer step: 2.18 GB of weights, 0.20 GB of activations, 22 reads or writes of $41 \times 1536$ and 4 of $41 \times 6144$ per layer plus the features, keys and values of the 16 cross-attention layers, and 0.05 GB to pick out and use the robot's own encoder and decoder weights, 2.43 GB. Four steps: $4 \times 2.43 \approx 9.73$ GB
     - Totals: vision encoder $0.81 + 0.97 \approx 1.78$ GB, language model $1.61 + 0.50 + 0.67 \approx 2.78$ GB, action $0.49 + 9.73 \approx 10.22$ GB, 14.8 GB in all
     - Intensity: $349.5 \div 1.78 \approx 196$, $317.5 \div 2.78 \approx 114$, $450.8 \div 10.22 \approx 44$ and $1{,}118 \div 14.8 \approx 76$ FLOP/byte
-    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: A100 $1.1 + 1.4 + 5.0 \approx 7.5$ ms, RTX 4090 $2.1 + 2.8 + 10.1 \approx 15.0$ ms, Thor $6.5 + 10.2 + 37.4 \approx 54.1$ ms
+    - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
+    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: RTX 4090 $2.1 + 2.8 + 10.1 \approx 15.0$ ms, Thor $6.5 + 10.2 + 37.4 \approx 54.1$ ms
 
 
 
@@ -117,17 +117,17 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 One step's roofline time from section 2.2, against its measured time. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:
 
 <figure markdown="span">
-  ![GR00T N1.7 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. A100: roofline 7.5 ms, measured 31.5 ms, of which 5.7 ms vision encoder, 5.8 ms language model and 20.0 ms action. RTX 4090: roofline 15.0 ms, measured 28.0 ms, of which 4.5, 5.3 and 18.3 ms. Thor: roofline 54.1 ms, measured 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
+  ![GR00T N1.7 time per step, with the roofline next to the measured time per GPU. The measured bars are split into vision encoder, language model and action. RTX 4090: roofline 15.0 ms, measured 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: roofline 54.1 ms, measured 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-The action part is the slowest on every GPU, as the roofline predicts, because the diffusion transformer is large and every denoising step reads all of its weights again. A bigger GPU does not always help. The A100 lands furthest from its roofline, so **the RTX 4090 finishes first**. Thor is the slowest but comes closest to its own roofline, because its memory sets the pace and its kernels keep it busy.
+The action part is the slowest on both GPUs, as the roofline predicts, because the diffusion transformer is large and every denoising step reads all of its weights again. **The RTX 4090 finishes first**. Thor is slower but comes closer to its own roofline, because its memory sets the pace and its kernels keep it busy.
 
 ### 3.3 Utilization over time
 
 One step with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
 
 <figure markdown="span">
-  ![One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. A100: 32.4 ms, peak FLOP/s vision encoder 19%, language model 17%, action 7%, 11% on average, and peak DRAM bandwidth 26%, 29%, 26%, 26% on average. RTX 4090: 28.7 ms, FLOP/s 47%, 37%, 15%, 24% on average, DRAM 52%, 63%, 57%, 56% on average. Thor: 75.6 ms, FLOP/s 12%, 8%, 3%, 6% on average, DRAM 75%, 80%, 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }
+  ![One GR00T N1.7 step per GPU, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. RTX 4090: 28.7 ms, peak FLOP/s vision encoder 47%, language model 37%, action 15%, 24% on average, and peak DRAM bandwidth 52%, 63%, 57%, 56% on average. Thor: 75.6 ms, FLOP/s 12%, 8%, 3%, 6% on average, DRAM 75%, 80%, 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }
 </figure>
 
-Every block has few tokens, so on the A100 the kernels are too small and each one finishes before the GPU can fill up. Thor is the opposite. It is well used in every block and spends the step waiting on memory, which its bandwidth sets. Some of the time on every GPU is repeated work, because each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses.
+Every block has few tokens, so on the RTX 4090 the kernels are too small and each one finishes before the GPU can fill up. Thor is the opposite. It is well used in every block and spends the step waiting on memory, which its bandwidth sets. Some of the time on both GPUs is repeated work, because each denoising step computes the same cross-attention keys and values again, and the language model's output layer computes word scores that nothing uses.

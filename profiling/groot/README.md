@@ -7,7 +7,7 @@ figures. No gated download is needed.
 
 ## Run
 
-On a RunPod A100 SXM 80GB or RTX 4090, template `x9ybswpi6c`, or on Thor in the active venv with PyTorch for Thor, in the maximum
+On a RunPod RTX 4090, template `x9ybswpi6c`, or on Thor in the active venv with PyTorch for Thor, in the maximum
 power mode (`sudo nvpmodel -m 0 && sudo jetson_clocks`) and with nothing else on the GPU:
 
 ```bash

@@ -1,3 +1,0 @@
-date_utc: 2026-12-02T21:05:54Z
-git_commit: 14e6303411d9497752344d42d0fe36d6c92dcdb5
-git_dirty_profiling: 0

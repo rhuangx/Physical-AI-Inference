@@ -78,7 +78,7 @@ def fig_steps():
 
 def fig_accuracy():
     """LIBERO success against step time on Thor."""
-    slug, _, color = ve.GPUS[2]
+    slug, _, color = next(g for g in ve.GPUS if g[1] == "Thor")
     left, top, pw, ph = 60, 20, 620, 290
     xmax, y0, y1 = 500, 70, 100
     xs = lambda v: left + v / xmax * pw

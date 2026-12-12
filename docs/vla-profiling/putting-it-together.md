@@ -66,10 +66,10 @@ Two things differ from LIBERO. Pretraining matters more, because real scenes bri
 
 A GPU can be busy in two ways: doing math, or moving data. This chart shows how much of each peak a step uses on average, estimated from each kernel's tensor sizes and run time.
 
-**A full GPU is not a fast model.** OpenVLA keeps the memory busy because it reads all its weights again for every token, while GR00T N1.7 uses less of the 4090 and is far faster. OpenVLA-OFT is the only model that uses more compute than memory bandwidth, and only on the A100 and 4090, because it does all its work in one pass over many tokens, so each weight it reads is used many times. The A100 is the hardest GPU to fill, since small kernels finish before they can use it, which is why the 4090 is faster on every model except OpenVLA and OpenVLA-OFT. Thor waits on memory with every design, so its compute stays mostly idle.
+**A full GPU is not a fast model.** OpenVLA keeps the memory busy because it reads all its weights again for every token, while GR00T N1.7 uses less of the 4090 and is far faster. OpenVLA-OFT is the only model that uses more compute than memory bandwidth, and only on the 4090, because it does all its work in one pass over many tokens, so each weight it reads is used many times. Thor waits on memory with every design, so its compute stays mostly idle.
 
 <figure markdown="span">
-  ![Average share of peak compute and of peak memory bandwidth over one step, one panel per GPU, compute first. A100: RT-1 3 and 9%, Octo-Base 8 and 21%, OpenVLA 11 and 44%, OpenVLA-OFT 46 and 28%, π0 17 and 19%, π0.5 18 and 22%, GR00T N1.7 11 and 26%. RTX 4090: 7 and 27%, 19 and 41%, 18 and 72%, 71 and 37%, 40 and 40%, 40 and 45%, 24 and 56%. Thor: 2 and 63%, 2 and 69%, 4 and 82%, 19 and 63%, 11 and 66%, 10 and 72%, 6 and 78%](../assets/vla-putting-it-together/compute-vs-memory.svg){ width="100%" }
+  ![Average share of peak compute and of peak memory bandwidth over one step, one panel per GPU, compute first. RTX 4090: RT-1 7 and 27%, Octo-Base 19 and 41%, OpenVLA 18 and 72%, OpenVLA-OFT 71 and 37%, π0 40 and 40%, π0.5 40 and 45%, GR00T N1.7 24 and 56%. Thor: 2 and 63%, 2 and 69%, 4 and 82%, 19 and 63%, 11 and 66%, 10 and 72%, 6 and 78%](../assets/vla-putting-it-together/compute-vs-memory.svg){ width="100%" }
 </figure>
 
 
@@ -82,4 +82,4 @@ Where an action network repeats, its denoising steps set much of the time. Each 
 
 **Data counted for more than size.** π0, π0.5 and GR00T N1.7 score much higher than OpenVLA at less than half its size, with larger and more varied data and action chunks. A smaller model also reads fewer weights, so it runs faster too.
 
-The GPU changes which costs dominate. Small kernels leave a large GPU like the A100 mostly empty, while Thor waits on memory with every model, so the same design ranks differently from one GPU to the next. Of the seven, GR00T N1.7 and OpenVLA-OFT come closest to combining a pretrained backbone that runs once over the prompt with an action network that outputs a chunk in a few steps or a single one.
+The GPU changes which costs dominate. Small kernels leave a large GPU like the RTX 4090 mostly empty, while Thor waits on memory with every model, so the same design ranks differently from one GPU to the next. Of the seven, GR00T N1.7 and OpenVLA-OFT come closest to combining a pretrained backbone that runs once over the prompt with an action network that outputs a chunk in a few steps or a single one.

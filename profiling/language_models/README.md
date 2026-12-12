@@ -4,7 +4,7 @@ Measures Gemma 2B (π0, π0.5) and Llama 2 7B (OpenVLA) at batch 1 in BF16, with
 
 ## Pods used
 
-Same pods and Thor setup as [`../vision_encoders/README.md`](../vision_encoders/README.md): RunPod A100 SXM 80GB and RTX 4090 on template `x9ybswpi6c`, and Jetson AGX Thor in MAXN with clocks pinned.
+Same pods and Thor setup as [`../vision_encoders/README.md`](../vision_encoders/README.md): RunPod RTX 4090 on template `x9ybswpi6c`, and Jetson AGX Thor in MAXN with clocks pinned.
 
 ## Run
 

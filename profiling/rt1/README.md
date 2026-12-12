@@ -8,7 +8,7 @@ predicts the same action tokens as the port's `forward()`. `plot_results.py` dra
 
 ## Pods used
 
-RunPod A100 SXM 80GB and RTX 4090 on template `x9ybswpi6c`. `run_torch.sh` builds its own Python 3.10 venv.
+RunPod RTX 4090 on template `x9ybswpi6c`. `run_torch.sh` builds its own Python 3.10 venv.
 
 ## Run
 

@@ -6,7 +6,7 @@ title: "LingBot-VA"
 
 ## Foreword
 
-[LingBot-VA](https://arxiv.org/pdf/2601.21998) is Robbyant's World Action Model, built on the [Wan2.2](https://github.com/Wan-Video/Wan2.2) 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the [checkpoint](https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long) post-trained on LIBERO-Long, the ten long tasks of [LIBERO](https://arxiv.org/pdf/2306.03310), where the paper reports 98.5%. Even at its roofline, a later chunk is estimated to take about 0.6 s on the A100, within the 0.8 s it lasts, but 1.2 s on the RTX 4090 and 3.8 s on Thor, longer than the chunk lasts. It covers how one chunk runs, how the first chunk differs from the rest, and what a chunk should cost on the A100, RTX 4090 and Thor.
+[LingBot-VA](https://arxiv.org/pdf/2601.21998) is Robbyant's World Action Model, built on the [Wan2.2](https://github.com/Wan-Video/Wan2.2) 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the [checkpoint](https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long) post-trained on LIBERO-Long, the ten long tasks of [LIBERO](https://arxiv.org/pdf/2306.03310), where the paper reports 98.5%. Even at its roofline, a later chunk is estimated to take about 1.2 s on the RTX 4090 and 3.8 s on Thor, longer than the 0.8 s it lasts. It covers how one chunk runs, how the first chunk differs from the rest, and what a chunk should cost on the RTX 4090 and Thor.
 
 
 
@@ -84,15 +84,15 @@ More than half of a later chunk, 89 T, projects the same 512 text tokens again i
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB. An offload switch keeps umt5-xxl and the VAE in CPU memory and runs them there, which leaves the 10.2 GB transformer on the GPU. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. An action pass reads all the weights for 32 tokens, so it is memory-bound on every GPU.
+The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB. An offload switch keeps umt5-xxl and the VAE in CPU memory and runs them there, which leaves the 10.2 GB transformer on the GPU. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. An action pass reads all the weights for 32 tokens, so it is memory-bound on both GPUs.
 
-| | AI | A100 (153) | RTX 4090 (164) | Thor (945) |
-|---|---|---|---|---|
-| umt5-xxl | 430 | compute-bound | compute-bound | memory-bound |
-| VAE encode | 586 | compute-bound | compute-bound | memory-bound |
-| Video pass | 233 | compute-bound | compute-bound | memory-bound |
-| Action pass | 116 | memory-bound | memory-bound | memory-bound |
-| **Later chunk** | **157** | **mixed** | **memory-bound** | **memory-bound** |
+| | AI | RTX 4090 (164) | Thor (945) |
+|---|---|---|---|
+| umt5-xxl | 430 | compute-bound | memory-bound |
+| VAE encode | 586 | compute-bound | memory-bound |
+| Video pass | 233 | compute-bound | memory-bound |
+| Action pass | 116 | memory-bound | memory-bound |
+| **Later chunk** | **157** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
     - Transformer weights in BF16: the 30 blocks and the embedders a pass uses, $5.0\text{B} \times 2 \approx 10.0$ GB, read once per pass
@@ -104,7 +104,7 @@ The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 G
     - umt5-xxl: $4.63\text{B} \times 2 \approx 9.3$ GB of weights per prompt and its activations over 512 tokens, $4.84 \div 11.3 \approx 430$ FLOP/byte
     - Later chunk: 162.5 TFLOPs over 1,036 GB, 157 FLOP/byte
     - Memory: transformer 10.2 GB, umt5-xxl 11.4 GB and the VAE 1.4 GB, 23.0 GB of weights, and a full cache of 1.6 GB
-    - BF16 peaks: A100 312 TFLOPS and 2,039 GB/s, RTX 4090 165.2 and 1,008, Thor 258 and 273. Ridge points 153, 164 and 945
-    - Roofline time per chunk, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up, with everything on the GPU. Later chunk, for the VAE, the cache update, the video and the actions: A100 $5.9 + 18.3 + 250.0 + 328.3 \approx 602$ ms, RTX 4090 $11.1 + 35.5 + 472.1 + 664.1 \approx 1{,}183$ ms, Thor $11.4 + 106.5 + 1{,}225.7 + 2{,}452.1 \approx 3{,}796$ ms
-    - First chunk, for umt5-xxl, the VAE, the video and the actions: A100 $31.1 + 0.5 + 237.1 + 291.1 \approx 560$ ms, RTX 4090 $58.7 + 0.9 + 447.7 + 588.9 \approx 1{,}096$ ms, Thor $82.6 + 1.8 + 1{,}110.4 + 2{,}174.4 \approx 3{,}369$ ms
-    - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s, and the first chunk's 12 actions 0.6 s. Roofline time over chunk time, later chunks: A100 0.75, RTX 4090 1.48, Thor 4.74. First chunk: 0.93, 1.83, 5.62
+    - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
+    - Roofline time per chunk, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up, with everything on the GPU. Later chunk, for the VAE, the cache update, the video and the actions: RTX 4090 $11.1 + 35.5 + 472.1 + 664.1 \approx 1{,}183$ ms, Thor $11.4 + 106.5 + 1{,}225.7 + 2{,}452.1 \approx 3{,}796$ ms
+    - First chunk, for umt5-xxl, the VAE, the video and the actions: RTX 4090 $58.7 + 0.9 + 447.7 + 588.9 \approx 1{,}096$ ms, Thor $82.6 + 1.8 + 1{,}110.4 + 2{,}174.4 \approx 3{,}369$ ms
+    - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s, and the first chunk's 12 actions 0.6 s. Roofline time over chunk time, later chunks: RTX 4090 1.48, Thor 4.74. First chunk: 1.83, 5.62

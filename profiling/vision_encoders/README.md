@@ -6,8 +6,7 @@ Measures SigLIP So400m/14 (224 and 384) and DINOv2 ViT-L/14 (224) in BF16, eager
 
 | GPU | RunPod GPU id | Cloud | Template |
 |---|---|---|---|
-| A100 SXM 80GB | `NVIDIA A100-SXM4-80GB` | Secure | `x9ybswpi6c` (`runpod/pytorch:2.2.0-cu1320-torch2150-ubuntu2404`) |
-| RTX 4090 | `NVIDIA GeForce RTX 4090` | Secure | same |
+| RTX 4090 | `NVIDIA GeForce RTX 4090` | Secure | `x9ybswpi6c` (`runpod/pytorch:2.2.0-cu1320-torch2150-ubuntu2404`) |
 
 GPU clocks are not locked (RunPod containers cannot). Each run records clocks, power, the host CPU and the git commit instead.
 

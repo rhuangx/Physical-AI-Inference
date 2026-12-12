@@ -6,7 +6,7 @@ title: "Putting It Together"
 
 ## Foreword
 
-A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a language model and an action expert. The previous notes measured each one alone, and this page lines them up on the same three GPUs to see where a chunk's time goes. The main point is that the smallest block, the action expert, costs about as much as the language model, because it runs again in every denoising step with kernels too small to fill a large GPU.
+A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a language model and an action expert. The previous notes measured each one alone, and this page lines them up on the RTX 4090 and Thor to see where a chunk's time goes. The main point is that the smallest block, the action expert, costs almost as much as the language model, because it runs again in every denoising step.
 
 
 
@@ -23,7 +23,7 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 | Example | SigLIP at 224 px | Gemma 2B | π0's action expert |
 | Tokens per pass | 256 per camera image | About 800, from the images and the prompt | 51, the robot state and 50 noisy actions |
 | Passes per chunk | 1 per camera, 3 in all | 1 prefill | 10 denoising steps |
-| In theory, without activations | Compute-bound, except on Thor | Compute-bound, except on Thor | Memory-bound on every GPU |
+| In theory, without activations | Compute-bound, except on Thor | Compute-bound, except on Thor | Memory-bound on both GPUs |
 | What sets its cost | The number of cameras and the image resolution | The prompt length | The number of denoising steps |
 
 
@@ -33,10 +33,10 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 π0 outputs a chunk of 50 actions at a time. The figure shows the three blocks timed on their own and added up, with all three cameras in one batch.
 
 <figure markdown="span">
-  ![Time of π0's three blocks, each timed on its own, added up for one chunk of 50 actions as stacked bars split into vision encoder, language model and action expert. A100: 6.6 + 22.4 + 30.9, about 60 ms. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="100%" }
+  ![Time of π0's three blocks, each timed on its own, added up for one chunk of 50 actions as stacked bars split into vision encoder, language model and action expert. RTX 4090: 8.0 + 26.7 + 22.3, about 57 ms. Thor: 12.7 + 58.8 + 49.4, about 121 ms](../assets/putting-it-together/pi0-per-action.svg){ width="100%" }
 </figure>
 
-The language model and the action expert take most of each chunk, and the vision encoder only a small share. Thor takes about twice as long as the A100 or the RTX 4090, while the RTX 4090 keeps pace with the A100 at half its peak FLOPS and bandwidth.
+The language model and the action expert take most of each chunk, and the vision encoder only a small share. Thor takes about twice as long as the RTX 4090.
 
 The released π0 is slower than this sum, because it runs the cameras one at a time and its action expert does not use fused attention.
 

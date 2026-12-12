@@ -16,7 +16,7 @@ pipe activity for them): ampere_sgemm_* (FP32 SIMT GEMM, picked by cuBLAS for so
 (matrix-vector, decode at batch 1) and dot_kernel/reduce_1Block_kernel (cuBLAS dot product).
 
 Spot-check against hardware counters with Nsight Compute (ncu.py runs this):
-    Ampere / Ada (A100, RTX 4090): sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active
+    Ada (RTX 4090):                sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active
     Blackwell (Thor):              sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active
                                    (confirm the name with `ncu --query-metrics --chip <chip>` before relying on it)
 Tensor-Core matmul kernels should show clearly nonzero values, vector kernels ~0.

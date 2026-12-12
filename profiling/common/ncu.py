@@ -12,7 +12,7 @@ ncu runs with --cache-control none and --clock-control none, so L2 keeps the sta
 real step) and clocks are not locked to base.
 
 Usage:
-    python profiling/common/ncu.py metrics --gpu "NVIDIA A100-SXM4-80GB"      # the --metrics argument for this GPU
+    python profiling/common/ncu.py metrics --gpu "NVIDIA GeForce RTX 4090"     # the --metrics argument for this GPU
     python profiling/common/ncu.py summarize --out DIR/ncu-summary.json --peaks FLOPS BYTES_PER_S \\
         --flops vision_encoder=3.39e9 --flops language_model=53.0e9 ... DIR/ncu-*.csv
 """

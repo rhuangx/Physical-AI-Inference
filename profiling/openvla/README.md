@@ -7,7 +7,7 @@ says what one step is and how it differs from the released `predict_action`. `pl
 
 ## Where it runs
 
-- **RunPod A100 SXM 80GB and RTX 4090,** template `x9ybswpi6c`, with a container disk of at least 60 GB: the two
+- **RunPod RTX 4090,** template `x9ybswpi6c`, with a container disk of at least 60 GB: the two
   checkpoints are 30.5 GB and do not fit in `/workspace`'s quota next to anything else. `run.sh` builds its own venv.
 - **Thor,** in the active venv with PyTorch for Thor. `run.sh` installs the pinned packages into a separate folder.
 

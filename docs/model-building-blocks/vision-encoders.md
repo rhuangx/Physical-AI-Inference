@@ -6,7 +6,7 @@ title: "Vision Encoders"
 
 ## Foreword
 
-A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. Measured with one image, every encoder runs two to six times slower than its roofline, and on the 224-pixel encoders a desktop RTX 4090 beats the A100. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the A100, RTX 4090 and Thor.
+A VLA's first job is to see. A vision encoder turns each camera image into tokens the language model can read. Measured with one image, every encoder runs two to five times slower than its roofline, and Thor, with little bandwidth for its compute, spends that time waiting on memory. This note covers what a vision encoder is, how it runs in tensor shapes, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -122,7 +122,7 @@ $$
 \text{Bytes} \approx 2 \cdot \text{Params}
 $$
 
-That gives an arithmetic intensity of about **204 FLOP/byte**: above the A100 and 4090 ridge points, below Thor's.
+That gives an arithmetic intensity of about **204 FLOP/byte**: above the 4090's ridge point, below Thor's.
 
 A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**, which section 3.2 compares with the measured times.
 
@@ -131,12 +131,12 @@ A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak ban
     - 12 blocks: $\approx 84.9$M, plus the patch projection ($768 \times 768 \approx 0.6$M), biases and position table, giving **≈ 86M**
     - FP16: $86\text{M} \times 2$ bytes $\approx$ **172 MB**
     - Activations: $197 \times 768 \times 2$ bytes $\approx 0.3$ MB and $197 \times 3072 \times 2$ bytes $\approx 1.2$ MB
-    - Intensity: $35.1\text{G} \div 172\text{MB} \approx$ **204 FLOP/byte**, against ridge points of 153, 164 and 945
-    - Peaks, BF16 dense: A100 312 TFLOP/s and 2,039 GB/s, RTX 4090 165.2 TFLOP/s and 1,008 GB/s, Thor 258 TFLOP/s and 273 GB/s
+    - Intensity: $35.1\text{G} \div 172\text{MB} \approx$ **204 FLOP/byte**, against ridge points of 164 and 945
+    - Peaks, BF16 dense: RTX 4090 165.2 TFLOP/s and 1,008 GB/s, Thor 258 TFLOP/s and 273 GB/s
     - Roofline time at batch 1, for the encoders of 2.4 and their weights: $\max(\text{FLOPs} \div \text{peak FLOP/s},\ \text{bytes} \div \text{peak bandwidth})$
-    - SigLIP 224, 219 GFLOPs and 0.82 GB: $219\text{G} \div 312\text{T} \approx 0.70$ ms on the A100, $219\text{G} \div 165.2\text{T} \approx 1.33$ ms on the 4090, and $0.82\text{GB} \div 273\text{GB/s} \approx 3.0$ ms on Thor, where bandwidth sets it
-    - SigLIP 384, 666 GFLOPs and 0.83 GB: 2.13, 4.03 and 3.04 ms
-    - DINOv2 224, 162 GFLOPs and 0.61 GB: 0.52, 0.98 and 2.23 ms
+    - SigLIP 224, 219 GFLOPs and 0.82 GB: $219\text{G} \div 165.2\text{T} \approx 1.33$ ms on the 4090, and $0.82\text{GB} \div 273\text{GB/s} \approx 3.0$ ms on Thor, where bandwidth sets it
+    - SigLIP 384, 666 GFLOPs and 0.83 GB: 4.03 and 3.04 ms
+    - DINOv2 224, 162 GFLOPs and 0.61 GB: 0.98 and 2.23 ms
 
 ### 2.3 Resolution scaling
 
@@ -180,25 +180,25 @@ SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs 
 Each encoder's roofline time at batch 1 from section 2.2, against its measured time:
 
 <figure markdown="span">
-  ![Time per image at batch 1, three panels side by side, one per encoder, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. SigLIP 224: A100 0.7 and 3.4 ms, RTX 4090 1.3 and 3.0 ms, Thor 3.0 and 7.4 ms. SigLIP 384: A100 2.1 and 7.2 ms, RTX 4090 4.0 and 9.2 ms, Thor 3.0 and 13.6 ms. DINOv2 224: A100 0.5 and 2.9 ms, RTX 4090 1.0 and 2.5 ms, Thor 2.2 and 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
+  ![Time per image at batch 1, three panels side by side, one per encoder, with the roofline next to the measured time per GPU. The measured bars are split into matmul and vector. SigLIP 224: RTX 4090 1.3 and 3.0 ms, Thor 3.0 and 7.4 ms. SigLIP 384: RTX 4090 4.0 and 9.2 ms, Thor 3.0 and 13.6 ms. DINOv2 224: RTX 4090 1.0 and 2.5 ms, Thor 2.2 and 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
-With one small image, each matmul has too little work to fill the A100, so its extra compute goes unused and **the RTX 4090 beats it at 224 pixels**. The larger 384-pixel images give the A100 enough work to pull ahead. The vector kernels between the matmuls, which the roofline leaves out, add real time on every GPU and the most on Thor.
+**The RTX 4090 is faster than Thor on every encoder**, even at 384 pixels, where Thor's roofline is the lower of the two. The vector kernels between the matmuls, which the roofline leaves out, add real time on both GPUs and the most on Thor.
 
 ### 3.3 Utilization over time
 
 One SigLIP 224 pass at batch 1 with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip of each GPU and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
 
 <figure markdown="span">
-  ![One SigLIP 224 pass at batch 1 per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. A100: 3.9 ms, 18% of peak FLOP/s and 19% of peak DRAM bandwidth on average. RTX 4090: 3.1 ms, 43% of peak FLOP/s and 46% of peak DRAM bandwidth on average. Thor: 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average](../assets/vision-encoders/timeline.svg){ width="100%" }
+  ![One SigLIP 224 pass at batch 1 per GPU, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. RTX 4090: 3.1 ms, 43% of peak FLOP/s and 46% of peak DRAM bandwidth on average. Thor: 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average](../assets/vision-encoders/timeline.svg){ width="100%" }
 </figure>
 
-The GPU is almost always busy but rarely full. One image gives each matmul too little work to spread over a large GPU, so the kernels are too small, most of all on the A100. Thor has little bandwidth for its compute, so its matmuls spend their time waiting on memory even with one image.
+The GPU is almost always busy but rarely full. One image gives each matmul too little work to spread over a large GPU, so the kernels are too small. Thor has little bandwidth for its compute, so its matmuls spend their time waiting on memory even with one image.
 
 ### 3.4 Larger batches
 
 <figure markdown="span">
-  ![Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The A100 climbs from 57 to 93 TFLOPS at batch 1 to 141 to 160 at batch 64. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8](../assets/vision-encoders/tflops-vs-batch.svg){ width="100%" }
+  ![Achieved TFLOPS against batch size from 1 to 64, one panel per encoder. The RTX 4090 climbs from 64 to 72 TFLOPS at batch 1 to 110 to 122 at batch 64. Thor stays between 30 and 67, peaking between batch 3 and 8](../assets/vision-encoders/tflops-vs-batch.svg){ width="100%" }
 </figure>
 
-More images in one pass give each matmul more work, so the A100 and the RTX 4090 climb steadily with batch size. Thor gains much less and peaks at a few images. Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.
+More images in one pass give each matmul more work, so the RTX 4090 climbs steadily with batch size. Thor gains much less and peaks at a few images. Running all the cameras in one pass costs less than running them one by one, but how much less depends on the encoder and the GPU.

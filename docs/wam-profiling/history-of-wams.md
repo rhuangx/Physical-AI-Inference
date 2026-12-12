@@ -176,7 +176,7 @@ The models predict chunks of different lengths. LingBot-VA is pretrained on robo
 
 **The fastest model is not the best one.** Light-WAM is both the quickest and the least successful, while Fast-WAM and OSWAM stay close to LingBot-VA's success at a fraction of its time.
 
-The action part can be the bottleneck too. Huawei's [Faster-WAM](https://arxiv.org/pdf/2608.02365) shrinks Fast-WAM's action expert to a single layer, which helps cut 196 ms to 52 ms on a 24 GB consumer GPU. [W2A](https://arxiv.org/pdf/2611.02600) goes further and drops the video model completely after training, which brings it to 55 ms on an A100.
+The action part can be the bottleneck too. Huawei's [Faster-WAM](https://arxiv.org/pdf/2608.02365) shrinks Fast-WAM's action expert to a single layer, which helps cut 196 ms to 52 ms on a 24 GB consumer GPU. [W2A](https://arxiv.org/pdf/2611.02600) goes further and drops the video model completely after training, which brings it to 55 ms on a data-center GPU.
 
 It is not settled whether predicting the future helps when the scene changes. LIBERO-Plus changes things like the lighting and the camera. In one paper, Fast-WAM falls from 97.6% on LIBERO to 49.1% there, while Huazhong University's [Faster-WAM](https://arxiv.org/pdf/2608.04404), which computes the future in one pass, gets 73.6%. In another, Huawei's Faster-WAM gets 78.3% without predicting the future when it acts. The benchmark also garbles most of its instructions, and with those corrected, the [La-JEPA](https://arxiv.org/pdf/2611.08156) paper measures 70.8% for Fast-WAM instead of 51.5%.
 

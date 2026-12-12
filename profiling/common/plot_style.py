@@ -19,8 +19,7 @@ BLOCKS = [("vision", "Vision encoder", "#0e9aa7"), ("language", "Language model"
           ("idle", "No kernel running", "#cbd5e1")]
 COLOR = {k: c for k, _, c in OP_CLASSES + BLOCKS}
 
-GPUS = [("nvidia-a100-sxm4-80gb", "A100", "#2a78d6"),
-        ("nvidia-geforce-rtx-4090", "RTX 4090", "#eb6834"),
+GPUS = [("nvidia-geforce-rtx-4090", "RTX 4090", "#eb6834"),
         ("nvidia-thor", "Thor", "#1baf7a")]
 
 # Utilization metrics: % of peak FLOP/s, % of peak DRAM bandwidth, SM busy.

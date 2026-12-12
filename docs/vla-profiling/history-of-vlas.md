@@ -60,7 +60,7 @@ Octo showed that **the same pretrained policy can be fine-tuned for new robots**
 
 ## 5. OpenVLA: An open-weight VLA with discrete action tokens { data-toc-label="5. OpenVLA" }
 
-[OpenVLA](https://arxiv.org/pdf/2406.09246) (2024) brought RT-2's recipe into the open: a 7B VLA trained on 970k Open X-Embodiment episodes on 64 A100s for 14 days. Prismatic fuses DINOv2 and SigLIP image features, and Llama 2 7B reads those features alongside the instruction. Each action dimension is quantized into 256 bins, and Llama 2 predicts one token per dimension using its 256 least-used vocabulary entries, so actions are written with the language model's own vocabulary.
+[OpenVLA](https://arxiv.org/pdf/2406.09246) (2024) brought RT-2's recipe into the open: a 7B VLA trained on 970k Open X-Embodiment episodes on 64 GPUs for 14 days. Prismatic fuses DINOv2 and SigLIP image features, and Llama 2 7B reads those features alongside the instruction. Each action dimension is quantized into 256 bins, and Llama 2 predicts one token per dimension using its 256 least-used vocabulary entries, so actions are written with the language model's own vocabulary.
 
 <figure markdown="span">
   ![OpenVLA, 7B parameters. The camera frame goes through DINOv2 and SigLIP and an MLP projector into image tokens, and the instruction goes through the Llama tokenizer into text tokens. Llama 2 7B reads both and outputs action tokens, which a de-tokenizer turns into a 7D action: a change in position and rotation and a gripper command, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/openvla-architecture.svg){ width="100%" }
@@ -137,6 +137,6 @@ Read down the table and three things move together. The backbone went from a sma
 
 ## 11. What comes next
 
-The next notes profile seven VLAs on the A100, RTX 4090 and Thor, in the order their ideas appeared. RT-1 turns camera images and an instruction into action tokens with a small transformer. Octo replaces action tokens with a diffusion head that outputs a chunk of 4 actions. OpenVLA builds on a pretrained 7B language model and writes each action one token at a time, and OpenVLA-OFT keeps that model but outputs a chunk of 8 actions in a single pass. π0 runs the vision-language model once, and a small action expert generates 50 actions with flow matching. π0.5 keeps that design and trains on broader data, so it works in homes it never saw. GR00T N1.7 pairs a vision-language model with a large diffusion transformer shared by many robots.
+The next notes profile seven VLAs on the RTX 4090 and Thor, in the order their ideas appeared. RT-1 turns camera images and an instruction into action tokens with a small transformer. Octo replaces action tokens with a diffusion head that outputs a chunk of 4 actions. OpenVLA builds on a pretrained 7B language model and writes each action one token at a time, and OpenVLA-OFT keeps that model but outputs a chunk of 8 actions in a single pass. π0 runs the vision-language model once, and a small action expert generates 50 actions with flow matching. π0.5 keeps that design and trains on broader data, so it works in homes it never saw. GR00T N1.7 pairs a vision-language model with a large diffusion transformer shared by many robots.
 
 RT-2 and Gemini Robotics are left out because they are closed.

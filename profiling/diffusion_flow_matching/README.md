@@ -4,7 +4,7 @@ Measures π0's action expert sampling one action chunk with flow matching, at ba
 
 ## Pods used
 
-Same pods and Thor setup as [`../vision_encoders/README.md`](../vision_encoders/README.md): RunPod A100 SXM 80GB and RTX 4090 on template `x9ybswpi6c`, and Jetson AGX Thor in MAXN with clocks pinned.
+Same pods and Thor setup as [`../vision_encoders/README.md`](../vision_encoders/README.md): RunPod RTX 4090 on template `x9ybswpi6c`, and Jetson AGX Thor in MAXN with clocks pinned.
 
 ## Run
 

@@ -19,7 +19,7 @@ python profiling/common/op_class.py results/*/*/timeline/timeline-*.json results
 
 ## Where to run
 
-- **A100 SXM 80GB and RTX 4090:** RunPod, template `x9ybswpi6c`. On each pod:
+- **RTX 4090:** RunPod, template `x9ybswpi6c`. On each pod:
   `cd /workspace && git clone https://github.com/rhuangx/Physical-AI-Inference.git && cd Physical-AI-Inference && git checkout <commit>`.
   `/workspace` has a 30 GB quota: `run_torch.sh` keeps its package cache on the container disk.
 - **Thor:** on the host, in the venv with PyTorch for Thor, MAXN and clocks pinned, as for the other notes:
@@ -29,7 +29,7 @@ python profiling/common/op_class.py results/*/*/timeline/timeline-*.json results
 
 ## RT-1 (docs/vla-profiling/rt-1.md)
 
-The default and `timeline` commands are done on all three GPUs. The single-pass schedule was only timed on Thor, so the A100 and the RTX 4090 need the default command again:
+The default and `timeline` commands are done on both GPUs. The single-pass schedule was only timed on Thor, so the RTX 4090 needs the default command again:
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -47,12 +47,12 @@ and update `TENSOR["blackwell"]` in `profiling/common/ncu.py` if it differs.
 
 ## Octo (docs/vla-profiling/octo.md)
 
-Done on all three GPUs with `bash profiling/octo/run.sh` and `bash profiling/octo/run.sh timeline`. Thor uses random weights
+Done on both GPUs with `bash profiling/octo/run.sh` and `bash profiling/octo/run.sh timeline`. Thor uses random weights
 (see `profiling/octo/README.md`).
 
 ## OpenVLA (docs/vla-profiling/openvla.md)
 
-Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
+Done on the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -61,7 +61,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 
 ## π0 and π0.5 (docs/vla-profiling/pi.md)
 
-Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
+Done on the RTX 4090 and Thor. Pods need a container disk of at least 60 GB for the two checkpoints.
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -70,7 +70,7 @@ Done on the A100, the RTX 4090 and Thor. Pods need a container disk of at least 
 
 ## GR00T N1.7 (docs/vla-profiling/groot.md)
 
-Done on the A100, the RTX 4090 and Thor.
+Done on the RTX 4090 and Thor.
 
 | Command | Writes | Feeds |
 |---|---|---|
@@ -79,7 +79,7 @@ Done on the A100, the RTX 4090 and Thor.
 
 ## Building-block posts
 
-Run on the A100, the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`
+Run on the RTX 4090 and Thor. On RunPod these use the pod's PyTorch (`profiling/vision_encoders/requirements.txt`
 adds timm), on Thor the active venv.
 
 | Command | Writes | Feeds |

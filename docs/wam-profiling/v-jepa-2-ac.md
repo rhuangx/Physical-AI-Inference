@@ -6,7 +6,7 @@ title: "V-JEPA 2-AC"
 
 ## Foreword
 
-[V-JEPA 2-AC](https://arxiv.org/pdf/2506.09985) is Meta's action-conditioned world model. It predicts the next camera frame as embeddings, never as pixels, and it has no action head. To act, it searches: it tries hundreds of candidate actions, predicts where each one leads, and keeps the ones that come closest to a goal image. This note uses the released [checkpoint](https://github.com/facebookresearch/vjepa2#v-jepa-2-ac), a frozen 1B ViT-g encoder from V-JEPA 2 and a 300M predictor trained on about 62 hours of [DROID](https://arxiv.org/pdf/2403.12945) video. With the released planner's defaults, 400 candidates rolled out 2 steps in FP32, its roofline alone puts one planning call at an estimated 104 s on the A100, 24 s on the RTX 4090 and 252 s on Thor, almost all of it in the predictor, against 0.25 s between the frames it was trained on. This note covers how one planning call runs and what it should cost on the A100, RTX 4090 and Thor.
+[V-JEPA 2-AC](https://arxiv.org/pdf/2506.09985) is Meta's action-conditioned world model. It predicts the next camera frame as embeddings, never as pixels, and it has no action head. To act, it searches: it tries hundreds of candidate actions, predicts where each one leads, and keeps the ones that come closest to a goal image. This note uses the released [checkpoint](https://github.com/facebookresearch/vjepa2#v-jepa-2-ac), a frozen 1B ViT-g encoder from V-JEPA 2 and a 300M predictor trained on about 62 hours of [DROID](https://arxiv.org/pdf/2403.12945) video. With the released planner's defaults, 400 candidates rolled out 2 steps in FP32, its roofline alone puts one planning call at an estimated 24 s on the RTX 4090 and 252 s on Thor, almost all of it in the predictor, against 0.25 s between the frames it was trained on. This note covers how one planning call runs and what it should cost on the RTX 4090 and Thor.
 
 
 
@@ -92,22 +92,22 @@ A call returns one action, so the cost per action is the same.
 
 ### 2.2 Bytes and intensity
 
-The released planner runs in FP32. Nothing in it casts to a lower precision, and PyTorch leaves TF32 off for matrix multiplies by default, so the linear layers and attention run on the CUDA cores, not the Tensor Cores. Its weights are then 5.3 GB, so it fits on all three GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its FP32 ridge point. Below it memory limits the speed, and above it compute does.
+The released planner runs in FP32. Nothing in it casts to a lower precision, and PyTorch leaves TF32 off for matrix multiplies by default, so the linear layers and attention run on the CUDA cores, not the Tensor Cores. Its weights are then 5.3 GB, so it fits on both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its FP32 ridge point. Below it memory limits the speed, and above it compute does.
 
-| | AI | A100 (9.6) | RTX 4090 (82) | Thor (30) |
-|---|---|---|---|---|
-| ViT-g encoder | 84 | compute-bound | compute-bound | compute-bound |
-| Predictor step 1 | 169 | compute-bound | compute-bound | compute-bound |
-| Predictor step 2 | 177 | compute-bound | compute-bound | compute-bound |
-| **Whole call** | **174** | **compute-bound** | **compute-bound** | **compute-bound** |
-
-The predictor's intensity sits well above every ridge point. All 400 candidates share one read of its weights per step, but each brings its own activations, so the bytes grow with the candidates as fast as the FLOPs. Without Tensor Cores the RTX 4090 has more than four times the A100's FP32 peak, so it comes out fastest. The roofline time per planning call, and so per action:
-
-| | A100 | RTX 4090 | Thor |
+| | AI | RTX 4090 (82) | Thor (30) |
 |---|---|---|---|
-| ViT-g encoder | 27.3 ms | 6.4 ms | 66.6 ms |
-| Predictor, 10 rounds | 103.5 s | 24.4 s | 252.3 s |
-| **Total per planning call** | **103.5 s** | **24.4 s** | **252.4 s** |
+| ViT-g encoder | 84 | compute-bound | compute-bound |
+| Predictor step 1 | 169 | compute-bound | compute-bound |
+| Predictor step 2 | 177 | compute-bound | compute-bound |
+| **Whole call** | **174** | **compute-bound** | **compute-bound** |
+
+The predictor's intensity sits well above both ridge points. All 400 candidates share one read of its weights per step, but each brings its own activations, so the bytes grow with the candidates as fast as the FLOPs. Without Tensor Cores the RTX 4090 has more than ten times Thor's FP32 peak, so it comes out faster. The roofline time per planning call, and so per action:
+
+| | RTX 4090 | Thor |
+|---|---|---|
+| ViT-g encoder | 6.4 ms | 66.6 ms |
+| Predictor, 10 rounds | 24.4 s | 252.3 s |
+| **Total per planning call** | **24.4 s** | **252.4 s** |
 
 ??? note "Derivation: bytes and intensity"
     - Weights in FP32: encoder $1{,}012\text{M} \times 4 \approx 4.05$ GB, predictor $305\text{M} \times 4 \approx 1.22$ GB, 5.27 GB in all. A round runs all 400 candidates as one batch per step, so the predictor's weights are read twice per round, 20 times per call
@@ -116,9 +116,9 @@ The predictor's intensity sits well above every ridge point. All 400 candidates 
     - Predictor activations per candidate: step 1 $(22 \times 1024 + 4 \times 4096) \times 4 \times 258 \times 24 \approx 0.964$ GB, step 2 over 516 tokens $\approx 1.928$ GB
     - Bytes per round: step 1 $1.22 + 400 \times 0.964 \approx 386.7$ GB, step 2 $1.22 + 400 \times 1.928 \approx 772.2$ GB, 1,158.9 GB in all
     - Intensity: step 1 $400 \times 163.8 \div 386.7 \approx 169$ FLOP/byte, step 2 $400 \times 340.8 \div 772.2 \approx 177$. Whole call $2{,}019.0\text{ T} \div (10 \times 1{,}158.9 + 4.05 + 2.28)\text{ GB} \approx 174$
-    - FP32 peaks on the CUDA cores: A100 19.5 TFLOPS and 2,039 GB/s, RTX 4090 82.6 and 1,008. Thor 8 and 273. Ridge points $19.5 \div 2{,}039 \approx 9.6$, $82.6 \div 1{,}008 \approx 81.9$ and $8 \div 273 \approx 29.3$
+    - FP32 peaks on the CUDA cores: RTX 4090 82.6 TFLOPS and 1,008 GB/s. Thor 8 and 273. Ridge points $82.6 \div 1{,}008 \approx 81.9$ and $8 \div 273 \approx 29.3$
     - The patch embedding is a convolution, which PyTorch lets run in TF32 by default, but at 1.1 GFLOPs it is counted at the FP32 peak with the rest
-    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encoder and each step of the 10 rounds, added up. Encoder: A100 $532.6 \div 19.5 \approx 27.3$ ms, RTX 4090 $532.6 \div 82.6 \approx 6.4$ ms, Thor $532.6 \div 8 \approx 66.6$ ms. Predictor: A100 $2{,}018.5 \div 19.5 \approx 103.5$ s, RTX 4090 $2{,}018.5 \div 82.6 \approx 24.4$ s, Thor $2{,}018.5 \div 8 \approx 252.3$ s. Totals 103.5, 24.4 and 252.4 s
-    - Memory alone would take $11{,}596 \div 2{,}039 \approx 5.7$ s on the A100, $11{,}596 \div 1{,}008 \approx 11.5$ s on the RTX 4090 and $11{,}596 \div 273 \approx 42.5$ s on Thor, all below the compute time
-    - The encoder is about 0.03% of the time on every GPU
-    - The robot waits for each plan, so there is no fixed control period. One action is the change between two training frames, 0.25 s apart at 4 frames per second. Roofline time over 0.25 s: A100 414, RTX 4090 98, Thor 1,010
+    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encoder and each step of the 10 rounds, added up. Encoder: RTX 4090 $532.6 \div 82.6 \approx 6.4$ ms, Thor $532.6 \div 8 \approx 66.6$ ms. Predictor: RTX 4090 $2{,}018.5 \div 82.6 \approx 24.4$ s, Thor $2{,}018.5 \div 8 \approx 252.3$ s. Totals 24.4 and 252.4 s
+    - Memory alone would take $11{,}596 \div 1{,}008 \approx 11.5$ s on the RTX 4090 and $11{,}596 \div 273 \approx 42.5$ s on Thor, both below the compute time
+    - The encoder is about 0.03% of the time on both GPUs
+    - The robot waits for each plan, so there is no fixed control period. One action is the change between two training frames, 0.25 s apart at 4 frames per second. Roofline time over 0.25 s: RTX 4090 98, Thor 1,010

@@ -1,5 +1,5 @@
 site_name: Physical AI Inference
-site_description: Profiling VLA and world-action model inference on A100, RTX 4090 and Jetson AGX Thor
+site_description: Profiling VLA and world-action model inference on the RTX 4090 and Jetson AGX Thor
 site_url: https://rhuangx.github.io/Physical-AI-Inference/
 repo_url: https://github.com/rhuangx/Physical-AI-Inference
 repo_name: rhuangx/Physical-AI-Inference
