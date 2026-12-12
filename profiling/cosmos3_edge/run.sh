@@ -49,7 +49,9 @@ MIN_FREE_GB=${MIN_FREE_GB:-40}              # GiB available (free -g) before loa
 # It resolves the checkpoint with the cosmos downloader at revision "main". The checkpoint's config.json names the VAE
 # as pretrained/tokenizers/video/wan2pt2/Wan2.2_VAE.pth, which download_checkpoint_v2 maps through the checkpoint
 # registry (cosmos_framework/checkpoint/registrations.py) to Wan-AI/Wan2.2-TI2V-5B at a pinned commit.
-CODE_SHA=1ae02f785ed7ad38b345c10e420baf9c81507839
+# The code is pinned to 928e85f6, the last commit before the framework's December 9 layout sync (6e79f713). The
+# checkpoint (December 7) names its config class by the pre-sync module path, which later commits no longer have.
+CODE_SHA=928e85f60a63605b73fd7e505f0c4727fe5d4e8b
 CKPT_REPO=nvidia/Cosmos3-Edge-Policy-DROID
 CKPT_REV=acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab
 WAN_REPO=Wan-AI/Wan2.2-TI2V-5B

@@ -164,7 +164,10 @@ def settings(sargs, service, adapted):
     from cosmos_framework.model.attention import backends
     from cosmos_framework.model.attention.cudnn import CUDNN_SUPPORTED
     from cosmos_framework.model.attention.flash2 import FLASH2_SUPPORTED
-    from cosmos_framework.model.attention.support import get_arch_tag
+    try:                                       # moved by the framework's December 9 layout sync
+        from cosmos_framework.model.attention.support import get_arch_tag
+    except ImportError:
+        from cosmos_framework.model.attention.utils import get_arch_tag
     cfg, model = service.cfg, service.model
     comp = model.config.compile
     read = (lambda n: comp[n]) if isinstance(comp, dict) else (lambda n: getattr(comp, n))
