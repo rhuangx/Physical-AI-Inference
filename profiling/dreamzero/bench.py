@@ -134,6 +134,42 @@ def is_oom(e):
     return False
 
 
+TE_COMPAT = {"adapter": False}
+
+
+def te_compat():
+    """The released cudnn_attention.py calls transformer_engine_torch.fused_attn_fwd with the argument list of
+    Transformer Engine 2.10 and older (29 arguments). TE 2.11 and newer add three: the output and the FP8 scale formats
+    after the layout, and bottom_right_diagonal after window_size. This fills them the way TE's own wrapper does
+    (transformer_engine/pytorch/cpp_extensions/fused_attn.py) for the released call, BF16 in the bshd layout, so the same
+    cuDNN fused-attention kernel runs on the same inputs. The released code is not edited."""
+    import transformer_engine
+    import transformer_engine_torch as tex
+    ver = tuple(int(x) for x in transformer_engine.__version__.split(".")[:2])
+    if ver <= (2, 10):
+        return
+    from transformer_engine.pytorch.cpp_extensions.fused_attn import QKVFormat, AttnMaskType
+    from groot.vla.model.dreamzero.modules import cudnn_attention as ca
+    bottom_right = {AttnMaskType["causal_bottom_right"], AttnMaskType["padding_causal_bottom_right"]}
+    fwd = tex.fused_attn_fwd
+
+    def fused_attn_fwd(*a):
+        if len(a) != 29:                       # not the released 2.10 argument list, pass it through
+            return fwd(*a)
+        layout = str(a[6]).split(".")[-1]      # NVTE_BSHD_BSHD_BSHD -> the output takes q's format, bshd
+        o_format = QKVFormat[layout.removeprefix("NVTE_").split("_")[0].lower()]
+        return fwd(*a[:7], o_format, QKVFormat[None], *a[7:11], a[8] in bottom_right, *a[11:])
+
+    class Tex:                                 # the module's tex with fused_attn_fwd adapted, everything else unchanged
+        def __getattr__(self, name):
+            return fused_attn_fwd if name == "fused_attn_fwd" else getattr(tex, name)
+
+    ca.tex = Tex()
+    TE_COMPAT.update(adapter=True, transformer_engine=transformer_engine.__version__)
+    print(f"Transformer Engine {transformer_engine.__version__}: the released fused_attn_fwd call is adapted to its "
+          "argument list (three added arguments filled as TE's own wrapper does)")
+
+
 def build(args):
     """main() of socket_test_optimized_AR.py up to the websocket server, with the README's flags."""
     for k, v in (("RANK", "0"), ("WORLD_SIZE", "1"), ("LOCAL_RANK", "0"), ("MASTER_ADDR", "127.0.0.1"),
@@ -142,6 +178,7 @@ def build(args):
     sys.path.insert(0, str(args.code))
     logging.basicConfig(level=logging.INFO, force=True)
     import socket_test_optimized_AR as server
+    te_compat()
     sargs = server.Args(port=5000, enable_dit_cache=True, model_path=str(args.checkpoint))
     os.environ["ENABLE_DIT_CACHE"] = "true" if sargs.enable_dit_cache else "false"
     os.environ["ATTENTION_BACKEND"] = "TE"
@@ -172,7 +209,8 @@ def settings(server, sargs, policy, wrapper):
            "num_frames": head.num_frames, "num_frame_per_block": head.num_frame_per_block,
            "local_attn_size": dit.local_attn_size, "cycle_calls": cycle, "action_horizon": head.action_horizon,
            "tiled": head.tiled, "trt_engine": head.trt_engine is not None, "frames_per_chunk": wrapper.FRAMES_PER_CHUNK,
-           "image_resolution": [H, W], "prompt": PROMPT, "port": sargs.port, "model_path": sargs.model_path}
+           "image_resolution": [H, W], "prompt": PROMPT, "port": sargs.port, "model_path": sargs.model_path,
+           "te_compat": dict(TE_COMPAT)}
     if out["attention_backends"] != ["TE"]:                 # the released code falls back to FA2 without TE
         print(f"WARNING: attention runs on {out['attention_backends']}, not TE as main() asks")
     assert out["cycle_calls"] == 4 and out["transformer_runs"] == 8 and out["cfg_scale"] == 5.0, out

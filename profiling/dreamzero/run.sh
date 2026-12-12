@@ -224,6 +224,7 @@ echo "== $GPU -> $OUT"
   echo "tokenizer: google/umt5-xxl@$UMT5_REV"
   echo "launch: torchrun --standalone --nproc_per_node=1, --enable-dit-cache"
   echo "container: $IMAGE"
+  echo "note: bench.py adapts the released fused_attn_fwd call to the container's newer Transformer Engine argument list (same kernel)"
 } > "$OUT/run-info.txt"
 lscpu > "$OUT/lscpu.txt" 2>&1 || true
 nvidia-smi -q > "$OUT/nvidia-smi.txt" 2>&1 || true
