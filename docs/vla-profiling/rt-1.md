@@ -108,14 +108,14 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 One step's measured time on each GPU, split by block. The vision encoder is EfficientNet and TokenLearner on the new frame, the language model is the 11 transformer passes, and the action part turns each pass's output into an action token:
 
 <figure markdown="span">
-  ![Measured RT-1 time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 9.0 ms, of which 1.4 ms vision encoder, 7.5 ms language model and 0.09 ms action. Thor: 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
+  ![Measured RT-1 time per step as horizontal stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 9.0 ms, of which 1.4 ms vision encoder, 7.5 ms language model and 0.09 ms action. Thor: 13.5 ms, of which 4.1, 9.3 and 0.13 ms](../assets/rt-1/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The transformer takes most of the step on both GPUs, because it **runs again for every action token** while the vision encoder runs only once, on the newest frame. The RTX 4090 finishes the step sooner than Thor.
 
 ### 3.3 Utilization over time
 
-One step on Thor, with CUDA graphs. Each bar is a kernel: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.
 
 <figure markdown="span">
   ![One RT-1 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then 11 identical transformer passes, each ending in a sliver of action kernels. 14.1 ms in all. Peak FLOP/s: vision encoder 0%, language model 2%, 2% on average. Peak DRAM bandwidth: vision encoder 54%, language model 69%, 63% on average](../assets/rt-1/timeline.svg){ width="100%" }

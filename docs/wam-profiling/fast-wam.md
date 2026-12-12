@@ -146,14 +146,14 @@ The RTX 4090 runs out of memory while loading the model, with 23.51 of its 23.52
 One call's measured time on Thor in each mode, split into T5, the VAE encode, the video expert's passes, the action expert's 10 passes and the VAE decode:
 
 <figure markdown="span">
-  ![Fast-WAM measured time per call on Thor, one bar per mode on the same axis, split into T5, VAE encode, video expert, action expert, VAE decode and other. First frame: 265 ms, of which 54.2 ms T5, 15.8 ms VAE encode, 49.8 ms video expert, 134.4 ms action expert and 10.3 ms other. IDM: 931 ms, of which 53.9, 15.9, 702.5, 146.8 and 12.3 ms. IDM with video: 1376 ms, of which 53.9 ms T5, 15.8 ms VAE encode, 704.0 ms video expert, 146.8 ms action expert, 432.2 ms VAE decode and 23.7 ms other](../assets/fast-wam/ideal-vs-measured.svg){ width="100%" }
+  ![Fast-WAM measured time per call on Thor, one horizontal bar per mode on the same axis, split into T5, VAE encode, video expert, action expert, VAE decode and other. First frame: 265 ms, of which 54.2 ms T5, 15.8 ms VAE encode, 49.8 ms video expert, 134.4 ms action expert and 10.3 ms other. IDM: 931 ms, of which 53.9, 15.9, 702.5, 146.8 and 12.3 ms. IDM with video: 1376 ms, of which 53.9 ms T5, 15.8 ms VAE encode, 704.0 ms video expert, 146.8 ms action expert, 432.2 ms VAE decode and 23.7 ms other](../assets/fast-wam/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 In first-frame mode **the action expert takes the most time**, because it runs 10 times and each pass reads all of its weights for only 32 tokens. Thor is waiting on memory there. In IDM the video expert's passes take most of the call instead. T5 is repeated work, since it encodes the same instruction on every call. The VAE decode runs far from both of Thor's peaks to make images that acting never reads.
 
 ### 3.3 Utilization over time
 
-One call, recorded under PyTorch's profiler, in two strips. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Hatched time is kernels with no estimate, and where most of a stretch has none it shows no average. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole call's.
+One call on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, hatched kernels have no estimate, and the numbers are averages over each section and the whole call.
 
 **One first-frame call:** the VAE encode, T5, one video pass over the current frame and 10 action passes, for 32 actions.
 

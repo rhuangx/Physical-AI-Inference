@@ -125,14 +125,14 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 One step's measured time on each GPU, split by block. The vision encoder is DINOv2, SigLIP and the projector, with the robot state's MLP in OpenVLA-OFT. The language model is every pass through Llama 2. The action part is the output layer that picks each token in OpenVLA, and the MLP head in OpenVLA-OFT:
 
 <figure markdown="span">
-  ![Measured time per step as stacked bars, one group per model, one bar per GPU, split into vision encoder, language model and action. OpenVLA, 1 action: RTX 4090 141 ms, of which 6.0 ms vision encoder, 133 ms language model and 2.4 ms action. Thor 457 ms, of which 13.1, 435 and 8.2 ms. OpenVLA-OFT, 8 actions: RTX 4090 75.8 ms, of which 12.8, 62.5 and 0.5 ms. Thor 180 ms, of which 25.3, 153 and 1.5 ms](../assets/openvla/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per step as horizontal stacked bars, one group per model, one bar per GPU, split into vision encoder, language model and action. OpenVLA, 1 action: RTX 4090 141 ms, of which 6.0 ms vision encoder, 133 ms language model and 2.4 ms action. Thor 457 ms, of which 13.1, 435 and 8.2 ms. OpenVLA-OFT, 8 actions: RTX 4090 75.8 ms, of which 12.8, 62.5 and 0.5 ms. Thor 180 ms, of which 25.3, 153 and 1.5 ms](../assets/openvla/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 Llama 2 takes almost all of OpenVLA's step, and the vision encoder and the action part are small beside it. Writing the action one token at a time is what makes it slow, because each decode step passes through all of Llama 2 again for a single token. OpenVLA-OFT removes that loop, so one pass and a small action head give a whole chunk of actions in less time than OpenVLA needs for one. **Thor gains more**, because it has less memory bandwidth, so decoding costs it more than the RTX 4090.
 
 ### 3.3 Utilization over time
 
-The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT on Thor, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT on Thor, both with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.
 
 **One OpenVLA step:** both encoders, the prefill and 6 decode steps, for 1 action.
 

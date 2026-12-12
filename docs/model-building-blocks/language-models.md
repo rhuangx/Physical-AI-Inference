@@ -154,14 +154,14 @@ The cache would only match the weights at about 25,000 tokens for Llama 2 and ov
 Each VLA's language model work for one action, measured on each GPU and split into matmul and vector kernels. π0 only runs a prefill. OpenVLA runs a prefill and then 6 decode steps:
 
 <figure markdown="span">
-  ![Measured time per action as stacked bars in three groups on the same axis, one bar per GPU, split into matmul and vector. π0's prefill of 800 tokens: RTX 4090 26.7 ms, Thor 58.8 ms. OpenVLA's prefill of 280 tokens: RTX 4090 34.8 ms, Thor 81.1 ms. OpenVLA's 6 decode steps: RTX 4090 96.5 ms, Thor 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per action as horizontal stacked bars in three groups on the same axis, one bar per GPU, split into matmul and vector. π0's prefill of 800 tokens: RTX 4090 26.7 ms, Thor 58.8 ms. OpenVLA's prefill of 280 tokens: RTX 4090 34.8 ms, Thor 81.1 ms. OpenVLA's 6 decode steps: RTX 4090 96.5 ms, Thor 343 ms. Matmuls take the largest share everywhere](../assets/language-models/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 Prefill and decode are limited by different things. Decode waits on memory on both GPUs, because each step reads all the weights for a single token. Prefill keeps the 4090 busy computing, but on Thor it waits on memory too. Thor is slower on all three and furthest behind in decode, where its lower bandwidth matters most. **Writing tokens is what makes a language model slow**, so π0, which only runs the prefill, avoids most of the cost.
 
 ### 3.3 Utilization over time
 
-The first figure is one prefill and the second is one decode step on Thor, both with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+The first figure is one prefill and the second one decode step on Thor, both with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers on the right are the averages.
 
 **One prefill:** π0's Gemma 2B reads its whole prompt of 800 tokens in a single pass.
 

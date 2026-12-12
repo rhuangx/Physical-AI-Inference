@@ -279,14 +279,43 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
 
 
 def fig_measured(panels, ylabel, parts=None):
-    """Measured times only, from fig_roofline_bars' panels: one group per panel, one bar per GPU stacked by part,
-    spread over the page width. Bars of a GPU the model does not fit are left out."""
+    """Measured times only, from fig_roofline_bars' panels, as horizontal bars stacked by part on one shared time axis:
+    one row per GPU, under a heading per panel when there is more than one. Bars of a GPU the model does not fit are
+    left out. ylabel names the time axis."""
     parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
-    top = max(sum(terms) for _, bars in panels for _, _, terms in bars if terms is not None)
-    tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200, 500, 1000) if top * 1.12 / t <= 6)
+    panels = [(title, [(g, t) for g, _, t in bars if t is not None]) for title, bars in panels]
+    if len(panels) > 1 and all(len(bars) == 1 for _, bars in panels):     # one GPU per panel: the panel names label the rows
+        panels = [("", [(title, bars[0][1]) for title, bars in panels])]
+    many = len(panels) > 1
+    left, right, top, bh, gap, w = 220, 140, 64, 26, 10, plot_style.WIDTH
+    pw = w - left - right
+    vmax = max(sum(t) for _, bars in panels for _, t in bars) * 1.04
+    tick = next(t for t in (0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000) if vmax / t <= 6)
+    xs = lambda v: left + v / vmax * pw
     num = lambda v: f"{v:.0f}" if v >= 99.5 else f"{v:.1f}"
-    return fig_vbars([(title, [(label, list(zip(terms, [c for _, c in parts])), num(sum(terms))) for label, _, terms in bars if terms is not None])
-                      for title, bars in panels], parts, ylabel, tick, spread=True)
+    b = plot_style.legend(parts, left, 28)
+    y = top
+    for title, bars in panels:
+        if many:
+            b.append(text(16, y + 14, title, plot_style.HEADING, INK, 700))
+            y += 26
+        for g, terms in bars:
+            b.append(text(left - 12, y + bh / 2 + 5, g, plot_style.LABEL if many else plot_style.HEADING, INK, 600 if many else 700, "end"))
+            x = left
+            for v, (_, color) in zip(terms, parts):
+                seg = xs(v) - left
+                if seg > 0:
+                    b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+                x += seg
+            b.append(text(x + 8, y + bh / 2 + 5, f"{num(sum(terms))} ms", LABEL, INK, 700))
+            y += bh + gap
+        y += 10 if many else 0
+    b += [line(left, y, left + pw, y, MUTED), text(left + pw / 2, y + 34, ylabel, SMALL, MUTED, anchor="middle")]
+    v = 0
+    while v <= vmax:
+        b.append(text(xs(v), y + 16, f"{v:g}", SMALL, MUTED, anchor="middle"))
+        v += tick
+    return svg(w, y + 46, b)
 
 
 def fig_ideal(data):

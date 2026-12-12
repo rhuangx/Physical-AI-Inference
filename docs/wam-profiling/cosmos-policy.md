@@ -122,14 +122,14 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 One step's measured time on each GPU, split into the VAE encode, the 5 transformer passes and the VAE decode:
 
 <figure markdown="span">
-  ![Cosmos Policy measured time per step, one bar per GPU, split into VAE encode, diffusion transformer, VAE decode and other. RTX 4090: 599 ms, of which 113.9 ms VAE encode, 273.7 ms diffusion transformer, 204.7 ms VAE decode and 7.1 ms other. Thor: 1683 ms, of which 392.5, 552.9, 725.2 and 12.3 ms](../assets/cosmos-policy/ideal-vs-measured.svg){ width="100%" }
+  ![Cosmos Policy measured time per step, one horizontal bar per GPU, split into VAE encode, diffusion transformer, VAE decode and other. RTX 4090: 599 ms, of which 113.9 ms VAE encode, 273.7 ms diffusion transformer, 204.7 ms VAE decode and 7.1 ms other. Thor: 1683 ms, of which 392.5, 552.9, 725.2 and 12.3 ms](../assets/cosmos-policy/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 On both GPUs **the VAE takes more time than the transformer**, although it does less of the work, because its convolutions run further from peak than the transformer's large matrices. Those matrices keep the RTX 4090's tensor cores busy. Thor falls furthest behind in the VAE, where the decode alone takes longer than all the transformer passes.
 
 ### 3.3 Utilization over time
 
-One step on Thor, recorded under PyTorch's profiler, in two strips. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.
 
 <figure markdown="span">
   ![One Cosmos Policy step on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The VAE encode comes first, then 5 transformer passes, then the VAE decode. 1706.9 ms under the profiler, peak FLOP/s 12% in the VAE encode, 23% in the diffusion transformer and 13% in the VAE decode, 16% on average, and peak DRAM bandwidth 49%, 59% and 47%, 50% on average, with almost no gaps](../assets/cosmos-policy/timeline.svg){ width="100%" }

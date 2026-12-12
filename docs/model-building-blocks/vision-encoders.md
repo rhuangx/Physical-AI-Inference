@@ -180,14 +180,14 @@ SigLIP So400m at 224 is the encoder in π0, π0.5 and OpenVLA, and OpenVLA runs 
 Each encoder's measured time per image at batch 1 on each GPU, split into matmul and vector kernels:
 
 <figure markdown="span">
-  ![Measured time per image at batch 1 as stacked bars, one group per encoder, one bar per GPU, split into matmul and vector. SigLIP 224: RTX 4090 3.0 ms, Thor 7.4 ms. SigLIP 384: RTX 4090 9.2 ms, Thor 13.6 ms. DINOv2 224: RTX 4090 2.5 ms, Thor 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per image at batch 1 as horizontal stacked bars, one group per encoder, one bar per GPU, split into matmul and vector. SigLIP 224: RTX 4090 3.0 ms, Thor 7.4 ms. SigLIP 384: RTX 4090 9.2 ms, Thor 13.6 ms. DINOv2 224: RTX 4090 2.5 ms, Thor 4.8 ms. Matmuls take the larger share of every bar, and vector kernels the most on Thor](../assets/vision-encoders/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 **The RTX 4090 is faster than Thor on every encoder**, and the gap is smallest at 384 pixels, where each matmul has the most work. The vector kernels between the matmuls add real time on both GPUs and the most on Thor.
 
 ### 3.3 Utilization over time
 
-One SigLIP 224 pass at batch 1 on Thor with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+One SigLIP 224 pass at batch 1 on Thor with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers on the right are the pass's averages.
 
 <figure markdown="span">
   ![One SigLIP 224 pass at batch 1 on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. There are few gaps with no kernel running. 7.5 ms, 11% of peak FLOP/s and 70% of peak DRAM bandwidth on average](../assets/vision-encoders/timeline.svg){ width="100%" }

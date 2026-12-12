@@ -117,14 +117,14 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 One step's measured time on each GPU, split by block. The vision encoder is the ViT and its mergers, the language model is the 16 layers and the output layer, and the action part is the refining layers and the 4 denoising steps:
 
 <figure markdown="span">
-  ![Measured GR00T N1.7 time per step as stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
+  ![Measured GR00T N1.7 time per step as horizontal stacked bars, one bar per GPU, split into vision encoder, language model and action. RTX 4090: 28.0 ms, of which 4.5 ms vision encoder, 5.3 ms language model and 18.3 ms action. Thor: 74.3 ms, of which 11.3, 14.1 and 48.9 ms](../assets/groot/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The action part is the slowest on both GPUs, because the diffusion transformer is large and **every denoising step reads all of its weights again**. The RTX 4090 finishes first, and Thor is slower because its memory sets the pace.
 
 ### 3.3 Utilization over time
 
-One step on Thor, with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+One step on Thor with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.
 
 <figure markdown="span">
   ![One GR00T N1.7 step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. The vision encoder comes first, then the language model, which ends in one long kernel for the output layer, then the refining layers and 4 identical denoising steps. 75.6 ms in all. Peak FLOP/s: vision encoder 12%, language model 8%, action 3%, 6% on average. Peak DRAM bandwidth: vision encoder 75%, language model 80%, action 76%, 78% on average](../assets/groot/timeline-groot.svg){ width="100%" }

@@ -118,14 +118,14 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
 One step's measured time on each GPU, split by block. The vision encoder is SigLIP and the projector, the language model is Gemma 2B's prefill, and the action part is the action expert's 10 denoising steps:
 
 <figure markdown="span">
-  ![Measured time per step as stacked bars, one group per model, one bar per GPU, split into vision encoder, language model and action. π0, 50 actions: RTX 4090 65.3 ms, of which 10.7 ms vision encoder, 26.5 ms language model and 28.0 ms action. Thor 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5, 50 actions: RTX 4090 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per step as horizontal stacked bars, one group per model, one bar per GPU, split into vision encoder, language model and action. π0, 50 actions: RTX 4090 65.3 ms, of which 10.7 ms vision encoder, 26.5 ms language model and 28.0 ms action. Thor 153 ms, of which 25.1, 58.8 and 69.4 ms. π0.5, 50 actions: RTX 4090 75.1 ms, of which 10.8, 31.0 and 33.3 ms. Thor 181 ms, of which 24.9, 72.2 and 83.5 ms](../assets/pi/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The action expert is the smallest block and **the slowest on both GPUs**, because it runs again in every denoising step while SigLIP and Gemma run once. π0.5 is slower than π0 because Gemma reads a longer prompt and the action expert reads more weights in every step.
 
 ### 3.3 Utilization over time
 
-The first figure is one step of π0 and the second one step of π0.5 on Thor, both with CUDA graphs. Each bar is a kernel or a run of very short ones: width is its run time and color its block. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole step's.
+The first figure is one step of π0 and the second one step of π0.5 on Thor, both with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole step.
 
 **One π0 step:** SigLIP on three cameras, Gemma's prefill and 10 denoising steps, for 50 actions.
 

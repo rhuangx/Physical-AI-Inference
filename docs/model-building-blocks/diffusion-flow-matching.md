@@ -131,14 +131,14 @@ The chunk length barely matters. Doubling the chunk to 100 actions doubles the F
 One chunk's measured time on each GPU, split into matmul and vector kernels:
 
 <figure markdown="span">
-  ![Measured time per chunk, 10 steps of 50 actions, as stacked bars, one bar per GPU, split into matmul and vector. RTX 4090: 22.3 ms. Thor: 49.4 ms. Matmuls take the larger part on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
+  ![Measured time per chunk, 10 steps of 50 actions, as horizontal stacked bars, one bar per GPU, split into matmul and vector. RTX 4090: 22.3 ms. Thor: 49.4 ms. Matmuls take the larger part on the RTX 4090 and Thor](../assets/diffusion-flow-matching/ideal-vs-measured.svg){ width="100%" }
 </figure>
 
 The action expert is small, but a chunk runs it ten times, and each run is a long chain of small kernels. **The RTX 4090 finishes first**, and most of its time goes to the matmuls rather than the vector kernels.
 
 ### 3.3 Utilization over time
 
-One denoising step on Thor with CUDA graphs. Each bar is a kernel: width is its run time. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one. Each kernel is a matmul, which here includes fused attention, or a vector kernel: elementwise ops, norms, softmax and copies. Gaps are time with no kernel running. The numbers on the right are the whole step's averages.
+One denoising step on Thor with CUDA graphs. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers on the right are the step's averages.
 
 <figure markdown="span">
   ![One denoising step of 50 actions on Thor, drawn as bars as long as each kernel ran, colored matmul or vector, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. Many short kernels, mostly vector, sit low with a few taller matmuls between them. 5.1 ms, 3% of peak FLOP/s and 62% of peak DRAM bandwidth on average](../assets/diffusion-flow-matching/timeline.svg){ width="100%" }
