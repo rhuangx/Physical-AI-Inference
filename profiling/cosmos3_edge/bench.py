@@ -1,4 +1,4 @@
-"""Time Cosmos 3 Edge at batch 1 on Thor in PyTorch, and record every kernel of one call.
+"""Time Cosmos 3 Edge at batch 1 on Thor or an RTX 4090 in PyTorch, and record every kernel of one call.
 
 Runs the released RoboLab policy server (cosmos_framework/scripts/action_policy_server_robolab.py, pinned by run.sh)
 with the released DROID checkpoint (nvidia/Cosmos3-Edge-Policy-DROID), built the way its serve() builds it for

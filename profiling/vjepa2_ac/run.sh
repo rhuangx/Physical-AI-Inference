@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Time one V-JEPA 2-AC planning call in PyTorch on Jetson AGX Thor with the released code and checkpoint, and save
-# everything needed to reproduce it under results/v-jepa-2-ac/nvidia-thor/.
+# Time one V-JEPA 2-AC planning call in PyTorch with the released code and checkpoint, and save everything needed to
+# reproduce it under results/v-jepa-2-ac/<gpu>/.
 #
-# Usage (from the repo root, on Thor):
+# Usage (from the repo root, on a pod or on Thor):
 #   bash profiling/vjepa2_ac/run.sh setup      # check the code and the checkpoint, install packages. No timing
 #   bash profiling/vjepa2_ac/run.sh quick      # smoke test: 1 warm-up call, then 1 timed call
 #   bash profiling/vjepa2_ac/run.sh            # quick, then the full timing of 5 calls (same as: run.sh full)
@@ -11,8 +11,14 @@
 # One planning call runs in FP32 on Thor's CUDA cores and takes minutes (the page's roofline puts it at about 250 s), so
 # the counts are small: quick runs 2 planning calls with its warm-up, full 6, timeline 3.
 #
-# The code and the checkpoint live in the torch hub cache, ~/.cache/torch/hub, which the container mounts: the clone
-# facebookresearch_vjepa2_main at the pinned commit, and checkpoints/vjepa2-ac-vitg.pt. At that commit the hub's
+# On a pod (RTX 4090) everything large goes to the container disk under WORK (default /root/vjepa2-ac), not /workspace:
+# the torch hub cache with the same clone and checkpoint as on Thor, 11.8 GB, under WORK/torch-home, and a venv of the
+# x86 pins (requirements.txt) with its uv cache, about 9 GB. The checkpoint is checked against the same size and S3
+# ETag. The pod's GPU is its own, so the script only checks that no other process is on it. A planning call that runs out of
+# the 24 GB is recorded in the JSON as {"oom": true}.
+#
+# On Thor the code and the checkpoint live in the torch hub cache, ~/.cache/torch/hub, which the container mounts: the
+# clone facebookresearch_vjepa2_main at the pinned commit, and checkpoints/vjepa2-ac-vitg.pt. At that commit the hub's
 # VJEPA_BASE_URL is a local test server, so the checkpoint is placed in the cache from Meta's public URL (setup does it
 # only if it is missing) and the released loader finds it there. The packages and a scratch home go under
 # ~/.cache/vla-profiling/vjepa2_ac.
@@ -30,10 +36,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 MODE="${1:-}"
 [[ "$MODE" =~ ^(|full|setup|quick|timeline)$ ]] || { echo "unknown mode: $MODE" >&2; exit 2; }
-if [[ ! -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
-  echo "Only the Jetson AGX Thor path is written for V-JEPA 2-AC so far." >&2
-  exit 2
-fi
+JETSON=0
+[[ -f /etc/nv_tegra_release || -n "${IN_CONTAINER:-}" ]] && JETSON=1
 IMAGE=nvcr.io/nvidia/pytorch:26.05-py3
 MIN_FREE_GB=${MIN_FREE_GB:-40}              # GiB available (free -g) before loading
 NEED_DISK_GB=13                             # the checkpoint and the packages
@@ -46,20 +50,24 @@ CKPT_URL=https://dl.fbaipublicfiles.com/vjepa2/vjepa2-ac-vitg.pt
 CKPT_BYTES=11760743310
 CKPT_ETAG=12c945a28cc4f447e728fd2ba810607c-1402
 
-H=${REAL_HOME:-$HOME}                        # inside the container HOME is a scratch folder, REAL_HOME is Thor's
-WORK=$H/.cache/vla-profiling/vjepa2_ac
-export TORCH_HOME=$H/.cache/torch            # the default torch hub cache
+if [[ $JETSON == 1 ]]; then
+  H=${REAL_HOME:-$HOME}                      # inside the container HOME is a scratch folder, REAL_HOME is Thor's
+  WORK=$H/.cache/vla-profiling/vjepa2_ac
+  export TORCH_HOME=$H/.cache/torch          # the default torch hub cache
+else
+  WORK=${WORK:-/root/vjepa2-ac}
+  export TORCH_HOME=$WORK/torch-home UV_CACHE_DIR=${UV_CACHE_DIR:-/root/uv-cache}
+fi
 REPO=$TORCH_HOME/hub/facebookresearch_vjepa2_main
 CKPT=$TORCH_HOME/hub/checkpoints/vjepa2-ac-vitg.pt
-OUT=results/v-jepa-2-ac/nvidia-thor
+OUT=results/v-jepa-2-ac/nvidia-thor          # a pod's folder is named after its GPU, below
 [[ "$MODE" == timeline ]] && OUT=$OUT/timeline
 mkdir -p "$WORK" "$TORCH_HOME/hub/checkpoints"
 STAMP_CKPT=$WORK/.verified-$(printf '%s %s %s' "$CODE_SHA" "$CKPT_BYTES" "$CKPT_ETAG" | sha256sum | cut -c1-12)
 
-# Thor: check the code and the checkpoint, record the board's state, check that nobody else is on the GPU and that
-# memory is free, then run the rest inside the container.
-if [[ -z "${IN_CONTAINER:-}" ]]; then
-  mkdir -p "$WORK/home"
+# The clone at the pinned commit, without local changes, and the checkpoint in the torch hub cache. On Thor the
+# checkpoint is downloaded only by setup, on a pod by any mode.
+code_and_checkpoint() {
   if [[ ! -e $REPO ]]; then
     git clone -q https://github.com/facebookresearch/vjepa2.git "$REPO"
   fi
@@ -75,7 +83,10 @@ if [[ -z "${IN_CONTAINER:-}" ]]; then
       echo "The checkpoint needs about $NEED_DISK_GB GB under $TORCH_HOME and only $avail GB is free." >&2
       exit 1
     fi
-    [[ "$MODE" == setup ]] || { echo "$CKPT is missing. Run: bash profiling/vjepa2_ac/run.sh setup" >&2; exit 1; }
+    if [[ "$MODE" != setup && $JETSON == 1 ]]; then
+      echo "$CKPT is missing. Run: bash profiling/vjepa2_ac/run.sh setup" >&2
+      exit 1
+    fi
     for i in $(seq 1 30); do                # a dropped connection resumes where it stopped
       curl -fL --retry 3 -C - -o "$CKPT.partial" "$CKPT_URL" && break
       [[ $i == 30 ]] && { echo "download failed 30 times" >&2; exit 1; }
@@ -84,6 +95,13 @@ if [[ -z "${IN_CONTAINER:-}" ]]; then
     mv "$CKPT.partial" "$CKPT"
   fi
   [[ $(stat -c %s "$CKPT") == "$CKPT_BYTES" ]] || { echo "$CKPT is not $CKPT_BYTES bytes" >&2; exit 1; }
+}
+
+# Thor: check the code and the checkpoint, record the board's state, check that nobody else is on the GPU and that
+# memory is free, then run the rest inside the container.
+if [[ -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
+  mkdir -p "$WORK/home"
+  code_and_checkpoint
   if [[ "$MODE" != setup ]]; then
     [[ -f $STAMP_CKPT ]] || { echo "The checkpoint is not verified yet. Run: bash profiling/vjepa2_ac/run.sh setup" >&2; exit 1; }
     mkdir -p "$OUT"
@@ -137,22 +155,37 @@ if [[ -z "${IN_CONTAINER:-}" ]]; then
     -v "$WORK:$WORK" -v "$TORCH_HOME:$TORCH_HOME" -v "$PWD:$PWD" -w "$PWD" "$IMAGE" bash profiling/vjepa2_ac/run.sh "$MODE"
 fi
 
-# Inside the container: the inference path's packages resolved for ARM, in a folder the container's Python reads first.
-# The container keeps its own PyTorch, torchvision and NumPy. bench.py imports the code from the clone, so it needs no
-# install.
-SITE=$WORK/site
-STAMP=$SITE/.done-$(sha256sum profiling/vjepa2_ac/requirements-thor.txt | cut -c1-12)
-if [[ ! -f $STAMP ]]; then
-  rm -rf "$SITE"
-  PIP_CONSTRAINT= python -m pip install -q --no-deps --target "$SITE" -r profiling/vjepa2_ac/requirements-thor.txt
-  touch "$STAMP"
+if [[ $JETSON == 1 ]]; then
+  # Inside the container: the inference path's packages resolved for ARM, in a folder the container's Python reads
+  # first. The container keeps its own PyTorch, torchvision and NumPy. bench.py imports the code from the clone, so it
+  # needs no install.
+  SITE=$WORK/site
+  STAMP=$SITE/.done-$(sha256sum profiling/vjepa2_ac/requirements-thor.txt | cut -c1-12)
+  if [[ ! -f $STAMP ]]; then
+    rm -rf "$SITE"
+    PIP_CONSTRAINT= python -m pip install -q --no-deps --target "$SITE" -r profiling/vjepa2_ac/requirements-thor.txt
+    touch "$STAMP"
+  fi
+  export PYTHONPATH=$SITE${PYTHONPATH:+:$PYTHONPATH}
+  PYBIN=python
+  FREEZE="python -m pip list --format=freeze"
+else
+  # Pods: the clone and the checkpoint, then a venv of its own with the x86 pins, Python 3.12 as the README sets up.
+  # bench.py imports the code from the clone, so it needs no install. TF32 stays off for matrix multiplies, as on Thor.
+  code_and_checkpoint
+  python -m pip install -q uv
+  [[ -x $WORK/venv/bin/python ]] || python -m uv venv -q -p 3.12 "$WORK/venv"
+  PYBIN=$WORK/venv/bin/python
+  python -m uv pip install -q --python "$PYBIN" --index-strategy unsafe-best-match \
+    --extra-index-url https://download.pytorch.org/whl/cu132 -r profiling/vjepa2_ac/requirements.txt
+  FREEZE="python -m uv pip freeze --python $PYBIN"
+  export TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0
 fi
-export PYTHONPATH=$SITE${PYTHONPATH:+:$PYTHONPATH}
 
 # The checkpoint must be the pinned one, byte for byte: its S3 multipart ETag, read once, with its sha256 on the side.
 if [[ ! -f $STAMP_CKPT ]]; then
   echo "== checking $CKPT against its pinned size and S3 ETag (reads 11.8 GB once)"
-  SHA=$(python - "$CKPT" "$CKPT_ETAG" <<'PY'
+  SHA=$($PYBIN - "$CKPT" "$CKPT_ETAG" <<'PY'
 import hashlib, sys
 path, etag = sys.argv[1], sys.argv[2]
 part, digests, sha = 8 * 2**20, [], hashlib.sha256()
@@ -172,10 +205,34 @@ CKPT_SHA=$(cut -d' ' -f1 "$STAMP_CKPT")
 [[ "$MODE" == setup ]] && { echo "== setup done: code $REPO at $CODE_SHA, checkpoint $CKPT (sha256 $CKPT_SHA)"; exit 0; }
 export PYTHONUNBUFFERED=1
 # Thor's CPU and GPU share 122 GiB: let the caching allocator grow in place instead of fragmenting, and keep torch.compile
-# to one worker. Neither changes what is computed or timed (the same settings as DreamZero's run.sh).
+# to one worker. Neither changes what is computed or timed (the same settings as DreamZero's run.sh). Pods use the same
+# settings, so both GPUs run alike.
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TORCHINDUCTOR_COMPILE_THREADS=1
 
-GPU=$(python -c "import torch; print(torch.cuda.get_device_name(0))")
+GPU=$($PYBIN -c "import torch; print(torch.cuda.get_device_name(0))")
+if [[ $JETSON == 0 ]]; then
+  # Pods: the results folder is named after the GPU, and nothing else may be on it while it is timed.
+  SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
+  OUT=results/v-jepa-2-ac/$SLUG
+  [[ "$MODE" == timeline ]] && OUT=$OUT/timeline
+  APPS=$(nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader 2>/dev/null \
+         | grep -v -i -e '^\s*$' -e 'no running' || true)
+  if [[ -n $APPS ]]; then
+    echo "Another process is on the GPU, so this run would share it:" >&2
+    echo "$APPS" >&2
+    exit 1
+  fi
+  BUSY=0
+  for i in 1 2 3; do
+    u=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -dc 0-9 || true)
+    [[ ${u:-0} -gt $BUSY ]] && BUSY=$u
+    sleep 1
+  done
+  if [[ $BUSY -gt 5 && -z "${FORCE:-}" ]]; then
+    echo "The GPU is ${BUSY}% busy with another job, so timings would be off. Run again when it is free." >&2
+    exit 1
+  fi
+fi
 mkdir -p "$OUT"
 echo "== $GPU -> $OUT"
 {
@@ -187,13 +244,20 @@ echo "== $GPU -> $OUT"
   echo "code: facebookresearch/vjepa2@$CODE_SHA, torch.hub.load(source=\"local\") vjepa2_ac_vit_giant, notebooks/utils/world_model_wrapper.WorldModel defaults"
   echo "checkpoint: $CKPT_URL, $CKPT_BYTES bytes, S3 ETag $CKPT_ETAG, sha256 $CKPT_SHA"
   echo "precision: FP32, TF32 off for matrix multiplies (TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0)"
-  echo "container: $IMAGE"
+  if [[ $JETSON == 1 ]]; then
+    echo "container: $IMAGE"
+  else
+    echo "python: $($PYBIN -c 'import platform; print(platform.python_version())'), profiling/vjepa2_ac/requirements.txt"
+    echo "compute_apps_before_run: none"
+    echo "gpu_busy_before_run: ${BUSY}%"
+    echo "pod_id: ${RUNPOD_POD_ID:-none}"
+  fi
 } > "$OUT/run-info.txt"
 lscpu > "$OUT/lscpu.txt" 2>&1 || true
 nvidia-smi -q > "$OUT/nvidia-smi.txt" 2>&1 || true
-python -m pip list --format=freeze > "$OUT/pip-freeze.txt"
+$FREEZE > "$OUT/pip-freeze.txt"
 
-PY="python -u profiling/vjepa2_ac/bench.py --repo $REPO --checkpoint $CKPT --out $OUT"
+PY="$PYBIN -u profiling/vjepa2_ac/bench.py --repo $REPO --checkpoint $CKPT --out $OUT"
 if [[ "$MODE" == timeline ]]; then
   $PY --timeline 2>&1 | tee "$OUT/timeline.log"
 else

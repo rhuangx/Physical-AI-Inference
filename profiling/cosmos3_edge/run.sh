@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Time Cosmos 3 Edge in PyTorch on Jetson AGX Thor with the released RoboLab policy server and its DROID checkpoint, and
-# save everything needed to reproduce it under results/cosmos-3-edge/nvidia-thor/.
+# Time Cosmos 3 Edge in PyTorch with the released RoboLab policy server and its DROID checkpoint, and save everything
+# needed to reproduce it under results/cosmos-3-edge/<gpu>/.
 #
-# Usage (from the repo root, on Thor):
+# Usage (from the repo root, on a pod or on Thor):
 #   bash profiling/cosmos3_edge/run.sh setup      # clone the code, install packages, check the weights. No timing
 #   bash profiling/cosmos3_edge/run.sh quick      # smoke test: 3 warm-up calls, then 3 timed calls
 #   bash profiling/cosmos3_edge/run.sh            # quick, then the full timing of 50 calls (same as: run.sh full)
 #   bash profiling/cosmos3_edge/run.sh timeline   # kernel-by-kernel timeline of one call, with the part each kernel is in
 #
-# Thor only for now. The GPU-name logic in bench.py and the results folder per GPU leave room for an RTX 4090 path.
+# On a pod (RTX 4090) everything large goes to the container disk under WORK (default /root/cosmos3-edge), not
+# /workspace: the venv of the released x86 pins (requirements.txt) with its uv cache, about 12 GB, and the Hugging Face
+# cache with the same two files as on Thor, 12.0 GB, downloaded at the pinned revisions and checked against the same
+# sha256 pins. The pod's GPU is its own, so the script only checks that no other process is on it.
 #
-# The weights are already in the default Hugging Face cache, ~/.cache/huggingface, which the container mounts: the
-# checkpoint repo nvidia/Cosmos3-Edge-Policy-DROID (9.17 GB) and Wan2.2_VAE.pth from Wan-AI/Wan2.2-TI2V-5B (2.82 GB), which
-# the released tokenizer loader fetches through the cosmos checkpoint registry. setup checks them against their sha256
+# On Thor the weights are already in the default Hugging Face cache, ~/.cache/huggingface, which the container mounts:
+# the checkpoint repo nvidia/Cosmos3-Edge-Policy-DROID (9.17 GB) and Wan2.2_VAE.pth from Wan-AI/Wan2.2-TI2V-5B (2.82 GB),
+# which the released tokenizer loader fetches through the cosmos checkpoint registry. setup checks them against their sha256
 # and downloads only a file that is missing or different. None is gated. A HF_TOKEN in the environment is used by
 # huggingface_hub if set, and never printed.
 #
@@ -35,11 +38,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 MODE="${1:-}"
 [[ "$MODE" =~ ^(|full|setup|quick|timeline)$ ]] || { echo "unknown mode: $MODE" >&2; exit 2; }
-if [[ ! -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
-  echo "Cosmos 3 Edge is profiled on Jetson AGX Thor only for now." >&2
-  exit 2
-fi
 export HF_HUB_ENABLE_HF_TRANSFER=0
+JETSON=0
+[[ -f /etc/nv_tegra_release || -n "${IN_CONTAINER:-}" ]] && JETSON=1
 IMAGE=nvcr.io/nvidia/pytorch:26.05-py3
 MIN_FREE_GB=${MIN_FREE_GB:-40}              # GiB available (free -g) before loading: 9.2 GB of weights and the compile
 
@@ -54,15 +55,20 @@ CKPT_REV=acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab
 WAN_REPO=Wan-AI/Wan2.2-TI2V-5B
 WAN_REV=921dbaf3f1674a56f47e83fb80a34bac8a8f203e
 
-H=${REAL_HOME:-$HOME}                        # inside the container HOME is a scratch folder, REAL_HOME is Thor's
-WORK=$H/.cache/vla-profiling/cosmos3_edge
+if [[ $JETSON == 1 ]]; then
+  H=${REAL_HOME:-$HOME}                      # inside the container HOME is a scratch folder, REAL_HOME is Thor's
+  WORK=$H/.cache/vla-profiling/cosmos3_edge
+  export HF_HOME=$H/.cache/huggingface        # the default cache, shared with the other notes' Hugging Face files
+else
+  WORK=${WORK:-/root/cosmos3-edge}
+  export HF_HOME=$WORK/hf-home UV_CACHE_DIR=${UV_CACHE_DIR:-/root/uv-cache}
+fi
 SRC=$WORK/cosmos-framework
-export HF_HOME=$H/.cache/huggingface          # the default cache, shared with the other notes' Hugging Face files
 HUB=$HF_HOME/hub
 MIRROR=$HF_HOME/hub-cosmos3-edge              # the standard-layout cache the timed process reads
 CKPT=$HUB/models--${CKPT_REPO//\//--}/snapshots/$CKPT_REV
 WAN=$HUB/models--${WAN_REPO//\//--}/snapshots/$WAN_REV
-OUT=results/cosmos-3-edge/nvidia-thor
+OUT=results/cosmos-3-edge/nvidia-thor        # a pod's folder is named after its GPU, below
 [[ "$MODE" == timeline ]] && OUT=$OUT/timeline
 mkdir -p "$WORK" "$HF_HOME"
 
@@ -110,7 +116,7 @@ pinned() { pins | sha256sum -c --quiet - 2>/dev/null; }   # the files must be th
 
 # Thor: clone the code, record the board's state, check that nobody else is on the GPU and that memory is free, then run
 # the rest inside the container.
-if [[ -z "${IN_CONTAINER:-}" ]]; then
+if [[ -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
   mkdir -p "$WORK/home"
   [[ -d $SRC/.git ]] || git clone -q https://github.com/NVIDIA/cosmos-framework.git "$SRC"
   git -C "$SRC" fetch -q origin $CODE_SHA 2>/dev/null || true
@@ -163,20 +169,39 @@ if [[ -z "${IN_CONTAINER:-}" ]]; then
     -v "$WORK:$WORK" -v "$HF_HOME:$HF_HOME" -v "$PWD:$PWD" -w "$PWD" "$IMAGE" bash profiling/cosmos3_edge/run.sh "$MODE"
 fi
 
-# Inside the container: the inference path's packages resolved for ARM, in a folder the container's Python reads first.
-# The container keeps its own PyTorch, Triton and Transformer Engine. bench.py imports the code from its checkout, so it
-# needs no install.
-SITE=$WORK/site
-STAMP=$SITE/.done-$(sha256sum profiling/cosmos3_edge/requirements-thor.txt | cut -c1-12)
-if [[ ! -f $STAMP ]]; then
-  rm -rf "$SITE"
-  PIP_CONSTRAINT= python -m pip install -q --no-deps --target "$SITE" -r profiling/cosmos3_edge/requirements-thor.txt
-  touch "$STAMP"
+if [[ $JETSON == 1 ]]; then
+  # Inside the container: the inference path's packages resolved for ARM, in a folder the container's Python reads
+  # first. The container keeps its own PyTorch, Triton and Transformer Engine. bench.py imports the code from its
+  # checkout, so it needs no install.
+  SITE=$WORK/site
+  STAMP=$SITE/.done-$(sha256sum profiling/cosmos3_edge/requirements-thor.txt | cut -c1-12)
+  if [[ ! -f $STAMP ]]; then
+    rm -rf "$SITE"
+    PIP_CONSTRAINT= python -m pip install -q --no-deps --target "$SITE" -r profiling/cosmos3_edge/requirements-thor.txt
+    touch "$STAMP"
+  fi
+  export PYTHONPATH=$SITE${PYTHONPATH:+:$PYTHONPATH}
+  PYBIN=python
+  FREEZE="python -m pip list --format=freeze"
+else
+  # Pods: the code at the pinned commit, and a venv of its own with the released pins for linux x86_64 and CPython 3.13
+  # (the cu128 group: PyTorch from PyTorch's index, the attention wheels from the released cosmos index). bench.py
+  # imports the code from its checkout, so it needs no install.
+  [[ -d $SRC/.git ]] || git clone -q https://github.com/NVIDIA/cosmos-framework.git "$SRC"
+  git -C "$SRC" fetch -q origin $CODE_SHA 2>/dev/null || true
+  git -C "$SRC" checkout -q $CODE_SHA
+  python -m pip install -q uv
+  [[ -x $WORK/venv/bin/python ]] || python -m uv venv -q -p 3.13 "$WORK/venv"
+  PYBIN=$WORK/venv/bin/python
+  python -m uv pip install -q --python "$PYBIN" --index-strategy unsafe-best-match \
+    --extra-index-url https://download.pytorch.org/whl/cu128 \
+    --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/v1.5.0 \
+    -r profiling/cosmos3_edge/requirements.txt
+  FREEZE="python -m uv pip freeze --python $PYBIN"
 fi
-export PYTHONPATH=$SITE${PYTHONPATH:+:$PYTHONPATH}
 
 download() {
-  python - <<PY
+  $PYBIN - <<PY
 from huggingface_hub import hf_hub_download, snapshot_download
 snapshot_download("$CKPT_REPO", revision="$CKPT_REV")
 hf_hub_download("$WAN_REPO", "Wan2.2_VAE.pth", revision="$WAN_REV")
@@ -218,10 +243,34 @@ mirror "$WAN_REPO" "$WAN_REV" "$WAN"
 [[ "$MODE" == setup ]] && { echo "== setup done: code $SRC, weights in $HUB, the timed run's cache in $MIRROR"; exit 0; }
 export HF_HUB_CACHE=$MIRROR HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1
 # Thor's CPU and GPU share 122 GiB: let the caching allocator grow in place instead of fragmenting, and keep torch.compile
-# to one worker. Neither changes what is computed or timed (the same settings as DreamZero's run.sh).
+# to one worker. Neither changes what is computed or timed (the same settings as DreamZero's run.sh). Pods use the same
+# settings, so both GPUs run alike.
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True TORCHINDUCTOR_COMPILE_THREADS=1
 
-GPU=$(python -c "import torch; print(torch.cuda.get_device_name(0))")
+GPU=$($PYBIN -c "import torch; print(torch.cuda.get_device_name(0))")
+if [[ $JETSON == 0 ]]; then
+  # Pods: the results folder is named after the GPU, and nothing else may be on it while it is timed.
+  SLUG=$(echo "$GPU" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
+  OUT=results/cosmos-3-edge/$SLUG
+  [[ "$MODE" == timeline ]] && OUT=$OUT/timeline
+  APPS=$(nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader 2>/dev/null \
+         | grep -v -i -e '^\s*$' -e 'no running' || true)
+  if [[ -n $APPS ]]; then
+    echo "Another process is on the GPU, so this run would share it:" >&2
+    echo "$APPS" >&2
+    exit 1
+  fi
+  BUSY=0
+  for i in 1 2 3; do
+    u=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -dc 0-9 || true)
+    [[ ${u:-0} -gt $BUSY ]] && BUSY=$u
+    sleep 1
+  done
+  if [[ $BUSY -gt 5 && -z "${FORCE:-}" ]]; then
+    echo "The GPU is ${BUSY}% busy with another job, so timings would be off. Run again when it is free." >&2
+    exit 1
+  fi
+fi
 mkdir -p "$OUT"
 echo "== $GPU -> $OUT"
 {
@@ -234,14 +283,21 @@ echo "== $GPU -> $OUT"
   echo "checkpoint: $CKPT_REPO@$CKPT_REV"
   echo "vae the tokenizer loader fetches: $WAN_REPO@$WAN_REV, Wan2.2_VAE.pth"
   echo "launch: python -m cosmos_framework.scripts.action_policy_server_robolab --checkpoint-path $CKPT_REPO, websocket layer left out"
-  echo "container: $IMAGE"
+  if [[ $JETSON == 1 ]]; then
+    echo "container: $IMAGE"
+  else
+    echo "python: $($PYBIN -c 'import platform; print(platform.python_version())'), profiling/cosmos3_edge/requirements.txt"
+    echo "compute_apps_before_run: none"
+    echo "gpu_busy_before_run: ${BUSY}%"
+    echo "pod_id: ${RUNPOD_POD_ID:-none}"
+  fi
   echo "note: bench.py hands the server's generate_samples_from_batch call to the pipeline's executor, where the released layout moved it (same method, same arguments)"
 } > "$OUT/run-info.txt"
 lscpu > "$OUT/lscpu.txt" 2>&1 || true
 nvidia-smi -q > "$OUT/nvidia-smi.txt" 2>&1 || true
-python -m pip list --format=freeze > "$OUT/pip-freeze.txt"
+$FREEZE > "$OUT/pip-freeze.txt"
 
-PY="python -u profiling/cosmos3_edge/bench.py --code $SRC --checkpoint $CKPT_REPO --out $OUT"
+PY="$PYBIN -u profiling/cosmos3_edge/bench.py --code $SRC --checkpoint $CKPT_REPO --out $OUT"
 if [[ "$MODE" == timeline ]]; then
   $PY --timeline 2>&1 | tee "$OUT/timeline.log"
 else

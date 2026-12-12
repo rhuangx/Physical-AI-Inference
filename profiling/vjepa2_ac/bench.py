@@ -1,4 +1,4 @@
-"""Time one V-JEPA 2-AC planning call at batch 1 on Thor in PyTorch, and record every kernel of one call.
+"""Time one V-JEPA 2-AC planning call at batch 1 on Thor or an RTX 4090 in PyTorch, and record every kernel of one call.
 
 Runs the released code (facebookresearch/vjepa2, pinned by run.sh) with the released V-JEPA 2-AC checkpoint
 (vjepa2-ac-vitg.pt), loaded the way the released notebook loads it (notebooks/energy_landscape_example.ipynb):
@@ -31,7 +31,9 @@ A call takes minutes on Thor (FP32 on the CUDA cores only), so the counts are sm
 (--quick) or 5. There is no torch.compile and no CUDA graph, so one warm-up call settles the cuBLAS and attention
 kernel choices.
 
-Modes (run.sh runs them inside NVIDIA's PyTorch container):
+When loading or a call runs out of GPU memory, the JSON records {"oom": true} and the run stops there.
+
+Modes (run.sh runs them inside NVIDIA's PyTorch container on Thor, in a venv on a pod):
     python profiling/vjepa2_ac/bench.py --repo DIR --checkpoint FILE [--quick]   # timing
     python profiling/vjepa2_ac/bench.py --repo DIR --checkpoint FILE --timeline  # kernel timeline of one call
 """

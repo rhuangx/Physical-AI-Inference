@@ -91,17 +91,20 @@ than 100 GiB of memory is available. `bash profiling/dreamzero/run.sh setup` dow
 
 ## Cosmos 3 Edge (docs/wam-profiling/cosmos-3-edge.md)
 
-Thor only for now. `run.sh` runs the released RoboLab policy server's model (`action_policy_server_robolab`, without the
-websocket layer) in NVIDIA's PyTorch container, with the 9.17 GB checkpoint and the 2.82 GB Wan2.2 VAE already in the
-Hugging Face cache. Thor is shared: run it on the host as it is, without changing the power mode or clocks, which the
-script records. It stops without timing while another process is on the GPU or less than 40 GiB of memory is
-available. `bash profiling/cosmos3_edge/run.sh setup` clones the code, installs the packages and checks the weights
-against their sha256 first.
+Runs on the RTX 4090 and Thor. `run.sh` runs the released RoboLab policy server's model (`action_policy_server_robolab`,
+without the websocket layer) with the 9.17 GB checkpoint and the 2.82 GB Wan2.2 VAE at their pinned revisions, checked
+against their sha256. On a pod it installs the released uv.lock's pins for x86_64 and CPython 3.13
+(`profiling/cosmos3_edge/requirements.txt`, the cu128 group with PyTorch 2.10) in a venv on the container disk and
+downloads the weights there, about 25 GB in all. It stops without timing while another process is on the GPU. On Thor it
+runs in NVIDIA's PyTorch container with the weights already in the Hugging Face cache. Thor is shared: run it on the
+host as it is, without changing the power mode or clocks, which the script records. It stops without timing while
+another process is on the GPU or less than 40 GiB of memory is available. `bash profiling/cosmos3_edge/run.sh setup`
+clones the code, installs the packages and checks the weights first.
 
 | Command | Writes | Feeds |
 |---|---|---|
-| `bash profiling/cosmos3_edge/run.sh` | `results/cosmos-3-edge/nvidia-thor/nvidia-thor.json`: 50 calls after 5 warm-up calls, every call's latency, each part's time per call (VAE encode, reasoner, generator, other), every pass's time, the ratio to the 2.13 s chunk, peak memory | 3.1, 3.2 and 3.4 |
-| `bash profiling/cosmos3_edge/run.sh timeline` | `results/cosmos-3-edge/nvidia-thor/timeline/timeline-cosmos3-edge-b1.json`: every kernel of one call | 3.2 (part split) and 3.3 |
+| `bash profiling/cosmos3_edge/run.sh` | `results/cosmos-3-edge/<gpu>/<gpu>.json`: 50 calls after 5 warm-up calls, every call's latency, each part's time per call (VAE encode, reasoner, generator, other), every pass's time, the ratio to the 2.13 s chunk, peak memory | 3.1, 3.2 and 3.4 |
+| `bash profiling/cosmos3_edge/run.sh timeline` | `results/cosmos-3-edge/<gpu>/timeline/timeline-cosmos3-edge-b1.json`: every kernel of one call | 3.2 (part split) and 3.3 |
 
 ## LingBot-VA (docs/wam-profiling/lingbot-va.md)
 
@@ -118,17 +121,21 @@ another process is on the GPU or less than 50 GiB of memory is available.
 
 ## V-JEPA 2-AC (docs/wam-profiling/v-jepa-2-ac.md)
 
-Thor only for now. `run.sh` runs the released planner (`WorldModel` with its defaults, FP32) in NVIDIA's PyTorch container,
-with the code and the 11.8 GB checkpoint from the torch hub cache, `~/.cache/torch/hub`. Thor is shared: run it on the host
+Runs on the RTX 4090 and Thor. `run.sh` runs the released planner (`WorldModel` with its defaults, FP32) with the code
+at the pinned commit and the 11.8 GB checkpoint in the torch hub cache, checked against its size and S3 ETag. On a pod
+it installs `profiling/vjepa2_ac/requirements.txt` (PyTorch 2.12 for CUDA 13.2, Python 3.12) in a venv and puts the
+clone and the checkpoint in a torch hub cache on the container disk, about 21 GB in all. It stops without timing while
+another process is on the GPU. A call that runs out of the RTX 4090's memory is saved as `{"oom": true}`. On Thor it
+runs in NVIDIA's PyTorch container with the torch hub cache in `~/.cache/torch/hub`. Thor is shared: run it on the host
 as it is, without changing the power mode or clocks, which the script records. It stops without timing while another
-process is on the GPU or less than 40 GiB of memory is available. `bash profiling/vjepa2_ac/run.sh setup` checks the clone's
-commit and the checkpoint's size and S3 ETag, and downloads the checkpoint only if it is missing. One planning call takes
-minutes on Thor, so the default command (8 planning calls with the warm-ups) can take close to an hour.
+process is on the GPU or less than 40 GiB of memory is available. `bash profiling/vjepa2_ac/run.sh setup` checks the
+clone's commit and the checkpoint's size and S3 ETag, and downloads the checkpoint only if it is missing. One planning
+call takes minutes on Thor, so the default command (8 planning calls with the warm-ups) can take close to an hour.
 
 | Command | Writes | Feeds |
 |---|---|---|
-| `bash profiling/vjepa2_ac/run.sh` | `results/v-jepa-2-ac/nvidia-thor/nvidia-thor.json`: 5 planning calls after 1 warm-up call, every call's latency, median and p95, each part's time per call (encoder, predictor step 1, predictor step 2, pose update), peak memory | 3.1 and 3.2 |
-| `bash profiling/vjepa2_ac/run.sh timeline` | `results/v-jepa-2-ac/nvidia-thor/timeline/timeline-vjepa2-ac-b1.json`: every kernel of one planning call | 3.2 (part split) and 3.3 |
+| `bash profiling/vjepa2_ac/run.sh` | `results/v-jepa-2-ac/<gpu>/<gpu>.json`: 5 planning calls after 1 warm-up call, every call's latency, median and p95, each part's time per call (encoder, predictor step 1, predictor step 2, pose update), peak memory | 3.1 and 3.2 |
+| `bash profiling/vjepa2_ac/run.sh timeline` | `results/v-jepa-2-ac/<gpu>/timeline/timeline-vjepa2-ac-b1.json`: every kernel of one planning call | 3.2 (part split) and 3.3 |
 
 ## Building-block posts
 
