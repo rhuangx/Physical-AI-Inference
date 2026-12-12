@@ -386,9 +386,7 @@ def fig_section3():
         print(f"{label}: roofline {roof:.0f} ms, measured {sum(ms.values()):.0f} ms ({sum(ms.values()) / roof:.2f}x),",
               {k: round(v, 1) for k, v in ms.items()})
     roofline = ov.ve.fig_roofline_bars([("Cosmos Policy, 16 actions", bars)], "Time per step (ms)", parts=[(l, c) for _, l, c in PARTS])
-    timeline = charts.fig_timeline([(label, tl, labelled(tl)) for label, tl in tls], PARTS[:3],
-                                   lambda ks, t={id(tl["kernels"]): tl["blocks"] for _, tl in tls}: one_pass(ks, t[id(ks)]),
-                                   section_avg=True)
+    timeline = charts.fig_timeline_split([(label, tl, labelled(tl)) for label, tl in tls], PARTS[:3])
     return roofline, timeline, fig_before_action()
 
 

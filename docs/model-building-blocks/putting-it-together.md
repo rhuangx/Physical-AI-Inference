@@ -38,30 +38,18 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 
 The language model and the action expert take most of each chunk, and the vision encoder only a small share. Thor takes about twice as long as the A100 or the RTX 4090, while the RTX 4090 keeps pace with the A100 at half its peak FLOPS and bandwidth.
 
-The released π0 is slower than this sum. Its full step takes 80 ms on the A100, 65 ms on the RTX 4090 and 153 ms on Thor, as measured in the π0 and π0.5 note, because it runs the cameras one at a time and its action expert does not use fused attention. In that full step **the RTX 4090 is ahead of the A100**, since the A100 loses the most time in the action expert.
+The released π0 is slower than this sum, because it runs the cameras one at a time and its action expert does not use fused attention.
 
 
 
 ## 3. What limits each block
 
-The first figure shows, for each block, the average over one pass of every kernel's estimated share of peak FLOP/s in the top panel, or of peak DRAM bandwidth in the bottom one, weighted by its run time, with idle gaps counted as 0.
+The figure shows one pass of each block on Thor as a timeline of its kernels, coloured by operator: matmuls, fused attention, and vector kernels, which are norms, elementwise ops and copies. The top strip shows each kernel's estimated share of peak FLOP/s and the bottom strip its share of peak DRAM bandwidth, and the average over the pass, weighted by run time, is on the right.
 
 <figure markdown="span">
-  ![Average shares over one pass as bars, one group per GPU with one bar per block, in two panels on the same scale. Share of peak FLOP/s: A100 vision encoder 18%, language model prefill 47%, action expert 3%. RTX 4090: 43%, 76%, 10%. Thor: 11%, 21%, 3%. Share of peak DRAM bandwidth: A100 19%, 26%, 11%. RTX 4090: 46%, 34%, 36%. Thor: 70%, 63%, 62%](../assets/putting-it-together/utilization.svg){ width="100%" }
+  ![Timelines of one pass on Thor, one panel per block with a FLOP/s strip and a DRAM strip, every kernel coloured as matmul, attention or vector and filled to its share of peak, with the pass average on the right. Vision encoder, SigLIP 224 at batch 1: 11% of FLOP/s and 70% of bandwidth over 7.5 ms, matmuls at 18% and 88%, vector kernels 34% of kernel time at 46% of bandwidth. Language model, π0's prefill of 800 tokens: 21% and 63% over 61.0 ms, matmuls at 31% and 54%, vector kernels 30% of kernel time at 90% of bandwidth. Action expert, one denoising step of 50 actions: 3% and 62% over 5.1 ms, matmuls at 4% and 77%, vector kernels 29% of kernel time at 40% of bandwidth. All three blocks are memory-bound](../assets/putting-it-together/operators.svg){ width="100%" }
 </figure>
 
-**Large kernels use more of a large GPU's compute.** The language model's prefill, with its long sequence, is the only block that comes close to the compute peak of the A100 and RTX 4090. The vision encoder at batch 1 and the action expert launch kernels too small to fill the A100, so they stay low on both FLOP/s and bandwidth there. Thor is different, because its bandwidth is low enough that every block sits near its memory limit while using only a small part of its FLOP/s.
+**Every block on Thor is limited by memory.** The DRAM strip is full of tall bars in all three blocks, while the FLOP/s strip stays low. Even the prefill's matmuls, which do the most work per kernel of anything here, use much more of Thor's bandwidth than of its compute.
 
-The second figure splits each block's time per pass into matmuls, which include fused attention, vector kernels, which are elementwise ops, norms, softmax and copies, and time with no kernel running.
-
-<figure markdown="span">
-  ![Time per pass with CUDA graphs, split into matmul, vector and time with no kernel running, one panel per block. Vision encoder, SigLIP 224 at batch 1: A100 2.81, 1.04 and 0 ms, RTX 4090 2.34, 0.54 and 0.11 ms, Thor 4.95, 2.55 and 0.04 ms. Language model, π0's prefill of 800 tokens: A100 17.9, 4.41 and 0.12 ms, RTX 4090 22.6, 3.07 and 0.26 ms, Thor 42.5, 18.5 and 0 ms. Action expert, one denoising step: A100 1.95, 1.92 and 0 ms, RTX 4090 1.47, 0.88 and 0 ms, Thor 3.57, 1.49 and 0.10 ms](../assets/putting-it-together/op-split.svg){ width="100%" }
-</figure>
-
-On the A100, vector kernels take about half of the action expert's step, against a fifth of the prefill and a little over a quarter of the vision encoder, because the expert's matmuls are so small that the norms and elementwise ops around them weigh almost as much. On Thor vector kernels take roughly a third of every block. Time with no kernel running stays under 4% of every pass, so the time goes to kernels that run below their limit, not to gaps between them.
-
-
-
-## 4. What it means
-
-The smallest block is not the cheapest. π0's 0.3B-parameter action expert takes about as long as its 2.5B-parameter language model, because it runs 10 times and each run is hundreds of tiny kernels. That is also why, at batch 1, **a desktop GPU can beat a data-center one**, and the released π0 finishes a chunk sooner on the RTX 4090 than on the A100. Work per kernel decides how full a large GPU gets. The prefill launches more than twice as many kernels as the vision encoder, but each does far more work, so it uses the A100 and RTX 4090 best.
+Vector kernels do almost no arithmetic, so they show up only as spikes in the DRAM strip. In the prefill they move large tensors and run near the bandwidth peak. In the action expert each one touches only 51 tokens, so its matmuls stand out above them, but those matmuls are bound by reading the weights, not by arithmetic, and the expert barely registers in the FLOP/s strip.

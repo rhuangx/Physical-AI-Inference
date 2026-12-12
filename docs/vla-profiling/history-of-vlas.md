@@ -72,7 +72,7 @@ Across 29 tasks on two robot platforms, OpenVLA achieved a 16.5 percentage point
 
 ## 6. π0: Generating continuous action chunks with flow matching { data-toc-label="6. π0" }
 
-[π0](https://arxiv.org/pdf/2410.24164) (2024) kept a VLM backbone but stopped predicting actions as tokens. It starts from PaliGemma, a 3B VLM made of SigLIP and Gemma 2B, and adds a 300M action expert, for 3.3B parameters in all. The action expert generates a chunk of 50 actions with flow matching, which lets π0 control robots at up to 50 Hz.
+[π0](https://arxiv.org/pdf/2410.24164) (2024) kept a VLM backbone but stopped predicting actions as tokens. It starts from PaliGemma, a 3B VLM made of SigLIP and Gemma 2B, and adds a 300M action expert, for 3.3B parameters in all. Instead of writing one action token at a time, **the action expert generates a chunk of 50 continuous actions with flow matching**, which lets π0 control robots at up to 50 Hz.
 
 <figure markdown="span">
   ![π0, 3.3B parameters. The instruction "pick up the apple" and three camera images of an open drawer with an apple go in, a workspace, an overhead and a wrist view. Each image goes through SigLIP into tokens, and Gemma 2B reads them with the prompt. Its KV cache goes to the action expert, which reads the robot state and noise and loops 10 times to output a chunk of continuous actions, and the robot reaches into the drawer for the apple](../assets/history-of-vlas/pi0-architecture.svg){ width="100%" }

@@ -1,0 +1,267 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-11T13:51:52.720077+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 1,
+    "iters": 3,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "a8bc54edfb5eafd087a5982a2f4b4ac157095471",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "30"
+  },
+  "settings": {
+    "num_inference_steps": 10,
+    "text_cfg_scale": 1.0,
+    "negative_prompt": "",
+    "sigma_shift": 1.0,
+    "seed": 42,
+    "rand_device": "cpu",
+    "tiled": false,
+    "compile_action_infer": true,
+    "replan_steps": 10,
+    "action_horizon": 32,
+    "num_video_frames": 9,
+    "video_size": [
+      224,
+      448
+    ],
+    "cameras": [
+      "image",
+      "wrist_image"
+    ],
+    "camera_shape": [
+      3,
+      224,
+      224
+    ],
+    "concat_multi_camera": "horizontal",
+    "tokenizer_max_len": 128,
+    "mixed_precision": "bf16"
+  },
+  "model": {
+    "params": {
+      "video_expert": 4999787712,
+      "action_expert": 1020886023,
+      "text_encoder": 5680910336,
+      "vae": 704688668,
+      "proprio_encoder": 36864
+    },
+    "weight_bytes": 24812619206,
+    "allocated_after_load_bytes": 24832469504,
+    "instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate"
+  },
+  "runs": [
+    {
+      "case": "first_frame",
+      "mode": "first_frame",
+      "steps": 10,
+      "first_call_s": 80.67648929602001,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0078125,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.0078125
+      },
+      "median_ms": 266.0714309895411,
+      "p95_ms": 268.51533399894834,
+      "p99_ms": 268.51533399894834,
+      "min_ms": 265.6630910933018,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        266.071,
+        268.515,
+        265.663
+      ],
+      "peak_allocated_bytes": 24973328896,
+      "peak_reserved_bytes": 25350373376,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 135.9830083847046
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 54.67708969116211
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 15.813152313232422
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 50.3125114440918
+        }
+      },
+      "other_ms": 9.285669156350195,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 8,
+        "interval_ms": 100.0
+      }
+    },
+    {
+      "case": "idm",
+      "mode": "idm",
+      "steps": 10,
+      "first_call_s": 123.73913480399642,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.005859375
+      },
+      "median_ms": 936.2245789961889,
+      "p95_ms": 936.3057269947603,
+      "p99_ms": 936.3057269947603,
+      "min_ms": 932.9841249855235,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        932.984,
+        936.306,
+        936.225
+      ],
+      "peak_allocated_bytes": 25047703552,
+      "peak_reserved_bytes": 25469911040,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 147.961088180542
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 54.720062255859375
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 16.05356788635254
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 58.599456787109375
+        },
+        "video_denoise": {
+          "calls": 10,
+          "median_ms": 646.2023315429688
+        }
+      },
+      "other_ms": 12.688072343356907,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 29,
+        "interval_ms": 100.0
+      }
+    },
+    {
+      "case": "idm_video",
+      "mode": "idm_video",
+      "steps": 10,
+      "first_call_s": 17.860656599048525,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.0048828125,
+        "max_abs_diff_vs_idm": 0.00390625
+      },
+      "median_ms": 1380.121562979184,
+      "p95_ms": 1381.2631210312247,
+      "p99_ms": 1381.2631210312247,
+      "min_ms": 1376.1537419632077,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        1380.122,
+        1376.154,
+        1381.263
+      ],
+      "peak_allocated_bytes": 26047953408,
+      "peak_reserved_bytes": 26872905728,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 146.45356845855713
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 54.618560791015625
+        },
+        "vae_decode": {
+          "calls": 1,
+          "median_ms": 433.1015625
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 15.924991607666016
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 58.411041259765625
+        },
+        "video_denoise": {
+          "calls": 10,
+          "median_ms": 647.7858810424805
+        }
+      },
+      "other_ms": 23.825957319699228,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 42,
+        "interval_ms": 100.0
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "6.33",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "38"
+  }
+}

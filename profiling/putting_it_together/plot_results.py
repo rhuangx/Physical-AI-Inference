@@ -49,27 +49,38 @@ def fig_pi0():
     return ve.fig_vbars([("π0, one chunk of 50 actions", bars)], BLOCKS, "Time per chunk (ms)", 20)
 
 
-def average_util(tl):
-    ks = tl["kernels"]
-    span = ks[-1][0] + ks[-1][1]
-    return sum((ve.kernel_util(k, tl["peaks"]) or 0) * k[1] for k in ks) / span
+OPERATORS = [("matmul", "Matmul", "#6250d6", ("matmul", "conv")), ("attention", "Attention", "#2a9d8f", ("attention",)),
+             ("vector", "Vector", "#e87ba4", None)]          # None: every other kernel (norms, elementwise ops, copies)
+charts.COLOR.setdefault("attention", "#2a9d8f")             # the timeline chart looks colours up by class key
 
 
-def fig_utilization():
-    """Bars going up: average utilization over one pass, one group per GPU, one bar per block."""
-    utils = {(note, case): dict((g, average_util(tl)) for g, tl in ve.load_timelines(RESULTS / note, case)) for _, note, case in PASSES}
-    groups = [(label, [(short, [(utils[(note, case)][label], color)], f"{utils[(note, case)][label]:.0f}%")
-                       for (_, note, case), (short, color) in zip(PASSES, PASS_STYLE)])
-              for _, label, _ in ve.GPUS]
-    return ve.fig_vbars(groups, [], "Share of the GPU's limit (%)", 20)
+def operator(k):
+    """Operator class key of one timeline kernel."""
+    return next((key for key, _, _, kinds in OPERATORS if kinds and k[2] in kinds), "vector")
 
 
-def fig_block_split():
-    """Matmul, vector and idle ms per GPU, one panel per block: SigLIP 224 at batch 1, π0's prefill, one expert step."""
-    panels = [charts.fig_stacked([(label, ve.op_split(tl)) for label, tl in ve.load_timelines(RESULTS / note, case)],
-                                 ve.OP_CLASSES, "Time per pass (ms)") for _, note, case in PASSES]
+def fig_operators():
+    """One panel per block, the notes' utilization timeline of one pass on Thor, every kernel coloured by operator."""
+    classes = [(key, label, color) for key, label, color, _ in OPERATORS]
+    panels = []
+    for _, note, case in PASSES:
+        rows = [(label, tl, [operator(k) for k in tl["kernels"]]) for label, tl in ve.load_timelines(RESULTS / note, case)
+                if label == "Thor"]
+        panels.append(charts.fig_timeline_split(rows, classes, section_avg=False))
     return ve.stack_panels(panels, ["Vision encoder, SigLIP 224 at batch 1", "Language model, π0's prefill of 800 tokens",
                                     "Action expert, one denoising step of 50 actions"])
+
+
+def operator_shares(tl):
+    """[(operator, share of kernel time, % of peak FLOP/s, % of peak DRAM bandwidth)] for the printout, the shares
+    weighted by run time over each operator's kernels, kernels without an estimate counted as zero."""
+    out = []
+    total = sum(k[1] for k in tl["kernels"])
+    for key, label, _, _ in OPERATORS:
+        ks = [k for k in tl["kernels"] if operator(k) == key]
+        d = sum(k[1] for k in ks)
+        out.append((label, d / total, *(sum(k[1] * (charts.kernel_shares(k, tl["peaks"])[i] or 0) for k in ks) / d for i in (0, 1))))
+    return out
 
 
 def camera_view(i, x, y, w, h):
@@ -141,17 +152,15 @@ def fig_architecture():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("pi0-architecture.svg", fig_architecture), ("pi0-per-action.svg", fig_pi0), ("utilization.svg", fig_utilization),
-                     ("op-split.svg", fig_block_split)):
+    for name, fn in (("pi0-architecture.svg", fig_architecture), ("pi0-per-action.svg", fig_pi0), ("operators.svg", fig_operators)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
     for slug, label, _ in ve.GPUS:
         v, p, e = pi0_parts(slug)
         print(f"{label}: vision {v:.2f} + prefill {p:.2f} + expert {e:.2f} = {v + p + e:.2f} ms")
     for label, note, case in PASSES:
-        print(label, [f"{g} {average_util(tl):.0f}%" for g, tl in ve.load_timelines(RESULTS / note, case)])
         for g, tl in ve.load_timelines(RESULTS / note, case):
-            print("   ", g, {k: round(v, 3) for k, v in ve.op_split(tl).items()})
+            print(label, g, [f"{n} {100 * t:.0f}% of time, {c:.0f}% FLOP/s, {m:.0f}% DRAM" for n, t, c, m in operator_shares(tl)])
 
 
 if __name__ == "__main__":

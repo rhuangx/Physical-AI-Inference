@@ -97,13 +97,14 @@ def section3(ve, results, case, find, title, flops, nbytes, zoom):
         print(f"{title}, {label}: roofline {roof:.2f} ms, measured {ms:.2f} ms ({ms / roof:.1f}x),",
               [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
     return [("ideal-vs-measured.svg", ve.fig_roofline_bars([(title, bars)], "Time per step (ms)", parts=PARTS)),
-            ("timeline.svg", charts.fig_timeline([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3], zoom, section_avg=True))]
+            ("timeline.svg", charts.fig_timeline_split([(label, tl, find(tl)) for label, tl in tls], BLOCKS[:3]))]
 
 
-def section3_pair(ve, results, models):
+def section3_pair(ve, results, models, timeline_gpus=None, roofline=True):
     """section3() for a note with two models, on one time axis: [(file name, SVG)].
     models: [(key, title, phases, zoom)]. phases are section 2's (FLOPs, bytes), and a step's roofline time is the sum over
-    them. zoom(timeline) gives the enlarged window."""
+    them. zoom(timeline) gives the enlarged window. timeline_gpus, GPU labels, limits the timelines to those GPUs.
+    roofline=False draws only the measured times, one group per model."""
     panels, figs = [], []
     for key, title, phases, zoom in models:
         tls, bars = ve.load_timelines(results, f"{key}-b1"), []
@@ -118,7 +119,12 @@ def section3_pair(ve, results, models):
             print(f"{title}, {label}: roofline {roof:.1f} ms, measured {ms:.1f} ms ({ms / roof:.2f}x),",
                   [round(v, 2) for v in bars[-1][2]], {k: round(v, 2) for k, v in split[label].items()})
         panels.append((title, bars))
-        windows = {id(tl["kernels"]): zoom(tl) for _, tl in tls}
-        figs.append((f"timeline-{key}.svg", charts.fig_timeline([(label, tl, recorded(tl)) for label, tl in tls], BLOCKS[:3],
-                                                                lambda ks, w=windows: w[id(ks)], section_avg=True)))
-    return [("ideal-vs-measured.svg", ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)), *figs]
+        figs.append((f"timeline-{key}.svg", charts.fig_timeline_split([(label, tl, recorded(tl)) for label, tl in tls
+                                                                                if not timeline_gpus or label in timeline_gpus], BLOCKS[:3])))
+    if roofline:
+        times = ve.fig_roofline_bars(panels, "Time per step (ms)", pw=380, parts=PARTS)
+    else:
+        times = ve.fig_vbars([(title, [(label, list(zip(terms, [c for _, c in PARTS])), f"{sum(terms):.0f}") for label, _, terms in bars])
+                              for title, bars in panels], PARTS, "Time per step (ms)", 100, spread=True)
+    return [("ideal-vs-measured.svg", times), *figs]
+

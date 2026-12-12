@@ -147,6 +147,117 @@ def fig_timeline(rows, classes, zoom=None, section_avg=False):
     return svg(w, h, b)
 
 
+def kernel_shares(k, peaks):
+    """(% of peak FLOP/s, % of peak DRAM bandwidth) of one kernel, each capped at 100%. (None, None) if unknown."""
+    start, dur, kind, flops, nbytes, name = k[:6]
+    if flops is None or dur <= 0 or "gather" in name or "indexSelect" in name:
+        return None, None
+    s = dur * 1e-6
+    return min(100.0, 100 * flops / s / peaks["flops"]), min(100.0, 100 * nbytes / s / peaks["bandwidth"])
+
+
+def _known(ks, vals, cls, span, min_known):
+    """For unknown=: the averages of fig_timeline_split over the kernels with an estimate only. Each section's average,
+    and the whole step's, where gaps count as zero, are given only where at least min_known of the kernel time has one."""
+    out = []
+    for c in set(cls):
+        runs = []
+        for k, v, cc in zip(ks, vals, cls):
+            if cc != c:
+                continue
+            if not runs or k[0] - runs[-1][1] > 0.03 * span:
+                runs.append([k[0], k[0], 0.0, 0.0, 0.0])
+            runs[-1][1] = k[0] + k[1]
+            runs[-1][4] += k[1]
+            if v is not None:
+                runs[-1][2] += v * k[1]
+                runs[-1][3] += k[1]
+        out += [(t0, t1, ud / d) for t0, t1, ud, d, tot in runs if t1 - t0 > 0.02 * span and d >= min_known * tot]
+    busy = sum(k[1] for k in ks)
+    known = sum(k[1] for k, v in zip(ks, vals) if v is not None)
+    avg = sum(v * k[1] for k, v in zip(ks, vals) if v is not None) / (span - busy + known) if known >= min_known * busy else None
+    return sorted(out), avg
+
+
+def _merged_known(ks, vals, cls, min_us):
+    """For unknown=: (start, duration, average share of the kernels with an estimate, class, fraction of kernel time without
+    one) bars, with runs of one class shorter than min_us joined into one bar."""
+    out = []
+    for k, v, c in zip(ks, vals, cls):
+        if not (out and out[-1][3] == c and k[0] + k[1] - out[-1][0] < min_us):
+            out.append([k[0], 0.0, 0.0, c, 0.0, 0.0])               # start, duration, share x known time, class, known, unknown
+        o = out[-1]
+        o[1] = k[0] + k[1] - o[0]
+        if v is None:
+            o[5] += k[1]
+        else:
+            o[2] += v * k[1]
+            o[4] += k[1]
+    return [(t0, d, vd / kn if kn else 0, c, un / (kn + un) if kn + un else 0) for t0, d, vd, c, kn, un in out]
+
+
+def fig_timeline_split(rows, classes, section_avg=True, unknown=None, min_known=0.5):
+    """fig_timeline with the two shares apart: for each GPU, one strip of every kernel's % of peak FLOP/s and, under it, one
+    of its % of peak DRAM bandwidth, coloured by class. Each section shows its average above it, and the whole step's
+    average is on the right. rows and classes as in fig_timeline. section_avg=False leaves out the section averages,
+    for classes that alternate too often to have sections.
+    unknown, a legend label, draws the kernels without an estimate as full-height grey hatching under that label instead
+    of as zero, and takes every average over the kernels with an estimate only (see _known). None keeps the default look."""
+    left, right, w = 190, 84, WIDTH
+    pw = w - left - right
+    sh, inner, gap, top = 42, 34, 54, 70
+    h = top + len(rows) * (2 * sh + inner + 36 + gap) - gap + 10
+    b = legend([(lab, c) for k, lab, c in classes], left, 26)
+    b.append(text(w - right + 14, top - 8, "Average", SMALL, MUTED))
+    if unknown:
+        lx = left + sum(20 + 7.5 * len(lab) + 26 for _, lab, _ in classes)
+        b = [f'<defs><pattern id="no-estimate" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+             f'<rect width="6" height="6" fill="#f1f5f9"/><line x1="0" y1="0" x2="0" y2="6" stroke="#94a3b8" stroke-width="2"/></pattern></defs>'] + b
+        b += [f'<rect x="{lx}" y="15" width="14" height="14" rx="3" fill="url(#no-estimate)" stroke="#94a3b8"/>', text(lx + 20, 26.5, unknown, 13)]
+
+    def strip(ks, vals, cls, xs, y, span):
+        known = _known(ks, vals, cls, span, min_known) if unknown else None
+        for t0, t1, u in ((known[0] if unknown else sections(ks, vals, cls, span)) if section_avg else ()):
+            b.append(text(xs((t0 + t1) / 2), y - 6, f"{u:.0f}%", LABEL, INK, 700, "middle"))
+        if unknown:
+            for t0, d, v, c, nf in _merged_known(ks, vals, cls, 0.6 * span / pw):
+                x0, kw = xs(t0), max(xs(t0 + d) - xs(t0), 0.3)
+                b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="{COLOR[c]}" opacity="0.14"/>')
+                if nf:
+                    b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="url(#no-estimate)" opacity="{nf:.2f}"/>')
+                if v:
+                    b.append(f'<rect x="{x0:.2f}" y="{y + sh - sh * v / 100:.2f}" width="{kw:.2f}" height="{sh * v / 100:.2f}" fill="{COLOR[c]}"/>')
+            b.append(line(left, y + sh, left + pw, y + sh, MUTED))
+            b.append(text(w - right + 14, y + sh - 6, "–" if known[1] is None else f"{known[1]:.0f}%", LABEL, INK, 700))
+            return known[1]
+        bars = merged(ks, vals, cls, 0.6 * span / pw) if len(ks) > 5000 else [(k[0], k[1], v or 0, c) for k, v, c in zip(ks, vals, cls)]
+        for t0, d, v, c in bars:
+            x0, kw = xs(t0), max(xs(t0 + d) - xs(t0), 0.3)
+            b.append(f'<rect x="{x0:.2f}" y="{y}" width="{kw:.2f}" height="{sh}" fill="{COLOR[c]}" opacity="0.14"/>')
+            b.append(f'<rect x="{x0:.2f}" y="{y + sh - sh * v / 100:.2f}" width="{kw:.2f}" height="{sh * v / 100:.2f}" fill="{COLOR[c]}"/>')
+        b.append(line(left, y + sh, left + pw, y + sh, MUTED))
+        avg = sum((v or 0) * k[1] for v, k in zip(vals, ks)) / span
+        b.append(text(w - right + 14, y + sh - 6, f"{avg:.0f}%", LABEL, INK, 700))
+        return avg
+
+    y = top
+    for label, tl, cls in rows:
+        ks, peaks = tl["kernels"], tl["peaks"]
+        span = ks[-1][0] + ks[-1][1]
+        sh_ = [kernel_shares(k, peaks) for k in ks]
+        xs = lambda t: left + t / span * pw
+        b.append(text(4, y + sh + inner / 2 + 6, label, HEADING, INK, 700))
+        b += [text(left - 10, y + sh - 8, "FLOP/s", SMALL, MUTED, 600, "end"), text(left - 10, y + sh + inner + sh - 8, "DRAM", SMALL, MUTED, 600, "end")]
+        known = [strip(ks, [v[0] for v in sh_], cls, xs, y, span), strip(ks, [v[1] for v in sh_], cls, xs, y + sh + inner, span)]
+        y2 = y + 2 * sh + inner
+        avg = known if unknown else [sum((v[i] or 0) * k[1] for v, k in zip(sh_, ks)) for i in (0, 1)]   # the higher whole-step share names the bound
+        b += [text(left, y2 + 16, "0", SMALL, MUTED, anchor="middle"), text(left + pw, y2 + 16, f"{span / 1e3:.1f} ms", SMALL, MUTED, anchor="middle")]
+        if None not in avg:
+            b.append(text(4, y + sh + inner / 2 + 28, "Compute-bound" if avg[0] >= avg[1] else "Memory-bound", SMALL, MUTED, 600))
+        y = y2 + 36 + gap
+    return svg(w, h, b)
+
+
 def fig_history(kinds, models, first, last):
     """Timeline of the two history notes: dots to scale on one axis, in months after December 2022 from first to last, and a dashed line
     from each to its label, sideways where the labels need more room.

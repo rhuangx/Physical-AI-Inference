@@ -6,7 +6,7 @@ title: "Fast-WAM"
 
 ## Foreword
 
-[Fast-WAM](https://arxiv.org/pdf/2603.16666) is a 6B World Action Model built on the Wan2.2 5B video model, with a 1B action expert next to it. It learns to predict future video in training but can skip it on the robot, reading only the current frame once before it denoises the actions. This note uses the Optional IDM [checkpoint](https://huggingface.co/yuanty/fastwam) trained on [LIBERO](https://arxiv.org/pdf/2306.03310), which runs either way: straight from the current frame, or by first imagining the future video. Its roofline keeps the first-frame mode well inside the 0.5 s of actions the LIBERO evaluation runs between calls on every GPU, but already puts one IDM call on Thor at 0.70 s, longer than those actions last. It covers what runs in each mode and what each should cost on the A100, RTX 4090 and Thor.
+[Fast-WAM](https://arxiv.org/pdf/2603.16666) is a 6B World Action Model built on the Wan2.2 5B video model, with a 1B action expert next to it. It learns to predict future video in training but can skip it on the robot, reading only the current frame once before it denoises the actions. This note uses the Optional IDM [checkpoint](https://huggingface.co/yuanty/fastwam) trained on [LIBERO](https://arxiv.org/pdf/2306.03310), which runs either way: straight from the current frame, or by first imagining the future video. Measured, a first-frame call finishes inside the 0.5 s of actions the LIBERO evaluation runs between calls on both the A100 and Thor, an IDM call only on the A100, and the RTX 4090 cannot even load the model. This note covers what runs in each mode, what each should cost, and how fast each runs on the A100 and Thor.
 
 
 
@@ -94,7 +94,7 @@ One call in each mode, with 10 denoising steps:
 
 ### 2.2 Bytes and intensity
 
-The released code runs in BF16. Its weights are 24.8 GB, 23.1 GiB, so they just fit in the RTX 4090's 24 GiB. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
+The released code runs in BF16. Its weights are 24.8 GB, 23.1 GiB, which leaves the RTX 4090's 23.5 GiB too little room for the workspace and CUDA context that loading also needs, so its column is only what the model would cost on it. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does.
 
 | | AI | A100 (153) | RTX 4090 (164) | Thor (945) |
 |---|---|---|---|---|
@@ -118,6 +118,7 @@ Each part's roofline time, added up for one call, and that time over the 1.6 s a
 
 ??? note "Derivation: bytes and intensity"
     - Weights in BF16: the video expert 10.0 GB, read once per pass, the action expert 2.04 GB per pass, and umt5-xxl 9.3 GB without its embedding table
+    - All weights: video expert 10.0 GB, action expert 2.04, umt5-xxl 11.36 with its embedding table and the VAE 1.41, 24.8 GB or 23.1 GiB. The RTX 4090 has 23.5 GiB in all, so about 0.4 GiB would be left for the CUDA context and the workspace
     - Video pass activations: about 40 reads or writes of $N \times 3072$ and 6 of $N \times 14{,}336$ per layer, 1.4 GB at 98 tokens and 4.1 GB at 294. A pass moves 11.4 or 14.2 GB, and $1.02 \div 11.4 \approx 90$ and $2.79 \div 14.2 \approx 197$ FLOP/byte
     - Action pass: 2.04 GB of weights, the cache of 30 layers, $30 \times 2 \times 3072 \times 2$ bytes per video token, 36 MB at 98 tokens and 108 MB at 294, and 0.35 GB of activations. That is 2.43 or 2.50 GB, and $0.105 \div 2.43 \approx 43$ FLOP/byte
     - umt5-xxl: 9.3 GB of weights and 0.8 GB of activations over 128 tokens, $1.19 \div 10.0 \approx 119$ FLOP/byte
@@ -127,3 +128,55 @@ Each part's roofline time, added up for one call, and that time over the 1.6 s a
     - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up. First frame on the A100: T5 4.9 ms, VAE encode 1.5, video pass 5.6 and action passes 11.9, 23.9 ms in all. On Thor: 36.7, 4.3, 41.8 and 88.8, 171.6 ms
     - IDM on the A100: 4.9 + 1.5 + 89.4 for the 10 video passes + 8.9 for the cache pass + 12.2 for the action passes, 117.0 ms. On the RTX 4090 223.3 ms, and on Thor 703.2 ms, of which the 10 video passes take 518.9. The VAE decode adds 54.7, 103.2 and 66.1 ms
     - A chunk of 32 actions at LIBERO's 20 Hz lasts 1.6 s. The released LIBERO evaluation runs 10 of them, 0.5 s, before it calls again. Against those 0.5 s, IDM on Thor takes 1.41 and IDM with video 1.54
+
+
+
+## 3. Profiling
+
+The RTX 4090 runs out of memory while loading the model, with 23.51 of its 23.52 GiB in use, so this section covers the A100 and Thor.
+
+### 3.1 Setup
+
+- **Inputs:** a random workspace and wrist image at 224 × 224, placed side by side, a random robot state of 8 numbers inside the dataset's range, and the LIBERO instruction "pick up the black bowl between the plate and the ramekin and place it on the plate". The inputs are already on the GPU.
+- **One call:** in first-frame mode T5, the VAE encode, 1 video pass that fills the KV cache and 10 action passes. IDM adds 10 video passes over 3 latent frames before the cache pass, and IDM with video adds the VAE decode of 9 frames. A call ends with the 32 actions on the CPU, and they match the released call exactly.
+- **Timing:** batch 1, 3 warmup calls, then the median of 30, in BF16 with the video and action experts compiled as the released evaluation compiles them. The peak memory is 23.4 to 24.4 GiB on the A100 and 23.3 to 24.3 GiB on Thor.
+
+### 3.2 Roofline vs measured
+
+One call's roofline time from section 2.2 in each mode, against its measured time, split into T5, the VAE encode, the video expert's passes, the action expert's 10 passes and the VAE decode:
+
+<figure markdown="span">
+  ![Fast-WAM time per call in three panels on the same axis, with the roofline next to the measured time per GPU. The measured bars are split into T5, VAE encode, video expert, action expert, VAE decode and other. First frame: A100 roofline 23.9 ms, measured 114 ms, of which 26.3 ms T5, 8.0 ms VAE encode, 13.1 ms video expert, 55.7 ms action expert and 10.6 ms other. Thor roofline 172 ms, measured 265 ms, of which 54.2, 15.8, 49.8, 134.4 and 10.3 ms. IDM: A100 roofline 117 ms, measured 459 ms, of which 30.4, 10.0, 266.0, 139.5 and 13.2 ms. Thor roofline 703 ms, measured 931 ms, of which 53.9, 15.9, 702.5, 146.8 and 12.3 ms. IDM with video: A100 roofline 172 ms, measured 618 ms, of which 30.7 ms T5, 10.2 ms VAE encode, 266.7 ms video expert, 157.1 ms action expert, 121.2 ms VAE decode and 31.8 ms other. Thor roofline 769 ms, measured 1376 ms, of which 53.9, 15.8, 704.0, 146.8, 432.2 and 23.7 ms](../assets/fast-wam/ideal-vs-measured.svg){ width="100%" }
+</figure>
+
+In first-frame mode **the action expert takes the most time** on both GPUs, because it runs 10 times and each pass reads all of its weights for only 32 tokens. Thor is waiting on memory there, while on the A100 the kernels are too small to fill the GPU. In IDM the video expert's passes take most of the call instead, and Thor comes closest to its roofline. On the A100 the same action passes take far longer in IDM than in first-frame mode, because the GPU waits on the CPU between their kernels. T5 is repeated work, since it encodes the same instruction on every call, and on the A100 it also waits on the CPU. The VAE decode adds the most on Thor, where it runs far from both of its peaks to make images that acting never reads.
+
+### 3.3 Utilization over time
+
+One call, recorded under PyTorch's profiler, in two strips per GPU. Each bar is a kernel or a run of very short ones: width is its run time and color its part. Its height is its estimated share of peak FLOP/s in the top strip and of peak DRAM bandwidth in the bottom one, both from the shapes of its inputs. Hatched time is kernels with no estimate, and where most of a stretch has none it shows no average. Gaps are time with no kernel running. The number above each section is its average, and the one on the right is the whole call's. The profiler slows the A100's CPU further, so its call is longer here than in the timed runs.
+
+**One first-frame call:** the VAE encode, T5, one video pass over the current frame and 10 action passes, for 32 actions.
+
+<figure markdown="span">
+  ![One first-frame call per GPU, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth, with kernels that have no estimate hatched. The VAE encode comes first, then T5, the video pass and 10 action passes. A100: 136.2 ms under the profiler, peak FLOP/s 60% in the VAE encode and 26% in T5, peak DRAM bandwidth 14% and 44%, and no estimate for 73% of the kernel time, nearly all of it in the video and action experts. Thor: 259.8 ms, peak FLOP/s 38% in the VAE encode, 9% in T5, 8% in the video expert and 4% in the action expert, 8% on average, and peak DRAM bandwidth 42%, 81%, 83% and 73%, 72% on average](../assets/fast-wam/timeline-first-frame.svg){ width="100%" }
+</figure>
+
+Thor is waiting on memory in T5 and both experts, which use far more of its bandwidth than of its FLOP/s, as section 2.2 predicts. Its longest stretch is the action expert, 10 passes of small kernels that each read the expert's weights again. On the A100 the VAE encode is well used, while T5 reaches neither peak, because the GPU waits on the CPU to launch its many small kernels.
+
+**One IDM call:** the same, with 10 video passes over the current and future frames before the cache pass.
+
+<figure markdown="span">
+  ![One IDM call per GPU, drawn the same way. The VAE encode and T5 come first, then 10 video passes and the cache pass, then 10 action passes. A100: 636.0 ms under the profiler, peak FLOP/s 60% in the VAE encode and 26% in T5, peak DRAM bandwidth 14% and 44%, and no estimate for 88% of the kernel time, nearly all of it in the video and action experts. Thor: 1000.6 ms, peak FLOP/s 9% in T5, 20% in the video expert and 3% in the action expert, 15% on average, and peak DRAM bandwidth 80%, 80% and 69%, 71% on average](../assets/fast-wam/timeline-idm.svg){ width="100%" }
+</figure>
+
+The video expert's passes take most of the call, and on Thor they keep its memory busy almost the whole time, which is why Thor lands closest to its roofline in this mode. With the future frames each weight serves more tokens, so the video expert's share of peak FLOP/s on Thor rises above first-frame mode, but it is still waiting on memory.
+
+### 3.4 Before the action
+
+Everything above has to finish before the robot gets its 32 actions. The released LIBERO evaluation runs 10 of them, 0.5 s at 20 Hz, and then calls again. The real-time ratio is the time a call takes divided by those 0.5 s. Below 1, the next call could be ready before the robot runs out of actions, if it were computed while the robot moves.
+
+<figure markdown="span">
+  ![Time per call in each mode per GPU, stacked by part, against a dashed line at 500 ms, the 10 actions the evaluation runs between calls. A100: first frame 114 ms, real-time ratio 0.23, IDM 459 ms, 0.92, and IDM with video 618 ms, 1.24. Thor: first frame 265 ms, 0.53, IDM 931 ms, 1.86, and IDM with video 1376 ms, 2.75](../assets/fast-wam/before-the-action.svg){ width="100%" }
+</figure>
+
+The first-frame mode keeps up on both GPUs. IDM keeps up only on the A100, by a narrow margin, and on Thor its video passes alone take longer than the robot's actions last. The decode pushes both GPUs past the line, since **the future video is extra work** that acting never reads.

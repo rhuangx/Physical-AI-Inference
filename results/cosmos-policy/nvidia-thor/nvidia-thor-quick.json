@@ -1,0 +1,734 @@
+{
+  "gpu": "NVIDIA Thor",
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-10T13:15:14.292275+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 1,
+    "iters": 3,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "e8da321dedae777941ff059e7c94537a18fa1c39",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "31"
+  },
+  "model": {
+    "task": "open the middle drawer of the cabinet",
+    "actions_shape": [
+      16,
+      7
+    ],
+    "max_abs_action": 1.007106065750122,
+    "max_abs_diff_vs_get_action": 0.0,
+    "dit_params": 1956413440,
+    "vae_params": 126892531
+  },
+  "runs": [
+    {
+      "case": "released",
+      "steps": 5,
+      "decode": true,
+      "median_ms": 1703.980784979649,
+      "p95_ms": 1704.992130980827,
+      "p99_ms": 1704.992130980827,
+      "min_ms": 1702.2390180500224,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        1702.239,
+        1703.9808,
+        1704.9921
+      ],
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 52,
+        "interval_ms": 100.0
+      },
+      "samples_raw": [
+        [
+          0.002,
+          null,
+          null,
+          null
+        ],
+        [
+          0.102,
+          null,
+          null,
+          null
+        ],
+        [
+          0.202,
+          null,
+          null,
+          null
+        ],
+        [
+          0.302,
+          null,
+          null,
+          null
+        ],
+        [
+          0.402,
+          null,
+          null,
+          null
+        ],
+        [
+          0.502,
+          null,
+          null,
+          null
+        ],
+        [
+          0.602,
+          null,
+          null,
+          null
+        ],
+        [
+          0.702,
+          null,
+          null,
+          null
+        ],
+        [
+          0.802,
+          null,
+          null,
+          null
+        ],
+        [
+          0.902,
+          null,
+          null,
+          null
+        ],
+        [
+          1.002,
+          null,
+          null,
+          null
+        ],
+        [
+          1.103,
+          null,
+          null,
+          null
+        ],
+        [
+          1.203,
+          null,
+          null,
+          null
+        ],
+        [
+          1.303,
+          null,
+          null,
+          null
+        ],
+        [
+          1.403,
+          null,
+          null,
+          null
+        ],
+        [
+          1.503,
+          null,
+          null,
+          null
+        ],
+        [
+          1.603,
+          null,
+          null,
+          null
+        ],
+        [
+          1.703,
+          null,
+          null,
+          null
+        ],
+        [
+          1.803,
+          null,
+          null,
+          null
+        ],
+        [
+          1.904,
+          null,
+          null,
+          null
+        ],
+        [
+          2.004,
+          null,
+          null,
+          null
+        ],
+        [
+          2.104,
+          null,
+          null,
+          null
+        ],
+        [
+          2.204,
+          null,
+          null,
+          null
+        ],
+        [
+          2.304,
+          null,
+          null,
+          null
+        ],
+        [
+          2.404,
+          null,
+          null,
+          null
+        ],
+        [
+          2.504,
+          null,
+          null,
+          null
+        ],
+        [
+          2.604,
+          null,
+          null,
+          null
+        ],
+        [
+          2.704,
+          null,
+          null,
+          null
+        ],
+        [
+          2.804,
+          null,
+          null,
+          null
+        ],
+        [
+          2.904,
+          null,
+          null,
+          null
+        ],
+        [
+          3.004,
+          null,
+          null,
+          null
+        ],
+        [
+          3.105,
+          null,
+          null,
+          null
+        ],
+        [
+          3.205,
+          null,
+          null,
+          null
+        ],
+        [
+          3.305,
+          null,
+          null,
+          null
+        ],
+        [
+          3.405,
+          null,
+          null,
+          null
+        ],
+        [
+          3.505,
+          null,
+          null,
+          null
+        ],
+        [
+          3.605,
+          null,
+          null,
+          null
+        ],
+        [
+          3.705,
+          null,
+          null,
+          null
+        ],
+        [
+          3.805,
+          null,
+          null,
+          null
+        ],
+        [
+          3.905,
+          null,
+          null,
+          null
+        ],
+        [
+          4.005,
+          null,
+          null,
+          null
+        ],
+        [
+          4.105,
+          null,
+          null,
+          null
+        ],
+        [
+          4.205,
+          null,
+          null,
+          null
+        ],
+        [
+          4.305,
+          null,
+          null,
+          null
+        ],
+        [
+          4.405,
+          null,
+          null,
+          null
+        ],
+        [
+          4.506,
+          null,
+          null,
+          null
+        ],
+        [
+          4.606,
+          null,
+          null,
+          null
+        ],
+        [
+          4.706,
+          null,
+          null,
+          null
+        ],
+        [
+          4.806,
+          null,
+          null,
+          null
+        ],
+        [
+          4.906,
+          null,
+          null,
+          null
+        ],
+        [
+          5.006,
+          null,
+          null,
+          null
+        ],
+        [
+          5.106,
+          null,
+          null,
+          null
+        ]
+      ],
+      "peak_allocated_bytes": 5105388032
+    },
+    {
+      "case": "released, no decode",
+      "steps": 5,
+      "decode": false,
+      "median_ms": 966.8530500493944,
+      "p95_ms": 967.1875030035153,
+      "p99_ms": 967.1875030035153,
+      "min_ms": 966.1750619998202,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        967.1875,
+        966.1751,
+        966.8531
+      ],
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 29,
+        "interval_ms": 100.0
+      },
+      "samples_raw": [
+        [
+          0.0,
+          null,
+          null,
+          null
+        ],
+        [
+          0.1,
+          null,
+          null,
+          null
+        ],
+        [
+          0.2,
+          null,
+          null,
+          null
+        ],
+        [
+          0.3,
+          null,
+          null,
+          null
+        ],
+        [
+          0.4,
+          null,
+          null,
+          null
+        ],
+        [
+          0.5,
+          null,
+          null,
+          null
+        ],
+        [
+          0.601,
+          null,
+          null,
+          null
+        ],
+        [
+          0.701,
+          null,
+          null,
+          null
+        ],
+        [
+          0.801,
+          null,
+          null,
+          null
+        ],
+        [
+          0.901,
+          null,
+          null,
+          null
+        ],
+        [
+          1.001,
+          null,
+          null,
+          null
+        ],
+        [
+          1.101,
+          null,
+          null,
+          null
+        ],
+        [
+          1.201,
+          null,
+          null,
+          null
+        ],
+        [
+          1.301,
+          null,
+          null,
+          null
+        ],
+        [
+          1.401,
+          null,
+          null,
+          null
+        ],
+        [
+          1.501,
+          null,
+          null,
+          null
+        ],
+        [
+          1.602,
+          null,
+          null,
+          null
+        ],
+        [
+          1.702,
+          null,
+          null,
+          null
+        ],
+        [
+          1.802,
+          null,
+          null,
+          null
+        ],
+        [
+          1.902,
+          null,
+          null,
+          null
+        ],
+        [
+          2.002,
+          null,
+          null,
+          null
+        ],
+        [
+          2.102,
+          null,
+          null,
+          null
+        ],
+        [
+          2.202,
+          null,
+          null,
+          null
+        ],
+        [
+          2.302,
+          null,
+          null,
+          null
+        ],
+        [
+          2.402,
+          null,
+          null,
+          null
+        ],
+        [
+          2.502,
+          null,
+          null,
+          null
+        ],
+        [
+          2.602,
+          null,
+          null,
+          null
+        ],
+        [
+          2.702,
+          null,
+          null,
+          null
+        ],
+        [
+          2.803,
+          null,
+          null,
+          null
+        ]
+      ],
+      "peak_allocated_bytes": 5105388032
+    },
+    {
+      "case": "gpu, 5 steps",
+      "steps": 5,
+      "decode": true,
+      "median_ms": 1679.217041015625,
+      "p95_ms": 1680.5865478515625,
+      "min_ms": 1678.3367919921875,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        1678.337,
+        1680.587,
+        1679.217
+      ],
+      "peak_allocated_bytes": 5089621504,
+      "stages": {
+        "dit": {
+          "calls": 5,
+          "median_ms": 552.0215072631836
+        },
+        "vae_decode": {
+          "calls": 1,
+          "median_ms": 724.1452026367188
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 391.46441650390625
+        }
+      }
+    },
+    {
+      "case": "gpu, 5 steps, no decode",
+      "steps": 5,
+      "decode": false,
+      "median_ms": 955.0372924804688,
+      "p95_ms": 955.317626953125,
+      "min_ms": 953.1798095703125,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        953.18,
+        955.318,
+        955.037
+      ],
+      "peak_allocated_bytes": 5089621504,
+      "stages": {
+        "dit": {
+          "calls": 5,
+          "median_ms": 553.1590118408203
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 391.0059814453125
+        }
+      }
+    },
+    {
+      "case": "gpu, 1 steps, no decode",
+      "steps": 1,
+      "decode": false,
+      "median_ms": 509.16552734375,
+      "p95_ms": 510.5180358886719,
+      "min_ms": 507.1790771484375,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        510.518,
+        507.179,
+        509.166
+      ],
+      "peak_allocated_bytes": 5089621504,
+      "stages": {
+        "dit": {
+          "calls": 1,
+          "median_ms": 110.53887939453125
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 392.49957275390625
+        }
+      }
+    },
+    {
+      "case": "gpu, 2 steps, no decode",
+      "steps": 2,
+      "decode": false,
+      "median_ms": 508.94525146484375,
+      "p95_ms": 510.3465881347656,
+      "min_ms": 506.5771179199219,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        508.945,
+        506.577,
+        510.347
+      ],
+      "peak_allocated_bytes": 5089621504,
+      "stages": {
+        "dit": {
+          "calls": 1,
+          "median_ms": 110.33757019042969
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 392.4353942871094
+        }
+      }
+    },
+    {
+      "case": "gpu, 10 steps, no decode",
+      "steps": 10,
+      "decode": false,
+      "median_ms": 1512.3511962890625,
+      "p95_ms": 1512.5306396484375,
+      "min_ms": 1511.1239013671875,
+      "iters": 3,
+      "warmup": 1,
+      "times_ms": [
+        1512.531,
+        1511.124,
+        1512.351
+      ],
+      "peak_allocated_bytes": 5089621504,
+      "stages": {
+        "dit": {
+          "calls": 10,
+          "median_ms": 1102.8898849487305
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 391.6362609863281
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "66.37",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "50"
+  }
+}

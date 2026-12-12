@@ -4,8 +4,8 @@ Reads results/vision-encoders/<gpu>/<gpu>.json, <gpu>/profile/profile-summary.js
 <gpu>/timeline/ and writes SVGs to docs/assets/vision-encoders/. A GPU whose results are
 missing is skipped, so Thor appears once its folder exists.
 
-The other notes' plot scripts load the helpers below (fig_vbars, fig_roofline_bars, stack_panels,
-attention_block and so on), so they stay here.
+The other notes' plot scripts load the helpers below (fig_vbars, fig_roofline_bars, stack_panels
+and so on), so they stay here.
 
 Usage (from the repo root):  python profiling/vision_encoders/plot_results.py
 """
@@ -78,15 +78,21 @@ def measured_terms(g, model):
     return kernel_terms(ms, r["share_by_category_pct"])
 
 
-def fig_vbars(groups, legend, ylabel, tick):
+def fig_vbars(groups, legend, ylabel, tick, ymax=None, spread=False):
     """Compact grouped bar chart with bars going up. groups: [(group label, [(bar label, [(value, colour)], top label)])],
-    each bar's segments stacked from the bottom. legend: [(label, colour)]."""
+    each bar's segments stacked from the bottom. legend: [(label, colour)]. ymax fixes the axis, so panels can share it.
+    spread=True fills the full canvas width, with wider bars and the gap between groups twice that between bars."""
     bw, bgap, ggap, left, top, ph, right = 40, 12, 36, 56, 64, 200, 16
+    if spread:
+        n, inner = sum(len(bars) for _, bars in groups), sum(len(bars) - 1 for _, bars in groups)
+        bw = 64
+        bgap = (plot_style.WIDTH - left - right - 16 - n * bw) / (inner + 2 * (len(groups) - 1) + 1)   # half a gap at each end
+        ggap = 2 * bgap
     widths = [len(bars) * (bw + bgap) - bgap for _, bars in groups]
     w = max(left + sum(widths) + ggap * (len(groups) - 1) + right, left + sum(46 + 8 * len(lab) for lab, _ in legend))
     h = top + ph + 56
     longest = max(sum(v for v, _ in segs) for _, bars in groups for _, segs, _ in bars)
-    ymax = int(-(-longest * 1.12 // tick) * tick)
+    ymax = ymax or int(-(-longest * 1.12 // tick) * tick)
     ys = lambda v: top + ph - v / ymax * ph
     b, lx = [], left
     for lab, color in legend:
@@ -97,7 +103,7 @@ def fig_vbars(groups, legend, ylabel, tick):
     b.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" font-size="{SMALL}" fill="{MUTED}" text-anchor="middle">{ylabel}</text>')
     content = sum(widths) + ggap * (len(groups) - 1)
     inner = sum(len(bars) - 1 for _, bars in groups)
-    if inner and content < w - left - right - 16:       # spare width (wide legend): spread the bars, up to 36 px apart
+    if inner and content < w - left - right - 16 and not spread:       # spare width (wide legend): spread the bars, up to 36 px apart
         bgap = min(36, bgap + (w - left - right - 16 - content) / inner)
         widths = [len(bars) * (bw + bgap) - bgap for _, bars in groups]
         content = sum(widths) + ggap * (len(groups) - 1)
@@ -226,11 +232,12 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
     """Panels side by side: each GPU's roofline time (grey) next to its measured time, stacked by part.
     panels: [(title, [(GPU label, roofline ms, [ms per part])])].
     parts: [(legend label, colour)] of a measured bar's segments, bottom up, matmul and vector by default.
-    One linear time axis for every panel, so bars compare across panels."""
+    One linear time axis for every panel, so bars compare across panels. A bar of (GPU label, None, None) draws no bars,
+    only "does not fit" over the GPU's label."""
     left, top, ph, bw, pair = 52, 72, 240, 34, 4
     parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
     pgap = 18
-    pmax = 1.12 * max(max(roof, sum(terms)) for _, bars in panels for _, roof, terms in bars)
+    pmax = 1.12 * max(max(roof, sum(terms)) for _, bars in panels for _, roof, terms in bars if terms is not None)
     w, h = plot_style.WIDTH, top + ph + 36             # one canvas width for every note, so the fonts match on the page
     left += max(0, (w - 8 - left - len(panels) * pw - (len(panels) - 1) * pgap) / 2)
     lx = (w - 162 - sum(44 + 7.5 * len(lab) for lab, _ in parts)) / 2 if len(panels) == 1 else left            # legend, centred over a single panel
@@ -245,7 +252,7 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
         lx += 44 + 7.5 * len(lab)
     for i, (title, bars) in enumerate(panels):
         x0 = left + i * (pw + pgap)
-        tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200) if pmax / t <= 6)
+        tick = next(t for t in (1, 2, 4, 5, 10, 20, 50, 100, 200, 500, 1000) if pmax / t <= 6)
         ys = lambda v: top + ph - v / pmax * ph
         b.append(text(x0 + pw / 2, 58, title, plot_style.HEADING, INK, 700, "middle"))
         for v in range(0, int(pmax) + 1, tick):
@@ -254,8 +261,12 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
                 b.append(text(x0 - 8, ys(v) + 4, str(v), plot_style.SMALL, MUTED, anchor="end"))
         slot = pw / len(bars)
         for j, (glabel, roof, terms) in enumerate(bars):
-            ms = sum(terms)
             x = x0 + j * slot + (slot - 2 * bw - pair) / 2
+            if terms is None:
+                b += [text(x + bw + pair / 2, top + ph - 10, "does not fit", plot_style.SMALL, MUTED, 600, "middle"),
+                      text(x + bw + pair / 2, top + ph + 24, glabel, plot_style.HEADING, INK, 700, "middle")]
+                continue
+            ms = sum(terms)
             b += [f'<rect x="{x:.1f}" y="{ys(roof):.1f}" width="{bw}" height="{top + ph - ys(roof):.1f}" rx="3" fill="#94a3b8"/>',
                   halo(text(x + bw / 2, ys(roof) - 6, num(roof), plot_style.LABEL, MUTED, 600, "middle"))]
             x += bw + pair
@@ -277,18 +288,8 @@ def fig_ideal(data):
                               for key, label, flops, nbytes in WORKLOADS], "Time per image (ms)")
 
 
-def attention_block(kernels):
-    """Zoom window for charts.fig_timeline: one block in the middle of the pass, from one fused attention kernel to
-    the next of the same name."""
-    names = [k[5] for k in kernels if ATTENTION.search(k[5])]
-    name = max(set(names), key=names.count)
-    idx = [i for i, k in enumerate(kernels) if k[5] == name]
-    m = len(idx) // 2
-    return kernels[idx[m - 1]][0], kernels[idx[m]][0], "one block"
-
-
 def timeline_rows(results, case):
-    """[(GPU label, timeline, op class per kernel)] for charts.fig_timeline."""
+    """[(GPU label, timeline, op class per kernel)] for charts.fig_timeline_split."""
     return [(label, tl, classify_all([k[5] for k in tl["kernels"]])) for label, tl in load_timelines(results, case)]
 
 
@@ -303,7 +304,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     figs = (("tflops-vs-batch.svg", fig_tflops_vs_batch(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)),
-            ("timeline.svg", charts.fig_timeline(timeline_rows(RESULTS, "siglip224-b1"), OP_CLASSES[:2], attention_block)))
+            ("timeline.svg", charts.fig_timeline_split(timeline_rows(RESULTS, "siglip224-b1"), OP_CLASSES[:2], section_avg=False)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)

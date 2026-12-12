@@ -312,7 +312,7 @@ def main():
     for name, fn in (("tokens.svg", fig_tokens), ("transformer.svg", fig_transformer), ("action-tokens.svg", fig_action_tokens), ("oft.svg", fig_oft)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-    for name, chart in vb.section3_pair(ve, RESULTS, MODELS):
+    for name, chart in vb.section3_pair(ve, RESULTS, MODELS, timeline_gpus=("Thor",), roofline=False):
         (OUT / name).write_text(chart)
         print("wrote", OUT / name)
 

@@ -1,0 +1,396 @@
+{
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_memory_bytes": 85094825984,
+  "peaks": {
+    "key": "A100-SXM4-80GB",
+    "flops": 312000000000000.0,
+    "bandwidth": 2039000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.7.1+cu128",
+    "cuda": "12.8",
+    "python": "3.10.22",
+    "timestamp": "2026-12-11T11:26:14.012521+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 30,
+    "host_cpu": {
+      "CPU(s)": "256",
+      "Model name": "AMD EPYC 7763 64-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "3530.4929"
+    },
+    "git": {
+      "commit": "26dd84e505c2de338cd9773d848b33eb314c670a",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "690",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "65.46",
+    "power.limit": "400.00",
+    "temperature.gpu": "27"
+  },
+  "settings": {
+    "num_inference_steps": 10,
+    "text_cfg_scale": 1.0,
+    "negative_prompt": "",
+    "sigma_shift": 1.0,
+    "seed": 42,
+    "rand_device": "cpu",
+    "tiled": false,
+    "compile_action_infer": true,
+    "replan_steps": 10,
+    "action_horizon": 32,
+    "num_video_frames": 9,
+    "video_size": [
+      224,
+      448
+    ],
+    "cameras": [
+      "image",
+      "wrist_image"
+    ],
+    "camera_shape": [
+      3,
+      224,
+      224
+    ],
+    "concat_multi_camera": "horizontal",
+    "tokenizer_max_len": 128,
+    "mixed_precision": "bf16"
+  },
+  "model": {
+    "params": {
+      "video_expert": 4999787712,
+      "action_expert": 1020886023,
+      "text_encoder": 5680910336,
+      "vae": 704688668,
+      "proprio_encoder": 36864
+    },
+    "weight_bytes": 24812619206,
+    "allocated_after_load_bytes": 24832469504,
+    "instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate"
+  },
+  "runs": [
+    {
+      "case": "first_frame",
+      "mode": "first_frame",
+      "steps": 10,
+      "first_call_s": 14.98392782616429,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0078125,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.0078125
+      },
+      "median_ms": 113.77642001025379,
+      "p95_ms": 120.4952651169151,
+      "p99_ms": 121.10460316762328,
+      "min_ms": 113.17475186660886,
+      "iters": 30,
+      "warmup": 3,
+      "times_ms": [
+        114.497,
+        116.332,
+        114.376,
+        113.766,
+        113.787,
+        113.546,
+        113.476,
+        113.278,
+        113.232,
+        113.489,
+        116.351,
+        113.466,
+        113.81,
+        114.247,
+        114.045,
+        113.984,
+        113.412,
+        114.391,
+        113.175,
+        113.21,
+        113.383,
+        113.476,
+        113.401,
+        113.554,
+        113.396,
+        118.357,
+        118.212,
+        121.105,
+        120.495,
+        115.518
+      ],
+      "peak_allocated_bytes": 25105106944,
+      "peak_reserved_bytes": 25520242688,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 55.72115206718445
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 26.348864555358887
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 8.014768123626709
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 13.069439888000488
+        }
+      },
+      "other_ms": 10.622195376083255,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 35,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 1410,
+          "min": 1410,
+          "max": 1410
+        },
+        "mem_clock_mhz": {
+          "mean": 1593,
+          "min": 1593,
+          "max": 1593
+        },
+        "power_w": {
+          "mean": 199.62151428571428,
+          "min": 151.449,
+          "max": 270.783
+        }
+      },
+      "energy_per_call_mj": 22712.221252454307
+    },
+    {
+      "case": "idm",
+      "mode": "idm",
+      "steps": 10,
+      "first_call_s": 17.97179258009419,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.0078125
+      },
+      "median_ms": 459.0180671075359,
+      "p95_ms": 488.97918313741684,
+      "p99_ms": 498.28714202158153,
+      "min_ms": 457.67771382816136,
+      "iters": 30,
+      "warmup": 3,
+      "times_ms": [
+        459.355,
+        459.864,
+        459.039,
+        461.485,
+        458.823,
+        459.93,
+        457.843,
+        460.543,
+        458.971,
+        458.652,
+        458.921,
+        458.76,
+        457.678,
+        458.522,
+        458.353,
+        458.871,
+        475.9,
+        473.735,
+        462.665,
+        458.998,
+        457.966,
+        458.469,
+        458.848,
+        458.099,
+        498.287,
+        488.979,
+        474.956,
+        476.533,
+        474.982,
+        466.699
+      ],
+      "peak_allocated_bytes": 25232899584,
+      "peak_reserved_bytes": 25457328128,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 139.46859121322632
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 30.376944541931152
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 10.019199848175049
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 22.78758430480957
+        },
+        "video_denoise": {
+          "calls": 10,
+          "median_ms": 243.20689582824707
+        }
+      },
+      "other_ms": 13.158851371146739,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 139,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 1410,
+          "min": 1410,
+          "max": 1410
+        },
+        "mem_clock_mhz": {
+          "mean": 1593,
+          "min": 1593,
+          "max": 1593
+        },
+        "power_w": {
+          "mean": 264.6053381294964,
+          "min": 109.252,
+          "max": 366.531
+        }
+      },
+      "energy_per_call_mj": 121458.63085453739
+    },
+    {
+      "case": "idm_video",
+      "mode": "idm_video",
+      "steps": 10,
+      "first_call_s": 18.471329969819635,
+      "check": {
+        "actions_shape": [
+          32,
+          7
+        ],
+        "max_abs_action": 1.0,
+        "max_abs_diff_vs_released": 0.0,
+        "max_abs_diff_vs_compile_off": 0.009765625,
+        "max_abs_diff_vs_idm": 0.00390625
+      },
+      "median_ms": 617.7602369571105,
+      "p95_ms": 638.0789619870484,
+      "p99_ms": 665.2615810744464,
+      "min_ms": 594.6989019867033,
+      "iters": 30,
+      "warmup": 3,
+      "times_ms": [
+        594.699,
+        595.272,
+        619.344,
+        629.467,
+        603.479,
+        617.829,
+        617.771,
+        629.428,
+        636.749,
+        665.262,
+        638.079,
+        621.576,
+        616.647,
+        619.313,
+        617.749,
+        621.96,
+        619.322,
+        615.76,
+        618.262,
+        614.952,
+        614.381,
+        613.286,
+        615.546,
+        614.162,
+        615.56,
+        616.757,
+        619.215,
+        625.593,
+        617.355,
+        616.676
+      ],
+      "peak_allocated_bytes": 26174795776,
+      "peak_reserved_bytes": 26803699712,
+      "stages": {
+        "action": {
+          "calls": 10,
+          "median_ms": 157.13694548606873
+        },
+        "t5": {
+          "calls": 1,
+          "median_ms": 30.71558380126953
+        },
+        "vae_decode": {
+          "calls": 1,
+          "median_ms": 121.18867111206055
+        },
+        "vae_encode": {
+          "calls": 1,
+          "median_ms": 10.160720348358154
+        },
+        "video_cache": {
+          "calls": 1,
+          "median_ms": 22.79878330230713
+        },
+        "video_denoise": {
+          "calls": 10,
+          "median_ms": 243.94084644317627
+        }
+      },
+      "other_ms": 31.818686463870108,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 186,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 1401.2096774193549,
+          "min": 1335,
+          "max": 1410
+        },
+        "mem_clock_mhz": {
+          "mean": 1593,
+          "min": 1593,
+          "max": 1593
+        },
+        "power_w": {
+          "mean": 278.41536559139786,
+          "min": 120.96,
+          "max": 435.176
+        }
+      },
+      "energy_per_call_mj": 171993.9422202425
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA A100-SXM4-80GB",
+    "driver_version": "595.112.07",
+    "clocks.sm": "1410",
+    "clocks.mem": "1593",
+    "clocks.max.sm": "1410",
+    "clocks.max.mem": "1593",
+    "power.draw": "93.77",
+    "power.limit": "400.00",
+    "temperature.gpu": "34"
+  }
+}

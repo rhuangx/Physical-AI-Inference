@@ -96,7 +96,7 @@ def main():
     case = "expert-1step-50actions"
     figs = (("steps-chunk.svg", fig_steps_chunk(data)),
             ("ideal-vs-measured.svg", fig_ideal(data)),
-            ("timeline.svg", charts.fig_timeline(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], ve.attention_block)))
+            ("timeline.svg", charts.fig_timeline_split(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], section_avg=False)))
     for name, body in figs:
         (OUT / name).write_text(body)
         print("wrote", OUT / name)

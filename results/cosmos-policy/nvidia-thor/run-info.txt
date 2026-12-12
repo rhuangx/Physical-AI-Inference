@@ -1,0 +1,8 @@
+date_utc: 2026-12-10T13:15:10Z
+git_commit: e8da321dedae777941ff059e7c94537a18fa1c39
+git_dirty_profiling: 0
+code: NVlabs/cosmos-policy@18a2accadf4e7a3531e56754102af5a24d2316da
+checkpoint: nvidia/Cosmos-Policy-LIBERO-Predict2-2B@cb689ec0e3347c13667d70a78a3447388f5c3bb8
+vae: nvidia/Cosmos-Predict2-2B-Video2World@f50c09f5d8ab133a90cac3f4886a6471e9ba3f18, tokenizer/tokenizer.pth
+container: nvcr.io/nvidia/pytorch:26.05-py3
+pod_id: none

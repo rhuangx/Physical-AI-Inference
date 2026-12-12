@@ -153,7 +153,7 @@ def main():
         (OUT / name).write_text(body)
         print("wrote", OUT / name)
     for name, case in (("timeline-prefill.svg", "gemma2b-prefill-800"), ("timeline-decode.svg", "llama2_7b-decode-280")):
-        (OUT / name).write_text(charts.fig_timeline(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], ve.attention_block))
+        (OUT / name).write_text(charts.fig_timeline_split(ve.timeline_rows(RESULTS, case), OP_CLASSES[:2], section_avg=False))
         print("wrote", OUT / name)
     for title, model, n, steps in CASES:
         for g in data.values():
