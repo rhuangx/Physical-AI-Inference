@@ -52,15 +52,6 @@ In first-frame mode, which is Fast-WAM itself, the video expert runs once over t
   ![The passes one call makes in each mode. First frame, Fast-WAM: T5, the VAE encode, 1 pass of the video expert over 98 tokens that fills the KV cache, then 10 action expert passes, giving 32 actions. IDM, future video then actions: T5, the VAE encode, 10 video expert passes over 294 tokens, 1 cache pass, then 10 action expert passes, giving 32 actions. IDM with video: the same as IDM, then a VAE decode of 9 frames, giving 32 actions and 9 frames](../assets/fast-wam/modes.svg){ width="100%" }
 </figure>
 
-### 1.6 Speed and success
-
-The model card reports scores on LIBERO, 40 tasks with 50 trials each, for both modes from this one checkpoint, and **imagining the future adds less than a point**. The reported times come from the paper, on an RTX 5090D.
-
-| Mode | LIBERO average | Reported time per call |
-|---|---|---|
-| First frame | 97.75% | 190 ms |
-| IDM | 98.55% | 810 ms |
-
 
 
 ## 2. Theoretical cost
@@ -108,14 +99,6 @@ The released code runs in BF16. Its weights are 24.8 GB, 23.1 GiB, which leaves 
 | **IDM, whole call** | **174** | **compute-bound** | **memory-bound** |
 | **IDM with video, whole call** | **242** | **compute-bound** | **memory-bound** |
 
-Each part's roofline time, added up for one call, and that time over the 1.6 s a chunk of 32 actions lasts:
-
-| | RTX 4090 | Thor |
-|---|---|---|
-| First frame | 48 ms, 0.030 | 172 ms, 0.11 |
-| IDM | 223 ms, 0.14 | 703 ms, 0.44 |
-| IDM with video | 327 ms, 0.20 | 769 ms, 0.48 |
-
 ??? note "Derivation: bytes and intensity"
     - Weights in BF16: the video expert 10.0 GB, read once per pass, the action expert 2.04 GB per pass, and umt5-xxl 9.3 GB without its embedding table
     - All weights: video expert 10.0 GB, action expert 2.04, umt5-xxl 11.36 with its embedding table and the VAE 1.41, 24.8 GB or 23.1 GiB. The RTX 4090 has 23.5 GiB in all, so about 0.4 GiB would be left for the CUDA context and the workspace
@@ -125,9 +108,6 @@ Each part's roofline time, added up for one call, and that time over the 1.6 s a
     - VAE: about 20 reads or writes of each residual block's activations, counting the padded copy each causal convolution makes, plus its weights. Encode 1.2 GB and $0.47 \div 1.2 \approx 400$, decode 16.7 GB and $17.06 \div 16.7 \approx 1{,}024$ FLOP/byte
     - Whole call: first frame 46.8 GB and $3.74 \div 46.8 \approx 80$, IDM 192.0 GB and 174, IDM with video 208.6 GB and 242 FLOP/byte
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
-    - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up. First frame on Thor: T5 36.7 ms, VAE encode 4.3, video pass 41.8 and action passes 88.8, 171.6 ms in all
-    - IDM on the RTX 4090 223.3 ms, and on Thor 703.2 ms, of which the 10 video passes take 518.9. The VAE decode adds 103.2 and 66.1 ms
-    - A chunk of 32 actions at LIBERO's 20 Hz lasts 1.6 s. The released LIBERO evaluation runs 10 of them, 0.5 s, before it calls again. Against those 0.5 s, IDM on Thor takes 1.41 and IDM with video 1.54
 
 
 

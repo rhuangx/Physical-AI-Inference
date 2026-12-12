@@ -104,8 +104,6 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
     - VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out
     - Intensity: $8{,}377 \div 21.8 \approx 384$, $6{,}842 \div 16.55 \approx 414$, $14{,}114 \div 34.7 \approx 407$ and $56{,}701 \div 139.2 \approx 407$ FLOP/byte
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encode, the five passes and the decode, added up: RTX 4090 $50.7 + 207.1 + 85.4 \approx 343$ ms, Thor $80.0 + 303.1 + 127.0 \approx 510$ ms
-    - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s. Roofline time over chunk time: RTX 4090 0.43, Thor 0.64
 
 
 

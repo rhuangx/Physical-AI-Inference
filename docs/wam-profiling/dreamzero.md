@@ -48,20 +48,6 @@ The sampler does not run the transformer on every step. On the steps it skips, i
   ![One call. A KV update of 2 passes writes the real frames into the cache. Then 16 sampler steps follow, and the transformer runs on 8 of them, steps 1, 2, 3, 7, 11, 14, 15 and 16. Each run is 2 passes, one with the instruction and one with a negative prompt. The video mixes both and the actions use the first. On the other steps the sampler reuses the last prediction. The result is 24 actions, 1.6 s at 15 Hz](../assets/dreamzero/denoising.svg){ width="100%" }
 </figure>
 
-### 1.6 Making it fast
-
-The paper reports 5.7 s per chunk for its first version on one GPU, over three times the 1.6 s a chunk lasts. All of its speedups together bring a chunk to a reported 150 ms on two GB200s, 7 chunks a second. The last of them, DreamZero-Flash, is trained to finish in one step and is reported to keep 74% task progress at 150 ms, against 83% at 350 ms with 4 steps. The reported speedups, each on top of the ones before:
-
-| | H100 | GB200 |
-|---|---|---|
-| Baseline | 1× | 1.1× |
-| + Two GPUs, one pass of each pair on each | 1.9× | 1.8× |
-| + Transformer on fewer of the 16 steps | 5.5× | 5.4× |
-| + torch.compile and CUDA graphs | 8.9× | 10.9× |
-| + Kernel and scheduler work | 9.6× | 14.8× |
-| + NVFP4 quantization | none | 16.6× |
-| + DreamZero-Flash, 1 step | none | 38× |
-
 
 
 ## 2. Theoretical cost

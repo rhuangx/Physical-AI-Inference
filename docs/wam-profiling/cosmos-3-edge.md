@@ -62,17 +62,6 @@ Both models denoise video and actions with one transformer, but the work moves. 
 | VAE per call | encode 33 images, decode 33 | encode 1 frame |
 | Chunk | 16 actions at 20 Hz | 32 actions at 15 Hz |
 
-### 1.6 On Thor
-
-NVIDIA reports the time per chunk in PyTorch on four Jetson Thor modules, with 4 steps, guidance 3.0 and one request at a time, in the [model card](https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID). The real-time ratio is the time per chunk over the 2.13 s the chunk lasts, so below 1 the next chunk can be ready before the current one ends. **Only the AGX Thor keeps up at 15 Hz.** It is the T5000, the Thor this note uses.
-
-| Jetson Thor module | Memory | Time per chunk | Real-time ratio |
-|---|---|---|---|
-| AGX Thor T5000 | 128 GB | 1.53 s | 0.72 |
-| T4000 | 64 GB | 2.21 s | 1.04 |
-| T3000, emulated | 32 GB | 2.63 s | 1.23 |
-| T2000 | 16 GB | 5.20 s | 2.44 |
-
 
 
 ## 2. Theoretical cost
