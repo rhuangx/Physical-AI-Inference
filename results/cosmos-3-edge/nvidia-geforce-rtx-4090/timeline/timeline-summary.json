@@ -1,0 +1,150 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "gpu_memory_bytes": 25252724736,
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "transformer_engine": null,
+    "python": "3.13.18",
+    "timestamp": "2026-12-13T05:10:52.828435+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 5,
+    "iters": 50,
+    "host_cpu": {
+      "CPU(s)": "48",
+      "Model name": "AMD EPYC 7352 24-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2300.0000"
+    },
+    "git": {
+      "commit": "eb36c36cfcea81cafb916713f83b862af8d9cfc1",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "19.84",
+    "power.limit": "450.00",
+    "temperature.gpu": "42"
+  },
+  "settings": {
+    "checkpoint_arg": "nvidia/Cosmos3-Edge-Policy-DROID",
+    "checkpoint_path": "/root/cosmos3-edge/hf-home/hub-cosmos3-edge/models--nvidia--Cosmos3-Edge-Policy-DROID/snapshots/acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab",
+    "hf_revision": "main",
+    "domain_name": "droid_lerobot",
+    "decode_video": false,
+    "seed": 0,
+    "deterministic_seed": false,
+    "guidance": 3.0,
+    "guidance_interval": null,
+    "num_steps": 4,
+    "shift": 5.0,
+    "conditioning_fps": 15.0,
+    "resolution": "480",
+    "action_chunk_size": 32,
+    "action_dim": 8,
+    "image_size": [
+      540,
+      640
+    ],
+    "action_space": "joint_pos",
+    "use_state": true,
+    "history_length": 1,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "sampler": "unipc",
+    "guardrails": false,
+    "cfg_parallel": false,
+    "compile": {
+      "enabled": true,
+      "use_cuda_graphs": false,
+      "compiled_region": "all",
+      "compile_dynamic": true
+    },
+    "precision": "torch.bfloat16",
+    "joint_attn_implementation": "two_way",
+    "arch_tag": 89,
+    "attention_backends": [
+      "flash2",
+      "cudnn",
+      "natten"
+    ],
+    "cudnn_attention_supported": false,
+    "flash2_supported": true,
+    "transform": "ActionTransformPipeline",
+    "generate_adapter": false,
+    "chunk_ms": 2133.3333333333335,
+    "prompt": "pick up the cup and put it in the bowl",
+    "wrist": [
+      360,
+      640
+    ],
+    "exterior": [
+      180,
+      320
+    ],
+    "caption": "pick up the cup and put it in the bowl. This video contains concatenated views from multiple camera perspectives. The top row is from the wrist-mounted camera. The bottom row contains two horizontally concatenated third-person perspective views of the scene from opposite sides, with the robot visible. The video is 2.0 seconds long and is of 15 FPS. This video is of 544x736 resolution.",
+    "video_shape": [
+      3,
+      33,
+      544,
+      736
+    ]
+  },
+  "model": {
+    "params": {
+      "net": 3369657024,
+      "pipeline": 3369657024
+    },
+    "weight_bytes": 6739314048,
+    "allocated_after_load_bytes": 8148731392,
+    "load_s": 15.904669884999748
+  },
+  "first_call_s": 11.242052010959014,
+  "warmup_ms": [
+    11242.052010959014,
+    779.3974379892461,
+    775.0929709873162,
+    774.3997130310163,
+    806.6808559815399
+  ],
+  "timeline": {
+    "kernels": 5680,
+    "kernels_with_flops": 3176,
+    "time_with_flops_pct": 72.84878178143947,
+    "kernel_sum_ms": 629.001088,
+    "span_ms": 747.534576171875,
+    "timed_call_ms": 780.4641770198941,
+    "kernel_sum_vs_timed_pct": 80.59320421364664,
+    "kernels_with_block": 5512,
+    "block_kernel_ms": {
+      "other": 1.2081390000000007,
+      "VAE encode": 20.957262999999983,
+      "generator pass, text cache empty": 159.5743940000001,
+      "generator pass": 447.26129200000025
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "2805",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "235.92",
+    "power.limit": "450.00",
+    "temperature.gpu": "54"
+  }
+}

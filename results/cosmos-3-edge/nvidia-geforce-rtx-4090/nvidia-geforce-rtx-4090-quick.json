@@ -1,0 +1,401 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "gpu_memory_bytes": 25252724736,
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "transformer_engine": null,
+    "python": "3.13.18",
+    "timestamp": "2026-12-13T05:08:08.153997+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup": 3,
+    "iters": 3,
+    "host_cpu": {
+      "CPU(s)": "48",
+      "Model name": "AMD EPYC 7352 24-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2300.0000"
+    },
+    "git": {
+      "commit": "eb36c36cfcea81cafb916713f83b862af8d9cfc1",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "18.95",
+    "power.limit": "450.00",
+    "temperature.gpu": "31"
+  },
+  "settings": {
+    "checkpoint_arg": "nvidia/Cosmos3-Edge-Policy-DROID",
+    "checkpoint_path": "/root/cosmos3-edge/hf-home/hub-cosmos3-edge/models--nvidia--Cosmos3-Edge-Policy-DROID/snapshots/acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab",
+    "hf_revision": "main",
+    "domain_name": "droid_lerobot",
+    "decode_video": false,
+    "seed": 0,
+    "deterministic_seed": false,
+    "guidance": 3.0,
+    "guidance_interval": null,
+    "num_steps": 4,
+    "shift": 5.0,
+    "conditioning_fps": 15.0,
+    "resolution": "480",
+    "action_chunk_size": 32,
+    "action_dim": 8,
+    "image_size": [
+      540,
+      640
+    ],
+    "action_space": "joint_pos",
+    "use_state": true,
+    "history_length": 1,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "sampler": "unipc",
+    "guardrails": false,
+    "cfg_parallel": false,
+    "compile": {
+      "enabled": true,
+      "use_cuda_graphs": false,
+      "compiled_region": "all",
+      "compile_dynamic": true
+    },
+    "precision": "torch.bfloat16",
+    "joint_attn_implementation": "two_way",
+    "arch_tag": 89,
+    "attention_backends": [
+      "flash2",
+      "cudnn",
+      "natten"
+    ],
+    "cudnn_attention_supported": false,
+    "flash2_supported": true,
+    "transform": "ActionTransformPipeline",
+    "generate_adapter": false,
+    "chunk_ms": 2133.3333333333335,
+    "prompt": "pick up the cup and put it in the bowl",
+    "wrist": [
+      360,
+      640
+    ],
+    "exterior": [
+      180,
+      320
+    ],
+    "caption": "pick up the cup and put it in the bowl. This video contains concatenated views from multiple camera perspectives. The top row is from the wrist-mounted camera. The bottom row contains two horizontally concatenated third-person perspective views of the scene from opposite sides, with the robot visible. The video is 2.0 seconds long and is of 15 FPS. This video is of 544x736 resolution.",
+    "video_shape": [
+      3,
+      33,
+      544,
+      736
+    ]
+  },
+  "model": {
+    "params": {
+      "net": 3369657024,
+      "pipeline": 3369657024
+    },
+    "weight_bytes": 6739314048,
+    "allocated_after_load_bytes": 8148731392,
+    "load_s": 20.92093249701429
+  },
+  "first_call_s": 33.69817121402593,
+  "warmup_ms": [
+    33698.17121402593,
+    784.4100340153091,
+    799.0293190232478
+  ],
+  "runs": [
+    {
+      "case": "call",
+      "iters": 3,
+      "median_ms": 803.4088580170646,
+      "p95_ms": 809.4309910084121,
+      "min_ms": 800.7570269983262,
+      "mean_ms": 804.5322920079343,
+      "times_ms": [
+        800.757,
+        803.409,
+        809.431
+      ],
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 21.311264038085938
+        },
+        "reasoner": {
+          "calls": 2,
+          "median_ms": 12.788711547851562
+        },
+        "generator": {
+          "calls": 8,
+          "median_ms": 628.3745880126953
+        }
+      },
+      "other_ms": 140.93429441843182,
+      "pass_median_ms": [
+        85.34204864501953,
+        84.28864288330078,
+        78.8479995727539,
+        78.30323028564453,
+        78.66060638427734,
+        78.17113494873047,
+        78.81123352050781,
+        78.28876495361328
+      ],
+      "chunk_ms": 2133.3333333333335,
+      "real_time_ratio": 0.37659790219549905,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 25,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 2808,
+          "min": 2805,
+          "max": 2820
+        },
+        "mem_clock_mhz": {
+          "mean": 10251,
+          "min": 10251,
+          "max": 10251
+        },
+        "power_w": {
+          "mean": 378.96008,
+          "min": 347.361,
+          "max": 394.08
+        }
+      },
+      "energy_per_call_mj": 304459.8851068555,
+      "peak_allocated_bytes": 8837818368,
+      "peak_reserved_bytes": 8900313088
+    }
+  ],
+  "calls": [
+    {
+      "ms": 800.7570269983262,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.361663818359375
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.651809692382812
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.3745880126953
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.83168029785156
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.92947387695312
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8858871459961
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.30323028564453
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.67801666259766
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.29811096191406
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.81123352050781
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.28876495361328
+        }
+      ]
+    },
+    {
+      "ms": 803.4088580170646,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.30227279663086
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.051551818847656
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.5993957519531
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.24185943603516
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 83.97516632080078
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8479995727539
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.31747436523438
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.6319351196289
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.15475463867188
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.89920043945312
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.58255767822266
+        }
+      ]
+    },
+    {
+      "ms": 809.4309910084121,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.311264038085938
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.788711547851562
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.4808197021484
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.34204864501953
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.28864288330078
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.76608276367188
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.1813735961914
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.66060638427734
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.17113494873047
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.63510131835938
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.22454071044922
+        }
+      ]
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "2805",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "379.06",
+    "power.limit": "450.00",
+    "temperature.gpu": "50"
+  }
+}

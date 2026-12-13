@@ -1,0 +1,3599 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "gpu_memory_bytes": 25252724736,
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 165200000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "transformer_engine": null,
+    "python": "3.13.18",
+    "timestamp": "2026-12-13T05:09:15.046334+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 5,
+    "iters": 50,
+    "host_cpu": {
+      "CPU(s)": "48",
+      "Model name": "AMD EPYC 7352 24-Core Processor",
+      "Socket(s)": "1",
+      "CPU max MHz": "2300.0000"
+    },
+    "git": {
+      "commit": "eb36c36cfcea81cafb916713f83b862af8d9cfc1",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "300",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "25.31",
+    "power.limit": "450.00",
+    "temperature.gpu": "35"
+  },
+  "settings": {
+    "checkpoint_arg": "nvidia/Cosmos3-Edge-Policy-DROID",
+    "checkpoint_path": "/root/cosmos3-edge/hf-home/hub-cosmos3-edge/models--nvidia--Cosmos3-Edge-Policy-DROID/snapshots/acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab",
+    "hf_revision": "main",
+    "domain_name": "droid_lerobot",
+    "decode_video": false,
+    "seed": 0,
+    "deterministic_seed": false,
+    "guidance": 3.0,
+    "guidance_interval": null,
+    "num_steps": 4,
+    "shift": 5.0,
+    "conditioning_fps": 15.0,
+    "resolution": "480",
+    "action_chunk_size": 32,
+    "action_dim": 8,
+    "image_size": [
+      540,
+      640
+    ],
+    "action_space": "joint_pos",
+    "use_state": true,
+    "history_length": 1,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "sampler": "unipc",
+    "guardrails": false,
+    "cfg_parallel": false,
+    "compile": {
+      "enabled": true,
+      "use_cuda_graphs": false,
+      "compiled_region": "all",
+      "compile_dynamic": true
+    },
+    "precision": "torch.bfloat16",
+    "joint_attn_implementation": "two_way",
+    "arch_tag": 89,
+    "attention_backends": [
+      "flash2",
+      "cudnn",
+      "natten"
+    ],
+    "cudnn_attention_supported": false,
+    "flash2_supported": true,
+    "transform": "ActionTransformPipeline",
+    "generate_adapter": false,
+    "chunk_ms": 2133.3333333333335,
+    "prompt": "pick up the cup and put it in the bowl",
+    "wrist": [
+      360,
+      640
+    ],
+    "exterior": [
+      180,
+      320
+    ],
+    "caption": "pick up the cup and put it in the bowl. This video contains concatenated views from multiple camera perspectives. The top row is from the wrist-mounted camera. The bottom row contains two horizontally concatenated third-person perspective views of the scene from opposite sides, with the robot visible. The video is 2.0 seconds long and is of 15 FPS. This video is of 544x736 resolution.",
+    "video_shape": [
+      3,
+      33,
+      544,
+      736
+    ]
+  },
+  "model": {
+    "params": {
+      "net": 3369657024,
+      "pipeline": 3369657024
+    },
+    "weight_bytes": 6739314048,
+    "allocated_after_load_bytes": 8148731392,
+    "load_s": 19.83167185698403
+  },
+  "first_call_s": 14.909795112034772,
+  "warmup_ms": [
+    14909.795112034772,
+    840.5885550309904,
+    832.2922899969853,
+    969.60302896332,
+    1023.5190190142021
+  ],
+  "runs": [
+    {
+      "case": "call",
+      "iters": 50,
+      "median_ms": 803.7302769953385,
+      "p95_ms": 833.5428639547899,
+      "min_ms": 787.1121260104701,
+      "mean_ms": 806.1950102774426,
+      "times_ms": [
+        813.002,
+        807.046,
+        796.671,
+        806.892,
+        825.332,
+        833.543,
+        801.196,
+        801.501,
+        793.559,
+        807.061,
+        807.898,
+        787.112,
+        794.004,
+        793.186,
+        805.298,
+        800.061,
+        796.857,
+        799.562,
+        809.218,
+        802.855,
+        801.798,
+        805.634,
+        803.191,
+        808.308,
+        811.029,
+        798.913,
+        797.275,
+        795.567,
+        797.312,
+        801.711,
+        814.314,
+        845.666,
+        818.638,
+        799.714,
+        814.809,
+        818.723,
+        791.517,
+        797.154,
+        793.182,
+        802.891,
+        792.963,
+        803.777,
+        803.683,
+        805.12,
+        811.805,
+        835.909,
+        830.775,
+        811.946,
+        807.447,
+        807.122
+      ],
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 21.393407821655273
+        },
+        "reasoner": {
+          "calls": 2,
+          "median_ms": 12.798355102539062
+        },
+        "generator": {
+          "calls": 8,
+          "median_ms": 628.7893333435059
+        }
+      },
+      "other_ms": 140.7491807276383,
+      "pass_median_ms": [
+        85.59676742553711,
+        84.31872177124023,
+        78.84637069702148,
+        78.29715347290039,
+        78.74574279785156,
+        78.29958724975586,
+        78.85824203491211,
+        78.36734390258789
+      ],
+      "chunk_ms": 2133.3333333333335,
+      "real_time_ratio": 0.3767485673415649,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 403,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 2805.334987593052,
+          "min": 2790,
+          "max": 2820
+        },
+        "mem_clock_mhz": {
+          "mean": 10251,
+          "min": 10251,
+          "max": 10251
+        },
+        "power_w": {
+          "mean": 377.9224193548387,
+          "min": 280.928,
+          "max": 404.613
+        }
+      },
+      "energy_per_call_mj": 303747.690790813,
+      "peak_allocated_bytes": 8837818368,
+      "peak_reserved_bytes": 8900313088
+    }
+  ],
+  "calls": [
+    {
+      "ms": 813.0021080141887,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.305343627929688
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.977638244628906
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.4228439331055
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.93836975097656
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.97357177734375
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01081848144531
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18547058105469
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.74883270263672
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.7742691040039
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.71180725097656
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.05734252929688
+        }
+      ]
+    },
+    {
+      "ms": 807.0458270376548,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.326623916625977
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.461662292480469
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.5647048950195
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.43545532226562
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.72882843017578
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 80.59085083007812
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.09117126464844
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.61238098144531
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.09024047851562
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.46502685546875
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.01241302490234
+        }
+      ]
+    },
+    {
+      "ms": 796.670736046508,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.316511154174805
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.676124572753906
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.7547454833984
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.44255828857422
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 83.96083068847656
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.6534423828125
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.07382202148438
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8305892944336
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.07411193847656
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.40767669677734
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 77.98783874511719
+        }
+      ]
+    },
+    {
+      "ms": 806.8915129988454,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.312511444091797
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.695487976074219
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.7258911132812
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.42208099365234
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.35916900634766
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.770751953125
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.08927917480469
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.59302520751953
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18022155761719
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.9964828491211
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.01036834716797
+        }
+      ]
+    },
+    {
+      "ms": 825.3317019552924,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.318912506103516
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.840003967285156
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.9253387451172
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.4835205078125
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 85.32787322998047
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.83487701416016
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.36908721923828
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.5459213256836
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.13651275634766
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.94233703613281
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.12521362304688
+        }
+      ]
+    },
+    {
+      "ms": 833.5428639547899,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.31865692138672
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.729347229003906
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.1506881713867
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.38829040527344
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.12569427490234
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8674545288086
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.05439758300781
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.73023986816406
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.29094696044922
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.45683288574219
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 77.96617889404297
+        }
+      ]
+    },
+    {
+      "ms": 801.1963079916313,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.364736557006836
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.406585693359375
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.4131622314453
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.29612731933594
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.01602935791016
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.09600067138672
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.87586975097656
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.46617889404297
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.16397094726562
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.64326477050781
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.2623062133789
+        }
+      ]
+    },
+    {
+      "ms": 801.5013670083135,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.331968307495117
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.509857177734375
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.4263305664062
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 86.11446380615234
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.05503845214844
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.41836547851562
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.04399871826172
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.44351959228516
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 77.99517059326172
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.61564636230469
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.24998474121094
+        }
+      ]
+    },
+    {
+      "ms": 793.5587519896217,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.339967727661133
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.1856689453125
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.9536285400391
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.66374206542969
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.32537841796875
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.9051513671875
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.15987396240234
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.59712219238281
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.68457794189453
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.77625274658203
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.0271987915039
+        }
+      ]
+    },
+    {
+      "ms": 807.0610470022075,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.335039138793945
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.182838439941406
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.4805908203125
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 86.29452514648438
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.18303680419922
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.94233703613281
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.35238647460938
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.78451538085938
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3082275390625
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.07635498046875
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.7220458984375
+        }
+      ]
+    },
+    {
+      "ms": 807.8976289834827,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.334016799926758
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.701889038085938
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 631.9912872314453
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.92809295654297
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.3581771850586
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.16339111328125
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.42098999023438
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.07328033447266
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.10809326171875
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 80.27648162841797
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.36466979980469
+        }
+      ]
+    },
+    {
+      "ms": 787.1121260104701,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.327871322631836
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.455718994140625
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.0759735107422
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.39750671386719
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.10829162597656
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.68006134033203
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.10253143310547
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.51213073730469
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.41177368164062
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.94937896728516
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3700180053711
+        }
+      ]
+    },
+    {
+      "ms": 794.0042039845139,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.4085750579834
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.826629638671875
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.2603378295898
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.40774536132812
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.09190368652344
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.55308532714844
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.11993408203125
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.61148834228516
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.0400619506836
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.51094055175781
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.7518081665039
+        }
+      ]
+    },
+    {
+      "ms": 793.1863919948228,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.388288497924805
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.994560241699219
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.2935638427734
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.70470428466797
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.384765625
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.02617645263672
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.40460968017578
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.51827239990234
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.24588775634766
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8490219116211
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.1546859741211
+        }
+      ]
+    },
+    {
+      "ms": 805.2980090142228,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.36467170715332
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.776420593261719
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 631.7269439697266
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.47727966308594
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 85.10566711425781
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.39276885986328
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.32371520996094
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.88179016113281
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.41375732421875
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.59037017822266
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.3180160522461
+        }
+      ]
+    },
+    {
+      "ms": 800.0606570276432,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.37603187561035
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.085685729980469
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 631.1320495605469
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.7681884765625
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.89266967773438
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.10502624511719
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.06697845458984
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.4777603149414
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.47014617919922
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.08048248291016
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.35648345947266
+        }
+      ]
+    },
+    {
+      "ms": 796.8570709927008,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.337087631225586
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.384513854980469
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 626.8389129638672
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.6279067993164
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.47074890136719
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.66998291015625
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.01651000976562
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.51116943359375
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.04415893554688
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.69542694091797
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.1875228881836
+        }
+      ]
+    },
+    {
+      "ms": 799.5617240085267,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.394432067871094
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.820289611816406
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.6874465942383
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.53472137451172
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.12159729003906
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.65449523925781
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.16178894042969
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.6145248413086
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18153381347656
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.22576141357422
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 80.01331329345703
+        }
+      ]
+    },
+    {
+      "ms": 809.2180860112421,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.338111877441406
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.993721008300781
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.0314331054688
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.75100708007812
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.26700592041016
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.78352355957031
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.41571044921875
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.63401794433594
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.19058990478516
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.59302520751953
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.39027404785156
+        }
+      ]
+    },
+    {
+      "ms": 802.855362999253,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.388479232788086
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.221893310546875
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.5226898193359
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.59001922607422
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.40115356445312
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01811218261719
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.32166290283203
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.67801666259766
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.09126281738281
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.58672332763672
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.05763244628906
+        }
+      ]
+    },
+    {
+      "ms": 801.7978050047532,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.417984008789062
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.377151489257812
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.3890838623047
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.50508880615234
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.1502685546875
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.72713470458984
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.45069122314453
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.12326049804688
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.53158569335938
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.80294036865234
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.47526550292969
+        }
+      ]
+    },
+    {
+      "ms": 805.6344979559071,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.393407821655273
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.293312072753906
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.6921234130859
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.52550506591797
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.83926391601562
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.83683013916016
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.23462677001953
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.20537567138672
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18748474121094
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.81523132324219
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.34111785888672
+        }
+      ]
+    },
+    {
+      "ms": 803.1909330165945,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.410816192626953
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.972091674804688
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.2514266967773
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.7548828125
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.15948486328125
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.77216339111328
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.17011260986328
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.15090942382812
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.12095642089844
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.75379180908203
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.34121704101562
+        }
+      ]
+    },
+    {
+      "ms": 808.3081410150044,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.396480560302734
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.399604797363281
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.1651000976562
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.39647674560547
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.1502685546875
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.78160095214844
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.25206756591797
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8326416015625
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.31449890136719
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.27603149414062
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.56111907958984
+        }
+      ]
+    },
+    {
+      "ms": 811.0293640056625,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.409791946411133
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.596672058105469
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.2119522094727
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.5572509765625
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.09004974365234
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.69337463378906
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.53568267822266
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 80.66448211669922
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.21715545654297
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.71158599853516
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.33904266357422
+        }
+      ]
+    },
+    {
+      "ms": 798.9131069625728,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.405696868896484
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.594108581542969
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.7503509521484
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.64326477050781
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.12467193603516
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.73433685302734
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.47628784179688
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.0610580444336
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.1883544921875
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.67699432373047
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.43949127197266
+        }
+      ]
+    },
+    {
+      "ms": 797.2754020011052,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.396480560302734
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.923934936523438
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.1466064453125
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.5902099609375
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.37760162353516
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.69132995605469
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.17542266845703
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.59907531738281
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.48448181152344
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.79987335205078
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.35254669189453
+        }
+      ]
+    },
+    {
+      "ms": 795.5672959797084,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.395296096801758
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.287330627441406
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.819938659668
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.5541763305664
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.8752670288086
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.79350280761719
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.30732727050781
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.993408203125
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.25408172607422
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.83478546142578
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.49472045898438
+        }
+      ]
+    },
+    {
+      "ms": 797.3119230009615,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.397375106811523
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.7169189453125
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.4575729370117
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.4814682006836
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.23423767089844
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.70880126953125
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.25084686279297
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.6872329711914
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.28998565673828
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01081848144531
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.51110076904297
+        }
+      ]
+    },
+    {
+      "ms": 801.7112519592047,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.384191513061523
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.157249450683594
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.1455917358398
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.87776184082031
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.23014068603516
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.67001342773438
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.13426971435547
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.7426528930664
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.58483123779297
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.85517120361328
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.20800018310547
+        }
+      ]
+    },
+    {
+      "ms": 814.3141539767385,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.377023696899414
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.055007934570312
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.6453094482422
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.60643005371094
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.39603424072266
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.75071716308594
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18956756591797
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.75788879394531
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.1813735961914
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.11424255371094
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.70406341552734
+        }
+      ]
+    },
+    {
+      "ms": 845.6659630173817,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.395456314086914
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.425086975097656
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.8229141235352
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.51615905761719
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.40115356445312
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.28524780273438
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.09638214111328
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.71590423583984
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.20697784423828
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 80.03788757324219
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.98828887939453
+        }
+      ]
+    },
+    {
+      "ms": 818.6384299769998,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.387136459350586
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.620803833007812
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.201530456543
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.50093078613281
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.14412689208984
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.13062286376953
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.14144134521484
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.7303695678711
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.11465454101562
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.8828125
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.17737579345703
+        }
+      ]
+    },
+    {
+      "ms": 799.7139079961926,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.395456314086914
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.911270141601562
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.8065185546875
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.56953430175781
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.24531555175781
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.63091278076172
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.17215728759766
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.6851806640625
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.21839904785156
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.90022277832031
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.29606628417969
+        }
+      ]
+    },
+    {
+      "ms": 814.8094970383681,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.393407821655273
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.017974853515625
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 627.9518127441406
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.7712631225586
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.22386932373047
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.82137298583984
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.28479766845703
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.7056655883789
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.18566131591797
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.74662780761719
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.23052978515625
+        }
+      ]
+    },
+    {
+      "ms": 818.7229129835032,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.391359329223633
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.135910034179688
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.7640228271484
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 86.18905639648438
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.3499526977539
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.81625366210938
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.75686645507812
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.83570861816406
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.36876678466797
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01593780517578
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.56739044189453
+        }
+      ]
+    },
+    {
+      "ms": 791.5166660095565,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.404672622680664
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.372001647949219
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.5346298217773
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.43743896484375
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.31206512451172
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.93708801269531
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.5264663696289
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.94937896728516
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.44041442871094
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.93280029296875
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.37097930908203
+        }
+      ]
+    },
+    {
+      "ms": 797.1535489778034,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.388288497924805
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.934043884277344
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.7587280273438
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.67295837402344
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.38886260986328
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.99750518798828
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.39036560058594
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.70259094238281
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.55411529541016
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.73741149902344
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.24896240234375
+        }
+      ]
+    },
+    {
+      "ms": 793.1824710103683,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.425151824951172
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.734466552734375
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.5065994262695
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.6094741821289
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.21785736083984
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.79267120361328
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.24896240234375
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.84390258789062
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.42816162109375
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.86131286621094
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.23872375488281
+        }
+      ]
+    },
+    {
+      "ms": 802.8909740387462,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.389535903930664
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.908409118652344
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.2373580932617
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.3944320678711
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.54348754882812
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.79043579101562
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.28697967529297
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.71488189697266
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.2745590209961
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.7425308227539
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3984603881836
+        }
+      ]
+    },
+    {
+      "ms": 792.9629149730317,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.409791946411133
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.642425537109375
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 628.5862579345703
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.63507080078125
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.22393798828125
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.85088348388672
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.10374450683594
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.72819519042969
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3656997680664
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.91859436035156
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.40255737304688
+        }
+      ]
+    },
+    {
+      "ms": 803.7772389943711,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.39948844909668
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.138496398925781
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.3211517333984
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.4435806274414
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.21683502197266
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.82035064697266
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.79167938232422
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.30675506591797
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.53363037109375
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.98828887939453
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.35852813720703
+        }
+      ]
+    },
+    {
+      "ms": 803.6833149963059,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.408767700195312
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.757087707519531
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.2811126708984
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.79468536376953
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.27008056640625
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.84185791015625
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.51519775390625
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.67596435546875
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.32064056396484
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.1539535522461
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.4658203125
+        }
+      ]
+    },
+    {
+      "ms": 805.1198739558458,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.402624130249023
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.489631652832031
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.3906173706055
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.60332489013672
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.39081573486328
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.97395324707031
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.51827239990234
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.98623657226562
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.9227523803711
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.04035186767578
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.44454193115234
+        }
+      ]
+    },
+    {
+      "ms": 811.8053560028784,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.48044776916504
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.5487060546875
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.290397644043
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.6410903930664
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.2811508178711
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01388549804688
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.35964965820312
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.79475402832031
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.38639831542969
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.01388549804688
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3482894897461
+        }
+      ]
+    },
+    {
+      "ms": 835.9093680046499,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.408031463623047
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.822563171386719
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 629.2438278198242
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.68729400634766
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.38684844970703
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.87257385253906
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.64217376708984
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.03129577636719
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.26329803466797
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.80390167236328
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.3790054321289
+        }
+      ]
+    },
+    {
+      "ms": 830.7747599901631,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.49171257019043
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 13.422752380371094
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.3205413818359
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 86.39488220214844
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.58956909179688
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.07328033447266
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.58668518066406
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.36511993408203
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.42098999023438
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.82434844970703
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.48841857910156
+        }
+      ]
+    },
+    {
+      "ms": 811.9463389739394,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.412960052490234
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.480545043945312
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 633.6972503662109
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.94124603271484
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.90704345703125
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.6200942993164
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 79.13072204589844
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.43679809570312
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.7925796508789
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.41836547851562
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.93094635009766
+        }
+      ]
+    },
+    {
+      "ms": 807.4474380118772,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.4935359954834
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.481666564941406
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 631.2058258056641
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.74988555908203
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.58956909179688
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.90835571289062
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.5797119140625
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.16441345214844
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.73331451416016
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.26886749267578
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.69337463378906
+        }
+      ]
+    },
+    {
+      "ms": 807.1221790160052,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 21.404672622680664
+        },
+        "reasoner": {
+          "calls": 2,
+          "ms": 12.458145141601562
+        },
+        "generator": {
+          "calls": 8,
+          "ms": 630.459846496582
+        }
+      },
+      "passes": [
+        {
+          "pass": 1,
+          "prompt": "instruction",
+          "text_cache_empty": true,
+          "ms": 85.58694458007812
+        },
+        {
+          "pass": 2,
+          "prompt": "empty",
+          "text_cache_empty": true,
+          "ms": 84.52403259277344
+        },
+        {
+          "pass": 3,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 79.0660171508789
+        },
+        {
+          "pass": 4,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.47014617919922
+        },
+        {
+          "pass": 5,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.88368225097656
+        },
+        {
+          "pass": 6,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.67903900146484
+        },
+        {
+          "pass": 7,
+          "prompt": "instruction",
+          "text_cache_empty": false,
+          "ms": 78.97379302978516
+        },
+        {
+          "pass": 8,
+          "prompt": "empty",
+          "text_cache_empty": false,
+          "ms": 78.73433685302734
+        }
+      ]
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.13",
+    "clocks.sm": "2790",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3135",
+    "clocks.max.mem": "10501",
+    "power.draw": "398.62",
+    "power.limit": "450.00",
+    "temperature.gpu": "61"
+  }
+}
