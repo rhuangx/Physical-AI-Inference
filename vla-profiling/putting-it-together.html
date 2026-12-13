@@ -1293,7 +1293,7 @@
 
 <h1 class="note-title" id="putting-it-together">Putting It Together</h1>
 <h2 id="foreword">Foreword</h2>
-<p>The previous notes profiled seven VLAs one at a time, and this page sets them side by side on Thor to see where a step's time goes and how speed relates to accuracy. Most of a step goes to one of two costs: writing actions as tokens, or repeating an action network for every denoising step. The images and the backbone's single pass over them cost much less. On Thor the fastest step per action is GR00T N1.7's at 1.9 ms, against 457 ms for OpenVLA, which writes one action a token at a time. This page covers how the designs changed, where the time goes, what that implies for VLA design, and how speed relates to accuracy.</p>
+<p>The previous notes profiled seven VLAs one at a time, and this page sets them side by side on Thor to see where a step's time goes and how speed relates to accuracy. In every model the language model or the action network takes the largest part of a step, and the image encoders a smaller one. On Thor the fastest step per action is GR00T N1.7's at 1.9 ms, against 457 ms for OpenVLA, which writes one action a token at a time. This page covers how the designs changed, where the time goes, what that implies for VLA design, and how speed relates to accuracy.</p>
 <h2 id="1-how-the-designs-changed">1. How the designs changed</h2>
 <p>A <strong>policy call</strong> is one run of the whole model, from camera images to new actions. The other sections and notes call it a step. Each box is one pass through a network, and each dot is one future robot action. Box widths do not show time.</p>
 <figure>

@@ -1786,7 +1786,7 @@ I_\text{decode} \approx 1
 <p>Every decode step reads all the weights to produce a single token, so on Thor the matmuls do almost no arithmetic and spend the step <strong>waiting on memory</strong>.</p>
 <h3 id="34-prefill">3.4 Prefill</h3>
 <figure>
-  <img alt="Achieved prefill TFLOPS against prompt length from 64 to 2048, one panel per model. Throughput rises with prompt length and levels off. At 2048 tokens: RTX 4090 137 and 143 TFLOPS, Thor 68 and 64 for Gemma 2B and Llama 2 7B. The 4090 drops or stalls at 280 and 800 tokens" src="../assets/language-models/prefill-tflops.svg" width="100%" />
+  <img alt="Achieved prefill TFLOPS against prompt length from 64 to 2048, one panel per model. Throughput rises with prompt length and levels off. At 2048 tokens: RTX 4090 137 and 143 TFLOPS, Thor 68 and 64 for Gemma 2B and Llama 2 7B. The 4090 drops at 280 and 800 tokens, Thor at 800" src="../assets/language-models/prefill-tflops.svg" width="100%" />
 </figure>
 <p>Longer prompts give every matmul more rows, so <strong>longer prompts use the GPU better</strong>, up to a point where the speed levels off. On Thor that point is still well below peak. The exact length matters too, because some prompt lengths split badly across the GPU and leave part of it idle.</p>
 <h3 id="35-decode">3.5 Decode</h3>

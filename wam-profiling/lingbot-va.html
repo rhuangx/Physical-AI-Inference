@@ -1559,7 +1559,7 @@
   <img alt="Two camera images of 128 × 128, a workspace and a wrist view, go through the video VAE one camera at a time. It shrinks them 16× in height and width and 4× in time, and puts the two latents side by side as one latent frame of 8 × 16 × 48. Patches of 2 × 2 turn it into 32 tokens, 4 × 8. A chunk is 4 latent frames, each with its 4 actions, drawn to scale: 32 + 4, four times, 4 × 32 video + 16 actions = 144 tokens. The instruction is 512 text tokens, read by cross-attention" src="../assets/lingbot-va/frame.svg" width="100%" />
 </figure>
 <h3 id="13-chunk-by-chunk">1.3 Chunk by chunk</h3>
-<p>The first chunk starts from nothing. Before it, umt5-xxl encodes the instruction and an empty prompt, once per episode. The VAE encodes the first image alone, which becomes the chunk's first latent frame and stays fixed, and its 4 actions are held at zero, so only 12 actions run, 0.6 s. Every later chunk starts with a cache update, in which the VAE encodes the 16 frames the robot saw and 2 passes write them and the actions that ran into the cache. The VAE keeps a cache of its own, so it encodes only the new frames. Once the cache is full it drops the oldest chunk, so <strong>every chunk from the 15th on costs the same</strong>.</p>
+<p>The first chunk starts from nothing. Before it, umt5-xxl encodes the instruction and an empty prompt, once per episode. The VAE encodes the first image alone, which becomes the chunk's first latent frame and stays fixed, and its 4 actions are held at zero, so only 12 actions run, 0.6 s. Every later chunk starts with a cache update, in which the VAE encodes the frames the robot saw and 2 passes write them and the actions that ran into the cache. The VAE keeps a cache of its own, so it encodes only the new frames. Once the cache is full it drops the oldest chunk, so <strong>every chunk from the 15th on costs the same</strong>.</p>
 <figure>
   <img alt="Five chunks of an episode, drawn to scale. Chunk 1 starts with an empty cache, and the first of its 4 latent frames is the real first image, so it attends to its own 144 tokens. Each later chunk adds 144 tokens of real camera frames and the actions that ran, so chunks 2 and 3 attend to 288 and 432 tokens. After each chunk, the real frames and the actions that ran go into the cache in place of the predicted ones. Chunk 15 fills the cache and attends to 2,160 tokens. From chunk 16 on, the oldest chunk is dropped and every chunk attends to 2,160 tokens. The cache holds 15 chunks, about 12 s, in each of the 30 blocks" src="../assets/lingbot-va/cache.svg" width="100%" />
 </figure>
@@ -1641,7 +1641,7 @@
 </ul>
 </details>
 <h3 id="22-bytes-and-intensity">2.2 Bytes and intensity</h3>
-<p>The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.</p>
+<p>The released server runs in BF16. Its weights are 23.0 GB, and its peak memory on Thor is 23.5 GiB, within half a GiB of the RTX 4090's 24 GiB before the CUDA context takes its share, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.</p>
 <table>
 <thead>
 <tr>
@@ -1697,7 +1697,7 @@
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>
-<p>The weights and a full cache do not fit in the RTX 4090's memory, as section 2.2 shows, so this section covers Thor.</p>
+<p>Its peak memory leaves almost none of the RTX 4090's free, as section 2.2 shows, so this section covers Thor.</p>
 <h3 id="31-setup">3.1 Setup</h3>
 <ul>
 <li><strong>Inputs:</strong> a random workspace and wrist image at 128 × 128, the LIBERO-Long instruction "put both the alphabet soup and the tomato sauce in the basket", and as the robot's state the actions the server returned for the chunk before. The images start on the CPU, as the LIBERO client sends them.</li>

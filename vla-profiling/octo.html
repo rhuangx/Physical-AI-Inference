@@ -1562,7 +1562,7 @@
 <tr>
 <td>Total</td>
 <td>43.8 G</td>
-<td>140.7 G</td>
+<td>140.8 G</td>
 </tr>
 </tbody>
 </table>
@@ -1614,7 +1614,7 @@
 <li>In FP32, Octo-Small: <span class="arithmatex">\(38 \times 1.06\)</span> MB <span class="arithmatex">\(+ 4 \times 11.4\)</span> MB <span class="arithmatex">\(\approx 86\)</span> MB per layer, <span class="arithmatex">\(12 \times 86 \approx 1.03\)</span> GB per step</li>
 <li>CNN activations: each layer's output written by the convolution, read and written by GroupNorm and by ReLU, and read by the next layer, about 32 MB per workspace frame and 8 MB per wrist frame, 0.08 GB for both timesteps. T5's activations over 16 tokens add 0.02 GB</li>
 <li>Totals: Octo-Base <span class="arithmatex">\(0.85 + 2.06 + 0.10 \approx 3.01\)</span> GB, Octo-Small <span class="arithmatex">\(0.58 + 1.03 + 0.10 \approx 1.71\)</span> GB</li>
-<li>Weights only: Octo-Base <span class="arithmatex">\(140.7\text{ G} \div 0.85\text{ GB} \approx 166\)</span>, Octo-Small <span class="arithmatex">\(43.8\text{ G} \div 0.58\text{ GB} \approx 76\)</span></li>
+<li>Weights only: Octo-Base <span class="arithmatex">\(140.8\text{ G} \div 0.85\text{ GB} \approx 166\)</span>, Octo-Small <span class="arithmatex">\(43.8\text{ G} \div 0.58\text{ GB} \approx 76\)</span></li>
 <li>TF32 ridge point: RTX 4090 <span class="arithmatex">\(82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82\)</span></li>
 </ul>
 </details>

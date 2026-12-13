@@ -1745,7 +1745,7 @@ X \leftarrow X + \text{MLP}(\text{Norm}(X))
 \text{Bytes} \approx 2 \cdot \text{Params}
 \]</div>
 <p>That gives an arithmetic intensity of about <strong>204 FLOP/byte</strong>: above the 4090's ridge point, below Thor's.</p>
-<p>A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its <strong>roofline time</strong>, which section 3.2 compares with the measured times.</p>
+<p>A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its <strong>roofline time</strong>.</p>
 <details class="note">
 <summary>Derivation: ViT-B/16 bytes, intensity and roofline times</summary>
 <ul>
