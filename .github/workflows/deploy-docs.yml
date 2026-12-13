@@ -1,3 +1,6 @@
+# Builds the notes with MkDocs and publishes them to GitHub Pages (the gh-pages branch)
+# whenever the notes, the site config or the docs requirements change on main.
+
 name: Deploy MkDocs site
 
 on:
