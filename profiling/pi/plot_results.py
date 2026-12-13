@@ -136,7 +136,7 @@ def fig_flow():
     _arrow(b, 502, cy, 526, cy)
     _box(b, 526, cy - 26, 100, STEP_H, EXP, "Linear", "1024 → 32")
     _arrow(b, 626, cy, 650, cy)
-    _box(b, 650, cy - 26, 120, STEP_H, ACT, "Euler step", "x + 0.1 × velocity")
+    _box(b, 650, cy - 26, 120, STEP_H, ACT, "Euler step", "x − 0.1 × velocity")
     b.append(text(425, cy + 56, "also reads the robot state, 1 token, and Gemma’s KV cache", SMALL, MUTED, anchor="middle"))
     _arrow(b, 796, cy, 856, cy)
     chunk(b, 862, cy - 36, ACT, True)

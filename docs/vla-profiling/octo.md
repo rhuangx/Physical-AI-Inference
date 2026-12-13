@@ -58,7 +58,7 @@ The released code runs T5 and both cameras' CNNs on both frames every step, then
 | Image CNNs, 2 frames from 2 cameras | 2.9 G | 3.2 G |
 | Transformer, 690 tokens | 38.1 G | 134.8 G |
 | Diffusion head, 20 steps | 0.1 G | 0.1 G |
-| Total | 43.8 G | 140.7 G |
+| Total | 43.8 G | 140.8 G |
 
 ??? note "Derivation: FLOPs"
     - Workspace CNN at 256 × 256 with 6 input channels, counting 2 FLOPs per multiply-add: $2 \times (128^2 \times 9 \times 6 \times 32 + 64^2 \times 9 \times 32 \times 96 + 32^2 \times 9 \times 96 \times 192 + 16^2 \times 9 \times 192 \times 384 + 16^2 \times 384 \times 512) \approx 1.06$ GFLOPs. The wrist CNN at 128 × 128 does a quarter of that, 0.27 GFLOPs
@@ -86,7 +86,7 @@ Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
     - In FP32, Octo-Small: $38 \times 1.06$ MB $+ 4 \times 11.4$ MB $\approx 86$ MB per layer, $12 \times 86 \approx 1.03$ GB per step
     - CNN activations: each layer's output written by the convolution, read and written by GroupNorm and by ReLU, and read by the next layer, about 32 MB per workspace frame and 8 MB per wrist frame, 0.08 GB for both timesteps. T5's activations over 16 tokens add 0.02 GB
     - Totals: Octo-Base $0.85 + 2.06 + 0.10 \approx 3.01$ GB, Octo-Small $0.58 + 1.03 + 0.10 \approx 1.71$ GB
-    - Weights only: Octo-Base $140.7\text{ G} \div 0.85\text{ GB} \approx 166$, Octo-Small $43.8\text{ G} \div 0.58\text{ GB} \approx 76$
+    - Weights only: Octo-Base $140.8\text{ G} \div 0.85\text{ GB} \approx 166$, Octo-Small $43.8\text{ G} \div 0.58\text{ GB} \approx 76$
     - TF32 ridge point: RTX 4090 $82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82$
 
 

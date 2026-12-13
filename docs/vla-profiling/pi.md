@@ -41,7 +41,7 @@ Gemma 2B runs once to fill a KV cache. Its image and prompt tokens all see each 
 The chunk starts as noise in the shape of the actions. In each step the expert predicts a velocity for the whole chunk, and the actions move a tenth of the way along it, so ten steps turn the noise into actions. **Only the expert repeats.** SigLIP and Gemma run once however many steps follow, which is why the smallest block ends up mattering most in section 3.
 
 <figure markdown="span">
-  ![Flow matching in π0. It starts from noise in the shape of 50 actions of 32 numbers. Ten times, an MLP mixes the noisy actions with the step, the action expert runs its 18 layers over 51 tokens, reading the robot state and Gemma's KV cache, a linear layer of 1024 to 32 gives the velocity, and an Euler step adds 0.1 times the velocity. The result is an action chunk of 50 actions of 32 numbers](../assets/pi/flow-matching.svg){ width="100%" }
+  ![Flow matching in π0. It starts from noise in the shape of 50 actions of 32 numbers. Ten times, an MLP mixes the noisy actions with the step, the action expert runs its 18 layers over 51 tokens, reading the robot state and Gemma's KV cache, a linear layer of 1024 to 32 gives the velocity, and an Euler step subtracts 0.1 times the velocity. The result is an action chunk of 50 actions of 32 numbers](../assets/pi/flow-matching.svg){ width="100%" }
 </figure>
 
 ### 1.5 What π0.5 changes

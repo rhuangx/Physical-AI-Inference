@@ -124,7 +124,7 @@ $$
 
 That gives an arithmetic intensity of about **204 FLOP/byte**: above the 4090's ridge point, below Thor's.
 
-A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**, which section 3.2 compares with the measured times.
+A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**.
 
 ??? note "Derivation: ViT-B/16 bytes, intensity and roofline times"
     - Per block: $4D^2 + 2DF = 4 \times 768^2 + 2 \times 768 \times 3072 \approx 7.08$M parameters

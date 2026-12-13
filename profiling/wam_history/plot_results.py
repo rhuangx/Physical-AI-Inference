@@ -258,17 +258,17 @@ def streams(b, video, action, between):
 
 
 def fig_lingbot():
-    """LingBot-VA: a rough piece of future video first, then the actions for it, with the real history in a KV cache."""
+    """LingBot-VA: one shared transformer denoises a piece of future video first, then the actions for it, with the real history in a KV cache."""
     b = [f'<rect x="222" y="14" width="558" height="342" rx="14" fill="#ffffff" stroke="{EDGE}" stroke-width="1.6"/>',
-         text(501, 46, "LingBot-VA", NAME, INK, 800, "middle"), text(501, 68, "5.3B parameters", SMALL, MUTED, anchor="middle")]
-    inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "image encoder"), (STATE, "Small MLP", "action encoder"), "Past actions", 3, "earlier chunks")
-    streams(b, ("Video stream", "Wan2.2, 5B", "3 denoising steps"), ("Action stream", "350M", "10 denoising steps"), "rough video")
+         text(501, 46, "LingBot-VA", NAME, INK, 800, "middle"), text(501, 68, "5.1B parameters", SMALL, MUTED, anchor="middle")]
+    inputs(b, (LM, "T5", "text encoder"), (ENC, "Video VAE", "image encoder"), (STATE, "Linear layer", "action encoder"), "Past actions", 3, "earlier chunks")
+    streams(b, ("Video passes", "shared, Wan2.2 5B", "20 denoising steps"), ("Action passes", "same transformer", "50 denoising steps"), "predicted video")
     b += [f'<rect x="439" y="312" width="280" height="28" rx="8" fill="#f8fafc" stroke="{EDGE}" stroke-width="1.4"/>', text(579, 330.5, "KV cache of real frames and past actions", SMALL, INK, anchor="middle")]
     for x in (461, 697):
         path(b, [(x, 312), (x, 274)])
     path(b, [(461, 126), (461, 106), (812, 106)])
     path(b, [(764, 254), (812, 254)])
-    outputs(b, ("Future video", ("reach", "grasp", "lift"), "partly denoised"), 16, "4 per video frame", "Action chunk")
+    outputs(b, ("Future video", ("reach", "grasp", "lift"), "predicted"), 16, "4 per video frame", "Action chunk")
     return svg(1000, 370, b)
 
 

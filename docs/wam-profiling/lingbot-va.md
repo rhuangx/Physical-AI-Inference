@@ -26,7 +26,7 @@ The VAE encodes the workspace and wrist views on their own and puts their latent
 
 ### 1.3 Chunk by chunk
 
-The first chunk starts from nothing. Before it, umt5-xxl encodes the instruction and an empty prompt, once per episode. The VAE encodes the first image alone, which becomes the chunk's first latent frame and stays fixed, and its 4 actions are held at zero, so only 12 actions run, 0.6 s. Every later chunk starts with a cache update, in which the VAE encodes the 16 frames the robot saw and 2 passes write them and the actions that ran into the cache. The VAE keeps a cache of its own, so it encodes only the new frames. Once the cache is full it drops the oldest chunk, so **every chunk from the 15th on costs the same**.
+The first chunk starts from nothing. Before it, umt5-xxl encodes the instruction and an empty prompt, once per episode. The VAE encodes the first image alone, which becomes the chunk's first latent frame and stays fixed, and its 4 actions are held at zero, so only 12 actions run, 0.6 s. Every later chunk starts with a cache update, in which the VAE encodes the frames the robot saw and 2 passes write them and the actions that ran into the cache. The VAE keeps a cache of its own, so it encodes only the new frames. Once the cache is full it drops the oldest chunk, so **every chunk from the 15th on costs the same**.
 
 <figure markdown="span">
   ![Five chunks of an episode, drawn to scale. Chunk 1 starts with an empty cache, and the first of its 4 latent frames is the real first image, so it attends to its own 144 tokens. Each later chunk adds 144 tokens of real camera frames and the actions that ran, so chunks 2 and 3 attend to 288 and 432 tokens. After each chunk, the real frames and the actions that ran go into the cache in place of the predicted ones. Chunk 15 fills the cache and attends to 2,160 tokens. From chunk 16 on, the oldest chunk is dropped and every chunk attends to 2,160 tokens. The cache holds 15 chunks, about 12 s, in each of the 30 blocks](../assets/lingbot-va/cache.svg){ width="100%" }
@@ -84,7 +84,7 @@ More than half of a later chunk, 89 T, projects the same 512 text tokens again i
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 GB, more than the RTX 4090's 24 GB, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.
+The released server runs in BF16. Its weights are 23.0 GB, and its peak memory on Thor is 23.5 GiB, within half a GiB of the RTX 4090's 24 GiB before the CUDA context takes its share, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.
 
 | | AI | Thor (945) |
 |---|---|---|
@@ -113,7 +113,7 @@ The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 G
 
 ## 3. Profiling
 
-The weights and a full cache do not fit in the RTX 4090's memory, as section 2.2 shows, so this section covers Thor.
+Its peak memory leaves almost none of the RTX 4090's free, as section 2.2 shows, so this section covers Thor.
 
 ### 3.1 Setup
 

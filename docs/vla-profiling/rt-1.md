@@ -73,7 +73,7 @@ The released code, whose schedule section 3 measures, encodes only the newest fr
     - Transformer layers, $T$ tokens: $2T \times 8 \times (3 \times 512 \times 1024 + 1024 \times 512 + 512 \times 512) + 4 \times 8 \times T^2 \times 1024$
     - Around the layers, per pass: $2T \times 512 \times (512 + 114 + 256)$ for the input, position and output layers, and $2 \times 66 \times 256 \times 512$ to embed the action slots, which are then set to zero
     - At $T = 114$: 4.85 GFLOPs per pass, $11 \times 4.85 \approx 53.3$ GFLOPs per step
-    - Parameters from the same shapes: 11.4M in the EfficientNet, 4.2M in the FiLM layers and 0.03M in TokenLearner, 15.6M on the image side, and 19.3M in the transformer, 35.0M in all.
+    - Parameters from the same shapes: 11.5M in the EfficientNet, 4.2M in the FiLM layers and 0.03M in TokenLearner, 15.7M on the image side, and 19.6M in the transformer, 35.3M in all.
 
 ### 2.2 Bytes and intensity
 
@@ -84,12 +84,12 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
 | **Whole step** | **29** | **memory-bound** | **memory-bound** |
 
 ??? note "Derivation: bytes and intensity"
-    - Weights: $35.0\text{M} \times 4$ bytes $\approx 140$ MB, 62 MB on the image side and 77 MB in the transformer
-    - Weight traffic: the image side read once and the transformer once per pass, $0.062 + 11 \times 0.077 \approx 0.91$ GB per step
+    - Weights: $35.3\text{M} \times 4$ bytes $\approx 141$ MB, 63 MB on the image side and 78 MB in the transformer
+    - Weight traffic: the image side read once and the transformer once per pass, $0.063 + 11 \times 0.078 \approx 0.92$ GB per step
     - Encoder activations: each layer's input and output read or written once in FP32, including the squeeze-excite scaling and the FiLM layer after every block: 270 MB for the new frame
     - Largest single tensor: the second stage's first expansion, $150 \times 150 \times 144 \times 4$ bytes $\approx 13$ MB
     - Transformer activations per layer, $T = 114$: the inputs and outputs of the two LayerNorms, Q, K and V, the output projection, the feed-forward layer and the two residual adds come to 30 tensors of $T \times 512$, and the attention scores, their softmax and the weighted sum read or write 4 tensors of $8 \times T \times T$. In FP32 that is 8.7 MB per layer, 69 MB per pass and $11 \times 69 \approx 0.76$ GB per step
-    - Intensity: $56.7\text{ G} \div (0.91 + 0.27 + 0.76)\text{ GB} \approx 29$ FLOP/byte. Weights only: $56.7\text{ G} \div 0.91\text{ GB} \approx 62$
+    - Intensity: $56.7\text{ G} \div (0.92 + 0.27 + 0.76)\text{ GB} \approx 29$ FLOP/byte. Weights only: $56.7\text{ G} \div 0.92\text{ GB} \approx 62$
     - TF32 ridge point: RTX 4090 $82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82$
 
 

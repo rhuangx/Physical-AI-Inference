@@ -38,7 +38,7 @@ The vision-language model is Cosmos-Reason2-2B, NVIDIA's reasoning model built o
 
 ### 1.4 Diffusion transformer
 
-The diffusion transformer has 1.08B parameters, 3.5× the size of π0's action expert, and every denoising step runs all of it. Its layers alternate. The cross-attention layers read the vision-language features, first the text and then the images, and the self-attention layers mix the state and action tokens among themselves. The denoising step enters every layer through an adaptive LayerNorm, which turns the step into a scale and a shift, much like π0.5's adaptive RMSNorm.
+The diffusion transformer has 1.08B parameters, 3.5× the size of π0's action expert, and every denoising step runs all of it. Its layers alternate. The cross-attention layers read the vision-language features, the text and the images in turn, and the self-attention layers mix the state and action tokens among themselves. The denoising step enters every layer through an adaptive LayerNorm, which turns the step into a scale and a shift, much like π0.5's adaptive RMSNorm.
 
 <figure markdown="span">
   ![The diffusion transformer reads 41 tokens, 1 for the robot state and 40 for the actions. A cross-attention layer and a self-attention layer follow each other, and the pair repeats 16 times. Each layer has an adaptive norm set by the denoising step, attention with 32 heads of 48, a residual add, a LayerNorm, an MLP of 1536 to 6144 to 1536 and another residual add. The cross-attention layers read the 13 text features and the 128 image features in turn. The output goes to the decoder](../assets/groot/diffusion-transformer.svg){ width="100%" }

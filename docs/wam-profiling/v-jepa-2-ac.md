@@ -94,7 +94,7 @@ A call returns one action, so the cost per action is the same.
 
 The released planner runs in FP32. Nothing in it casts to a lower precision, and PyTorch leaves TF32 off for matrix multiplies by default, so the linear layers and attention run on the CUDA cores, not the Tensor Cores. Its weights are then 5.3 GB, so it fits on both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its FP32 ridge point. Below it memory limits the speed, and above it compute does.
 
-| | AI | RTX 4090 (82) | Thor (30) |
+| | AI | RTX 4090 (82) | Thor (29) |
 |---|---|---|---|
 | ViT-g encoder | 84 | compute-bound | compute-bound |
 | Predictor step 1 | 169 | compute-bound | compute-bound |

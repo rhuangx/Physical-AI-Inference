@@ -98,7 +98,7 @@ System 1 generates chunks of 16 actions, and the two systems run at different sp
 
 [π0.5](https://arxiv.org/pdf/2504.16054) (2025) kept π0's design but trained it on far broader data, so it can clean a kitchen or a bedroom in homes it has never seen.
 
-The data is what changed most. It includes about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on multi-step tasks, and verbal instructions from expert users. The architecture is the same 3B PaliGemma VLM as π0 with an action expert of 300M parameters, although in the released code its adaptive norms bring the expert to about 430M and the model to 3.35B parameters in all.
+The data is what changed most. It includes about 400 hours of mobile manipulators doing household tasks in about 100 homes, plus data from other robots, Open X-Embodiment, web data such as image captions and questions, subtask labels on multi-step tasks, and verbal instructions from expert users. The architecture is the same 3B PaliGemma VLM as π0 with an action expert, whose adaptive norms bring it to about 430M parameters and the model to 3.35B in all.
 
 Training happens in two forms. Pretraining writes actions as FAST tokens, and post-training adds a flow-matching action expert. At run time π0.5 first predicts the next subtask as text, then the actions for it, which breaks a long chore into steps it can carry out one at a time. It was tested in **three real homes that were not in its training data**.
 

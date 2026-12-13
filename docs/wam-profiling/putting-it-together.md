@@ -14,7 +14,7 @@ The previous notes profiled six World Action Models one at a time, and this page
 
 A **call** is one run of the model, from camera images to new actions. The models differ most in what they generate on the way, and in how much robot motion one call covers.
 
-Each box is one pass through a network, and each dot one action the call returns. Box widths count passes, not time: encoders and the video decode are drawn wide, video-model passes narrow and action passes thin. In Cosmos Policy, DreamZero and Cosmos 3 Edge the video model denoises the actions too, so all their passes are video-model passes.
+Each box is one pass through a network, and each dot one action the call returns. Box widths count passes, not time: encoders and the video decode are drawn wide, video-model passes narrow and action passes thin. In Cosmos Policy, DreamZero and Cosmos 3 Edge the video model denoises the actions in the same passes as the video, so all their passes are video-model passes.
 
 <figure markdown="span">
   ![One row per WAM, one box per pass in one call, and one dot per action it returns. Cosmos Policy: an image encode, 5 joint passes that denoise video and actions together, and a video decode, for 16 actions that last 0.8 s. DreamZero: a text encoder pass, an image encode, 2 passes that update its KV cache and 16 denoising passes, for 24 actions that last 1.6 s. LingBot-VA, a later chunk: an image encode, 2 cache passes and 21 video passes, then 51 action passes, for 16 actions that last 0.8 s. Fast-WAM, first frame: a text encoder pass, an image encode, 1 video pass over the current frame and 10 action passes, and the evaluation runs 10 of the 32 actions it returns, 0.5 s. Fast-WAM, IDM: the same with 10 video passes over the imagined future and a cache pass before the 10 action passes. V-JEPA 2-AC: an image encode, then 10 rounds of 2 predictor passes, each over 400 candidate plans, for 1 action that spans 0.25 s. Cosmos 3 Edge: an image encode and 8 passes that denoise video and actions together, with the reasoner inside the first passes, for 32 actions that last 2.13 s](../assets/wam-putting-it-together/passes.svg){ width="100%" }
@@ -32,7 +32,7 @@ On the left, each model's call on Thor split into the parts all of them share, a
   ![Two panels on the same rows, one row per WAM on Thor. Left, each call split by part as a share of the call, into text encoder, image encode, video model, action model, video decode, planning search and other. Right, the real-time ratio on a log scale from 0.1 to 10,000, with a dashed line at 1. Cosmos Policy 1,683 ms per call, of which 392.5 ms image encode, 552.9 ms video model and 725.2 ms video decode, ratio 2.10 against 0.8 s. DreamZero 21,626 ms, of which 148.8 ms text encoder, 530.9 ms image encode and 20,929 ms video model, ratio 13.5 against 1.6 s. LingBot-VA, a later chunk, 15,485 ms, of which 66.8 ms image encode, 5,132 ms video model and 10,256 ms action model, ratio 19.4 against 0.8 s. Fast-WAM first frame 264.6 ms, of which 54.2 ms text encoder, 15.8 ms image encode, 49.8 ms video model and 134.4 ms action model, ratio 0.53 against 0.5 s. Fast-WAM IDM 931.4 ms, of which 53.9, 15.9, 702.5 and 146.8 ms, ratio 1.86. V-JEPA 2-AC 486.6 s, of which 0.14 s image encode and 485.4 s planning search, ratio 1,947 against 0.25 s. Cosmos 3 Edge 1,068.8 ms, of which 32.6 ms text encoder, 50.2 ms image encode and 947.1 ms video model, ratio 0.50 against 2.13 s. Only Cosmos 3 Edge and Fast-WAM's first-frame mode are below 1](../assets/wam-putting-it-together/where-time-goes.svg){ width="100%" }
 </figure>
 
-The video model takes most of the call in every design that generates video, and in the two that keep up it is a single pass or a few short ones. Where a separate action model runs many denoising steps, it takes the largest part instead.
+The video model takes most of the call in every design that generates video except Cosmos Policy, whose decode takes more, and in the two that keep up it is a single pass or a few short ones. Where the actions run many denoising passes of their own, they take the largest part instead.
 
 
 
@@ -40,7 +40,7 @@ The video model takes most of the call in every design that generates video, and
 
 1. **Don't decode video the robot never reads.** Cosmos Policy spends close to half its step decoding 33 future images that acting never uses, and Fast-WAM's decode adds 432 ms to an IDM call. The two models that keep up decode no video at all.
 
-2. **Imagine as little of the future as acting needs.** Fast-WAM reads the current frame once in 50 ms, and imagining the future first takes its video passes to 703 ms. DreamZero and LingBot-VA generate a video chunk on every call, which is why they take more than ten times longer than their actions last. What imagining less costs in accuracy was not measured here.
+2. **Imagine as little of the future as acting needs.** Fast-WAM reads the current frame once in 50 ms, and imagining the future first takes its video passes to 703 ms. DreamZero and LingBot-VA generate a video chunk on every call, and their video passes alone take about thirteen and six times as long as their actions last. What imagining less costs in accuracy was not measured here.
 
 3. **Cut repeated passes.** Every pass rereads its weights, so the pass count sets the time: 51 action passes are two thirds of LingBot-VA's chunk, and re-encoding the same instruction is a fifth of Fast-WAM's first-frame call. The accuracy cost of fewer steps was not measured here.
 
@@ -64,6 +64,6 @@ The models trained on DROID report other tests, each on its own tasks and robots
 
 - **RoboLab**, a DROID simulation of 120 language tasks, lists Cosmos 3 Edge at 22.9%, DreamZero at 25.7% and π0.5 at 28.0%. It does not say which DreamZero checkpoint it ran.
 - **DreamZero** reaches 22.5% success and 49% task progress on unseen tasks on a real DROID robot.
-- **V-JEPA 2-AC**, zero-shot in two labs it never saw and over 10 trials per task, reaches objects every time, grasps a cup 65% and a box 25% of the time, and picks and places them 80% and 65% of the time.
+- **V-JEPA 2-AC**, zero-shot in two labs it never saw and over 10 trials per task, reaches a goal position every time, grasps a cup 65% and a box 25% of the time, and picks and places them 80% and 65% of the time.
 
 None of the WAMs reports a result that sets its accuracy against the time it takes. On a real robot the two meet: a call that ends after its actions run out leaves the robot waiting or acting on an older plan.

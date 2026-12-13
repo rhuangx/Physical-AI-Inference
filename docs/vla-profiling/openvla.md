@@ -138,7 +138,7 @@ The first figure is one step of OpenVLA and the second one step of OpenVLA-OFT o
   ![One OpenVLA step on Thor, drawn as bars as long as each kernel ran, colored by block, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. A short vision encoder section comes first, then the prefill, then 6 decode steps, each ending in a sliver of action kernels. 460.9 ms in all. Peak FLOP/s: vision encoder 12%, language model 3%, 4% on average. Peak DRAM bandwidth: vision encoder 74%, language model 81%, 82% on average](../assets/openvla/timeline-openvla.svg){ width="100%" }
 </figure>
 
-OpenVLA's step on Thor is **waiting on memory**. Each decode step reads all of Llama 2's weights to write one token, so the DRAM strip stays full through the whole step while the FLOP/s strip is nearly empty after the prefill. The RTX 4090 is memory-bound here too, but it uses less of its bandwidth, because between the weight reads it runs many kernels too small to fill a large GPU.
+OpenVLA's step on Thor is **waiting on memory**. Each decode step reads all of Llama 2's weights to write one token, so the DRAM strip stays full through the whole step while the FLOP/s strip is nearly empty after the prefill. The RTX 4090 is memory-bound here too, but its step uses less of its bandwidth on average, because the prefill and the vision encoders, which lean more on compute, take a larger share of its shorter step.
 
 **One OpenVLA-OFT step:** both encoders on two cameras, one pass and the action head, for 8 actions.
 

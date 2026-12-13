@@ -24,7 +24,7 @@ Every call, Cosmos 3 Edge reads three cameras put together in one 540 × 640 fra
 
 The robot has three cameras, and Cosmos 3 Edge puts them together in one frame, with the wrist view on top and the two exterior views below. The frame is padded to the 480p size closest to its shape. The VAE of [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) shrinks it 16× in space, and each 2 × 2 patch of latents becomes one token. Only the camera frame is encoded. The next 32 frames at 15 frames per second start as noise, so **most of the generator's tokens are future video**.
 
-Each action is one token of 8 numbers, the 7 joints and the gripper, padded to 64. The instruction is wrapped in JSON with the camera layout, the duration, the frame rate and the frame size before the reasoner reads it.
+Each action is one token of 8 numbers, the 7 joints and the gripper, padded to 64. The instruction is followed by a description of the camera layout, the duration, the frame rate and the frame size before the reasoner reads it.
 
 <figure markdown="span">
   ![Three camera images, a wrist view of 360 × 640 and a left and a right exterior view of 180 × 320, go into one frame of 540 × 640, with the wrist view on top and the two exterior views below, padded to 544 × 736. The video VAE makes it 16× smaller, one latent frame of 34 × 46 × 48, and 2 × 2 patches of 192 numbers give 17 × 23 = 391 tokens per latent frame. One pass reads 156 text tokens in the reasoner and 3,552 tokens in the generator: 391 for the camera frame, 8 × 391 for the future frames that start as noise, 1 state token and 32 action tokens. 156 + 9 × 391 + 1 + 32 = 3,708 tokens](../assets/cosmos-3-edge/frame.svg){ width="100%" }
@@ -91,7 +91,7 @@ The released server on one GPU, with its defaults of 4 steps and guidance 3.0:
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 9.1 GB, so it fits both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is above every part, so its bandwidth sets the pace.
+The released server runs in BF16. The weights it loads are 8.1 GB, so it fits both GPUs. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to each GPU is its ridge point. Below it memory limits the speed, and above it compute does. Thor's ridge point is above every part, so its bandwidth sets the pace.
 
 | | AI | RTX 4090 (164) | Thor (945) |
 |---|---|---|---|

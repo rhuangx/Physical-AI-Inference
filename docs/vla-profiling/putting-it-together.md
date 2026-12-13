@@ -6,7 +6,7 @@ title: "Putting It Together"
 
 ## Foreword
 
-The previous notes profiled seven VLAs one at a time, and this page sets them side by side on Thor to see where a step's time goes and how speed relates to accuracy. Most of a step goes to one of two costs: writing actions as tokens, or repeating an action network for every denoising step. The images and the backbone's single pass over them cost much less. On Thor the fastest step per action is GR00T N1.7's at 1.9 ms, against 457 ms for OpenVLA, which writes one action a token at a time. This page covers how the designs changed, where the time goes, what that implies for VLA design, and how speed relates to accuracy.
+The previous notes profiled seven VLAs one at a time, and this page sets them side by side on Thor to see where a step's time goes and how speed relates to accuracy. In every model the language model or the action network takes the largest part of a step, and the image encoders a smaller one. On Thor the fastest step per action is GR00T N1.7's at 1.9 ms, against 457 ms for OpenVLA, which writes one action a token at a time. This page covers how the designs changed, where the time goes, what that implies for VLA design, and how speed relates to accuracy.
 
 
 

@@ -54,7 +54,7 @@ The [solver](https://github.com/NVlabs/cosmos-policy/blob/main/cosmos_policy/mod
 
 ### 1.6 Planning
 
-The paper samples N action chunks, predicts each one's future and its value, and runs the best. A second checkpoint, fine-tuned on the policy's own rollouts, does the predicting. **Planning is slow.** The paper reports 0.61 s per chunk on one H100 without planning, and 4.9 s with N = 8 on 8 H100s, one chunk each.
+The paper samples N action chunks, predicts each one's future and its value, and runs the best. A second checkpoint, fine-tuned on the policy's own rollouts, does the predicting. **Planning is slow.** On the ALOHA robot, where it plans, the paper reports 0.95 s per chunk on one H100 without planning, and 4.9 s with N = 8 on 8 H100s, one chunk each.
 
 <figure markdown="span">
   ![Best-of-N planning. From the current image, the policy samples N action chunks. For each chunk, the planning model predicts 3 futures, and the value of each future is predicted 5 times. Each chunk gets a score, and the chunk with the best score runs](../assets/cosmos-policy/planning.svg){ width="100%" }
@@ -93,7 +93,7 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 | | AI | RTX 4090 (164) | Thor (945) |
 |---|---|---|---|
 | VAE encode | 384 | compute-bound | memory-bound |
-| Diffusion transformer | 414 | compute-bound | memory-bound |
+| Diffusion transformer | 413 | compute-bound | memory-bound |
 | VAE decode | 407 | compute-bound | memory-bound |
 | **Whole step** | **407** | **compute-bound** | **memory-bound** |
 
@@ -102,7 +102,7 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
     - Transformer activations: 45 reads or writes of $1764 \times 2048$ (7.2 MB) and 4 of $1764 \times 8192$ (28.9 MB) per block, plus the text and its keys and values, 451 MB. Over 28 blocks 12.63 GB. With fused attention the attention scores never reach memory
     - One pass: $3.91 + 12.63 \approx 16.55$ GB, and five passes 82.8 GB
     - VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 96 channels at 224 × 224 over 33 frames is 318 MB. Encode 21.8 GB, decode 34.7 GB. The VAE's weights, 0.25 GB, are left out
-    - Intensity: $8{,}377 \div 21.8 \approx 384$, $6{,}842 \div 16.55 \approx 414$, $14{,}114 \div 34.7 \approx 407$ and $56{,}701 \div 139.2 \approx 407$ FLOP/byte
+    - Intensity: $8{,}377 \div 21.8 \approx 384$, $6{,}842 \div 16.55 \approx 413$, $14{,}114 \div 34.7 \approx 407$ and $56{,}701 \div 139.2 \approx 407$ FLOP/byte
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
 
 
@@ -113,7 +113,7 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
 
 - **Inputs:** a random wrist and workspace image at 224 × 224, a random robot state, and the instruction "open the middle drawer of the cabinet", whose T5 embedding comes from the checkpoint. The inputs are already on the GPU.
 - **One step:** the VAE encode of 33 images, 5 passes of the diffusion transformer, the actions read out of their frame, and the VAE decode of the 33 future images. The actions match the released `get_action` exactly. The released function adds the work on the CPU before and after, 8 ms on the RTX 4090 and 21 ms on Thor.
-- **Timing:** batch 1, 3 warmup steps, then the median of 30, without CUDA graphs. The peak memory is 4.75 GiB on both.
+- **Timing:** batch 1, 3 warmup steps, then the median of 30, without CUDA graphs. The peak memory is 4.75 GiB on the RTX 4090 and 4.74 GiB on Thor.
 
 ### 3.2 Time per step
 

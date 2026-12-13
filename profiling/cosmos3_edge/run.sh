@@ -7,6 +7,7 @@
 #   bash profiling/cosmos3_edge/run.sh quick      # smoke test: 3 warm-up calls, then 3 timed calls
 #   bash profiling/cosmos3_edge/run.sh            # quick, then the full timing of 50 calls (same as: run.sh full)
 #   bash profiling/cosmos3_edge/run.sh timeline   # kernel-by-kernel timeline of one call, with the part each kernel is in
+#   bash profiling/cosmos3_edge/run.sh tokens     # count the text tokens of the logged caption with the released tokenizer. CPU only
 #
 # On a pod (RTX 4090) everything large goes to the container disk under WORK (default /root/cosmos3-edge), not
 # /workspace: the venv of the released x86 pins (requirements.txt) with its uv cache, about 12 GB, and the Hugging Face
@@ -37,7 +38,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 MODE="${1:-}"
-[[ "$MODE" =~ ^(|full|setup|quick|timeline)$ ]] || { echo "unknown mode: $MODE" >&2; exit 2; }
+[[ "$MODE" =~ ^(|full|setup|quick|timeline|tokens)$ ]] || { echo "unknown mode: $MODE" >&2; exit 2; }
 export HF_HUB_ENABLE_HF_TRANSFER=0
 JETSON=0
 [[ -f /etc/nv_tegra_release || -n "${IN_CONTAINER:-}" ]] && JETSON=1
@@ -123,7 +124,7 @@ if [[ -f /etc/nv_tegra_release && -z "${IN_CONTAINER:-}" ]]; then
   [[ -d $SRC/.git ]] || git clone -q https://github.com/NVIDIA/cosmos-framework.git "$SRC"
   git -C "$SRC" fetch -q origin $CODE_SHA 2>/dev/null || true
   git -C "$SRC" checkout -q $CODE_SHA
-  if [[ "$MODE" != setup ]]; then
+  if [[ "$MODE" != setup && "$MODE" != tokens ]]; then
     mkdir -p "$OUT"
     {
       cat /etc/nv_tegra_release
@@ -244,6 +245,11 @@ mirror "$CKPT_REPO" "$CKPT_REV" "$CKPT"
 mirror "$WAN_REPO" "$WAN_REV" "$WAN"
 [[ "$MODE" == setup ]] && { echo "== setup done: code $SRC, weights in $HUB, the timed run's cache in $MIRROR"; exit 0; }
 export HF_HUB_CACHE=$MIRROR HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1
+if [[ "$MODE" == tokens ]]; then              # no GPU, no timing: the tokenizer the timed run built, on its logged caption
+  $PYBIN profiling/cosmos3_edge/count_tokens.py --code "$SRC" --checkpoint "$MIRROR/models--${CKPT_REPO//\//--}/snapshots/$CKPT_REV" \
+    --results results/cosmos-3-edge/nvidia-thor/nvidia-thor.json --out results/cosmos-3-edge/nvidia-thor/text-tokens.json
+  exit 0
+fi
 # Thor's CPU and GPU share 122 GiB: let the caching allocator grow in place instead of fragmenting, and keep torch.compile
 # to one worker. Neither changes what is computed or timed (the same settings as DreamZero's run.sh). Pods use the same
 # settings, so both GPUs run alike.

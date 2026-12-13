@@ -135,13 +135,13 @@ Each pass gives 16 actions. Only the shared transformer and the action head run 
 
 ### 6.2 LingBot-VA
 
-[LingBot-VA](https://arxiv.org/pdf/2601.21998) (2026) takes turns. It predicts a short piece of video, then the actions that lead there, and then looks at the real world again. The paper joins the Wan2.2 5B video model and a 350M action stream at every layer, while the [released weights](https://github.com/Robbyant/lingbot-va) use one shared 5B transformer for both instead. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.
+[LingBot-VA](https://arxiv.org/pdf/2601.21998) (2026) takes turns. It predicts a short piece of video, then the actions that lead there, and then looks at the real world again. Video and actions run through one shared transformer, Wan2.2's 5B, with only their own input and output layers. A KV cache keeps the history, and after each chunk the real camera frames go into it instead of the predicted ones.
 
 <figure markdown="span">
-  ![LingBot-VA as its paper describes it, 5.3B parameters. T5 encodes the instruction, a video VAE encodes the camera images, and a small MLP encodes the past actions. The video stream, Wan2.2 with 5B parameters, takes 3 denoising steps and gives a rough future video. The action stream, 350M parameters, uses it and takes 10 denoising steps to output an action chunk, with 4 actions per video frame. Both streams read a KV cache of real frames and past actions](../assets/history-of-wams/lingbot-va.svg){ width="100%" }
+  ![LingBot-VA, 5.1B parameters. T5 encodes the instruction, a video VAE encodes the camera images, and a linear layer encodes the past actions. One shared transformer, Wan2.2's 5B, first takes 20 denoising steps over a short future video, then 50 over an action chunk that reads the predicted video, with 4 actions per video frame. Both read a KV cache of real frames and past actions](../assets/history-of-wams/lingbot-va.svg){ width="100%" }
 </figure>
 
-The paper takes 3 denoising steps for the video, which stop partway because the actions only need a rough future, then 10 for the actions. The robot keeps moving while the next chunk is computed. The released settings take far more steps, 25 and 50 on RoboTwin, and 20 and 50 on LIBERO.
+It takes 20 denoising steps for the video and 50 for the actions on LIBERO, and 25 and 50 on RoboTwin. The robot keeps moving while the next chunk is computed.
 
 LingBot-VA scores 98.5% on LIBERO and has a higher success rate than π0.5 on all six real-robot tasks in the paper. With the RoboTwin settings, though, a chunk takes 8.1 s on an L40S, as timed in the [Flash-WAM](https://arxiv.org/pdf/2606.05254) paper.
 

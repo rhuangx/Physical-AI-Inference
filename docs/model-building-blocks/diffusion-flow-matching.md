@@ -99,7 +99,7 @@ below the ridge point of both GPUs (RTX 4090 164, Thor 945), so **every step is 
 
 Over 10 steps the expert reads 6.4 GB, 1.6× the 3.96 GB of π0's whole prefill. It does an eighth of the FLOPs but moves more bytes.
 
-A chunk can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**, which section 3.2 compares with the measured times.
+A chunk can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**.
 
 ??? note "Derivation: bytes, intensity and roofline times"
     - Weights: $311\text{M} \times 2$ bytes $\approx 0.62$ GB
