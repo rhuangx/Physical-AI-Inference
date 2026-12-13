@@ -251,7 +251,7 @@ def fig_diffusion_head():
 
 # ---------------------------------------------------------------- section 3
 
-STEP_FLOPS, STEP_BYTES = 140.7e9, 3.01e9                  # section 2.1 and 2.2, Octo-Base in FP32
+STEP_FLOPS, STEP_BYTES = 140.8e9, 3.01e9                  # section 2.1 and 2.2, Octo-Base in FP32
 
 
 def one_layer(ks):

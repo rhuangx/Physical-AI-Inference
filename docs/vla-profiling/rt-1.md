@@ -38,7 +38,7 @@ TokenLearner shrinks each frame's grid to a few tokens before the transformer se
 
 ### 1.4 Transformer
 
-The transformer is a stack of decoder layers with a causal mask. Its feed-forward block is unusually small, a single linear layer with no activation, yet the transformer holds 19M parameters, more than the image side.
+The transformer is a stack of decoder layers with a causal mask. Its feed-forward block is unusually small, a single linear layer with no activation, yet the transformer holds 20M parameters, more than the image side.
 
 <figure markdown="span">
   ![RT-1's transformer. 48 tokens, six frames of 8 with a position embedding, go through 8 identical layers. Each layer normalizes, applies causal attention with 8 heads of 128 and adds the result back, then normalizes, applies a single 512 to 512 linear layer with no activation and adds that back. A final 512 to 256 linear layer gives the action tokens](../assets/rt-1/transformer.svg){ width="100%" }

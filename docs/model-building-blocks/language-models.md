@@ -118,7 +118,7 @@ $$
 
 Thor's ridge point is so high that even prefill is memory-bound there.
 
-A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**, which section 3.2 compares with the measured times.
+A pass can run no faster than its FLOPs at peak FLOP/s, or its bytes at peak bandwidth. The larger of the two is its **roofline time**.
 
 ??? note "Derivation: weight bytes and roofline times"
     - Gemma 2B blocks: $1.98\text{B} \times 2$ bytes $\approx 3.96$ GB. π0 never computes logits, so the output head is not read

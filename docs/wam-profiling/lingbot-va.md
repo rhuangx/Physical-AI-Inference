@@ -84,7 +84,7 @@ More than half of a later chunk, 89 T, projects the same 512 text tokens again i
 
 ### 2.2 Bytes and intensity
 
-The released server runs in BF16. Its weights are 23.0 GB, and its peak memory on Thor is 23.5 GiB, within half a GiB of the RTX 4090's 24 GiB before the CUDA context takes its share, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.
+The released server runs in BF16. Its weights are 23.0 GB, and its peak memory on Thor is 23.5 GiB, about all of the RTX 4090's 24 GiB, so it runs on Thor only. AI is the arithmetic intensity, the FLOPs a part does per byte it moves. The number next to Thor is its ridge point. Below it memory limits the speed, and above it compute does. Every part reads its weights for few tokens next to Thor's ridge point, so every part is memory-bound.
 
 | | AI | Thor (945) |
 |---|---|---|

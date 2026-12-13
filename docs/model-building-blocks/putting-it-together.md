@@ -22,7 +22,7 @@ A VLA like π0 runs three blocks for every chunk of actions: a vision encoder, a
 |---|---|---|---|
 | Tokens per pass | 256 per camera image | About 800, from the images and the prompt | 51, the robot state and 50 noisy actions |
 | Passes per chunk | 1, with the 3 cameras in one batch | 1 prefill | 10 denoising steps |
-| Bytes moved per chunk | About 2.7 GB | 10 to 12 GB | About 9 GB |
+| Bytes moved per chunk | About 2.7 GB | 10 to 12 GB | 10 to 12 GB |
 | What sets its cost | The number of cameras and the image resolution | The prompt length | The number of denoising steps |
 
 Counting how often each block runs explains the main finding. The action expert has 0.31B parameters, a sixth of the language model's 1.98B, but it reads its weights 10 times per chunk, 6.2 GB against the language model's 3.96 GB, and moves about as many bytes in all. On Thor, which waits on memory, a block's time follows the bytes it moves, so the two cost almost the same. The token count also decides what limits each pass, because a matmul over more tokens does more work per weight it reads. The prefill's 800 tokens put it above the RTX 4090's ridge point of 164 FLOP/byte but below Thor's 945, and the action expert's 51 tokens put it below both.

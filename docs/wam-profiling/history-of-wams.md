@@ -40,7 +40,7 @@ A 2026 survey sorts WAMs into two families with five branches:
 The split between the two families decides what has to run on the robot. In a cascaded model the action waits for the prediction. The two parts can be trained separately, but the slow one always runs first. A joint model learns both at once, so video can shape the actions during training even if it is never generated on the robot. The next figure draws the same five branches, with how each one gets from the prediction to the action.
 
 <figure markdown="span">
-  ![The five branches of World Action Models. Cascaded models predict the future, then derive the actions. Explicit ones generate future frames or motion before the actions, such as UniPi, and implicit ones use the video model's features, such as VPP. Joint models predict the future and the actions together. Autoregressive ones predict both in sequence with a transformer, such as GR-1. Unified-stream ones use one denoiser for both, such as UWM, Cosmos Policy and DreamZero. Multi-stream ones use separate video and action streams that share information, such as UVA, LingBot-VA and Fast-WAM](../assets/history-of-wams/taxonomy.svg){ width="100%" }
+  ![The five branches of World Action Models. Cascaded models predict the future, then derive the actions. Explicit ones generate future frames or motion before the actions, such as UniPi, and implicit ones use the video model's features, such as VPP. Joint models predict the future and the actions together. Autoregressive ones predict both in sequence with a transformer, such as GR-1. Unified-stream ones use one denoiser for both, such as UWM, Cosmos Policy and DreamZero. Multi-stream ones use separate video and action streams that share information, such as UVA and Fast-WAM](../assets/history-of-wams/taxonomy.svg){ width="100%" }
 </figure>
 
 
@@ -141,7 +141,7 @@ Each pass gives 16 actions. Only the shared transformer and the action head run 
   ![LingBot-VA, 5.1B parameters. T5 encodes the instruction, a video VAE encodes the camera images, and a linear layer encodes the past actions. One shared transformer, Wan2.2's 5B, first takes 20 denoising steps over a short future video, then 50 over an action chunk that reads the predicted video, with 4 actions per video frame. Both read a KV cache of real frames and past actions](../assets/history-of-wams/lingbot-va.svg){ width="100%" }
 </figure>
 
-It takes 20 denoising steps for the video and 50 for the actions on LIBERO, and 25 and 50 on RoboTwin. The robot keeps moving while the next chunk is computed.
+It takes 20 denoising steps for the video and 50 for the actions on LIBERO, and 25 and 50 on RoboTwin.
 
 LingBot-VA scores 98.5% on LIBERO and has a higher success rate than π0.5 on all six real-robot tasks in the paper. With the RoboTwin settings, though, a chunk takes 8.1 s on an L40S, as timed in the [Flash-WAM](https://arxiv.org/pdf/2606.05254) paper.
 
@@ -221,12 +221,12 @@ That comparison is the real-time ratio: the time to compute a chunk divided by t
 | UWM | 2025 | 396M | Diffusion transformer | Not generated | 10 steps |
 | V-JEPA 2-AC | 2025 | 1.3B | V-JEPA 2 | Embeddings | 10 rounds of 800 candidates for 1 action |
 | Cosmos Policy | 2026 | 2B | Cosmos-Predict2 | Image and value | 5 steps |
-| LingBot-VA | 2026 | 5.3B | Wan2.2 | Rough video | 3 video steps, then 10 action steps |
+| LingBot-VA | 2026 | 5.1B | Wan2.2 | Video | 20 video steps, then 50 action steps |
 | DreamZero | 2026 | 14B | Wan2.1 | Video | 16 steps, or 1 with Flash |
 | Fast-WAM | 2026 | 6B | Wan2.2 | Skipped | 1 video pass, then 10 action steps |
 | Cosmos 3 Edge | 2026 | 4B | Cosmos 3 | Video | 4 steps |
 
-Sizes are the ones reported for each model, except UWM's, which comes from its code. Most leave out the text encoder and the VAE, and VPP's counts only its video model.
+Sizes are the ones reported for each model, except UWM's and LingBot-VA's, which come from their code. Most leave out the text encoder and the VAE, and VPP's counts only its video model.
 
 Over these four years the backbones moved from models built for each paper to openly released video models such as Stable Video Diffusion, Wan and Cosmos-Predict2. Video went from something always generated before acting to a choice, since some models still generate it when they act while others use it only in training. Speed went from tens of seconds per plan to under 100 ms per chunk.
 
@@ -234,4 +234,4 @@ Over these four years the backbones moved from models built for each paper to op
 
 ## 11. What comes next
 
-The next notes profile six models one at a time and measure what runs before each action, and each one adds a new idea. Cosmos Policy denoises the future and the actions together in one transformer, and DreamZero does the same chunk by chunk, with a KV cache and 14B parameters. LingBot-VA generates a rough video first, then the actions from it, while Fast-WAM gives actions their own small model and skips the future video. V-JEPA 2-AC is a world model that generates no video and searches for actions instead, and Cosmos 3 Edge is made to run on the robot itself.
+The next notes profile six models one at a time and measure what runs before each action, and each one adds a new idea. Cosmos Policy denoises the future and the actions together in one transformer, and DreamZero does the same chunk by chunk, with a KV cache and 14B parameters. LingBot-VA generates a short video first, then the actions from it, while Fast-WAM gives actions their own small model and skips the future video. V-JEPA 2-AC is a world model that generates no video and searches for actions instead, and Cosmos 3 Edge is made to run on the robot itself.

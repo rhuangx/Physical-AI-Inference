@@ -102,7 +102,7 @@ The released server runs in BF16. The weights it loads are 8.1 GB, so it fits bo
 
 ??? note "Derivation: bytes and intensity"
     - Generator weights in BF16: $1.41\text{B} \times 2 \approx 2.82$ GB, read once per pass
-    - Generator activations, counted as unfused PyTorch moves them: about 27 reads or writes of $3552 \times 2048$ (14.5 MB) and 4 of $3552 \times 9216$ (65.5 MB) per layer, 655 MB, and 18.33 GB over 28 layers. The cached text keys and values add 0.02 GB
+    - Generator activations, counted as unfused PyTorch moves them: about 27 reads or writes of $3552 \times 2048$ (14.5 MB) and 4 of $3552 \times 9216$ (65.5 MB) per layer, 655 MB, and 18.33 GB over 28 layers. The cached text keys and values add 0.01 GB
     - One pass: $2.82 + 18.33 + 0.01 \approx 21.16$ GB, and $12.99 \div 21.16 \approx 614$ FLOP/byte
     - Reasoner tower: its weights, 2.82 GB, read once per prompt, and the activations of 122 text tokens, 6.28 GB for both prompts, and $0.35 \div 6.28 \approx 55$ FLOP/byte
     - VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 160 channels at 272 × 368 is 32 MB. With the encoder's weights, 0.30 GB, that is 2.78 GB, and $1{,}866 \div 2.78 \approx 671$ FLOP/byte

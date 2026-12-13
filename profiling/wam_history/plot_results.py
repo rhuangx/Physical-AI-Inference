@@ -304,7 +304,7 @@ def fig_taxonomy():
 
     cols = [(48, "Explicit", ("Generates future frames", "or motion before actions"), ("UniPi",)), (226, "Implicit", ("Uses video-model", "features to predict actions"), ("VPP",)),
             (424, "Autoregressive", ("One transformer predicts", "both in sequence"), ("GR-1",)), (609, "Unified stream", ("One denoiser handles", "video and actions"), ("UWM, Cosmos Policy,", "DreamZero")),
-            (794, "Multi-stream", ("Separate video and action", "streams share information"), ("UVA, LingBot-VA,", "Fast-WAM"))]
+            (794, "Multi-stream", ("Separate video and action", "streams share information"), ("UVA, Fast-WAM",))]
     for x, title, what, names in cols:
         b += [text(x, 148, title, HEADING, INK, 800), *(text(x, 268 + 17 * k, ln, SMALL, MUTED) for k, ln in enumerate(what)),
               line(x, 302, x + 152, 302), *(text(x, 326 + 19 * k, ln, LABEL, INK, 700) for k, ln in enumerate(names))]
