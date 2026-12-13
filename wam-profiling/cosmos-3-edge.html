@@ -1560,12 +1560,12 @@
 <p>The robot has three cameras, and Cosmos 3 Edge puts them together in one frame, with the wrist view on top and the two exterior views below. The frame is padded to the 480p size closest to its shape. The VAE of <a href="https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B">Wan2.2-TI2V-5B</a> shrinks it 16× in space, and each 2 × 2 patch of latents becomes one token. Only the camera frame is encoded. The next 32 frames at 15 frames per second start as noise, so <strong>most of the generator's tokens are future video</strong>.</p>
 <p>Each action is one token of 8 numbers, the 7 joints and the gripper, padded to 64. The instruction is followed by a description of the camera layout, the duration, the frame rate and the frame size before the reasoner reads it.</p>
 <figure>
-  <img alt="Three camera images, a wrist view of 360 × 640 and a left and a right exterior view of 180 × 320, go into one frame of 540 × 640, with the wrist view on top and the two exterior views below, padded to 544 × 736. The video VAE makes it 16× smaller, one latent frame of 34 × 46 × 48, and 2 × 2 patches of 192 numbers give 17 × 23 = 391 tokens per latent frame. One pass reads 156 text tokens in the reasoner and 3,552 tokens in the generator: 391 for the camera frame, 8 × 391 for the future frames that start as noise, 1 state token and 32 action tokens. 156 + 9 × 391 + 1 + 32 = 3,708 tokens" src="../assets/cosmos-3-edge/frame.svg" width="100%" />
+  <img alt="Three camera images, a wrist view of 360 × 640 and a left and a right exterior view of 180 × 320, go into one frame of 540 × 640, with the wrist view on top and the two exterior views below, padded to 544 × 736. The video VAE makes it 16× smaller, one latent frame of 34 × 46 × 48, and 2 × 2 patches of 192 numbers give 17 × 23 = 391 tokens per latent frame. One pass reads 105 text tokens in the reasoner and 3,552 tokens in the generator: 391 for the camera frame, 8 × 391 for the future frames that start as noise, 1 state token and 32 action tokens. 105 + 9 × 391 + 1 + 32 = 3,657 tokens" src="../assets/cosmos-3-edge/frame.svg" width="100%" />
 </figure>
 <h3 id="13-two-towers">1.3 Two towers</h3>
 <p>Every layer has two sets of weights, 1.41B parameters per tower. Text goes through the reasoner's, video and actions through the generator's, and the two meet in one attention. Because text attends only to earlier text, its keys and values are the same at every step. The released code keeps them after the first pass, so the reasoner runs twice per call, once for the instruction and once for the empty prompt, while the generator runs in every pass. The noise level is added once, as an embedding on every noisy token before the first layer, so there are no adaptive norms. The checkpoint also holds a vision encoder of 0.49B and an output head over 131,072 words, which Cosmos 3 uses when it answers in text and which never run when acting.</p>
 <figure>
-  <img alt="One layer of the transformer, repeated 28 times. It has two rows. The reasoner tower takes 156 text tokens and the generator tower 3,552 video and action tokens. Each row has its own RMSNorm, Q, K and V projections with 16 query heads and 8 key and value heads, an output projection to 2048, a residual add, a second RMSNorm, an MLP of 2048 to 9216 to 2048 with ReLU squared and a second residual add. The two rows share one joint attention with heads of 128. Text attends only to earlier text, video and actions attend to all the text and to each other. The reasoner's keys and values are cached, and the generator outputs the velocity of its 3,552 tokens" src="../assets/cosmos-3-edge/layer.svg" width="100%" />
+  <img alt="One layer of the transformer, repeated 28 times. It has two rows. The reasoner tower takes 105 text tokens and the generator tower 3,552 video and action tokens. Each row has its own RMSNorm, Q, K and V projections with 16 query heads and 8 key and value heads, an output projection to 2048, a residual add, a second RMSNorm, an MLP of 2048 to 9216 to 2048 with ReLU squared and a second residual add. The two rows share one joint attention with heads of 128. Text attends only to earlier text, video and actions attend to all the text and to each other. The reasoner's keys and values are cached, and the generator outputs the velocity of its 3,552 tokens" src="../assets/cosmos-3-edge/layer.svg" width="100%" />
 </figure>
 <h3 id="14-denoising">1.4 Denoising</h3>
 <p>The <a href="https://github.com/NVIDIA/cosmos-framework/blob/main/cosmos_framework/scripts/action_policy_server_robolab.py">policy server</a> runs the UniPC sampler for 4 steps with a shift of 5. Each step runs the generator once with the instruction and once with an empty prompt, and guidance with a scale of 3 mixes the two for video and actions alike, so a call makes 8 passes. The video stays in latent form, because the server returns only the actions unless asked for the video.</p>
@@ -1611,7 +1611,7 @@
 <tr>
 <td>Tokens per pass</td>
 <td>1,764</td>
-<td>3,552, and 156 of text</td>
+<td>3,552, and 105 of text</td>
 </tr>
 <tr>
 <td>Passes per call</td>
@@ -1647,15 +1647,15 @@
 </tr>
 <tr>
 <td>Reasoner tower, instruction and empty prompt</td>
-<td>0.5 T</td>
+<td>0.3 T</td>
 </tr>
 <tr>
 <td>Generator tower, 8 passes</td>
-<td>103.9 T</td>
+<td>103.7 T</td>
 </tr>
 <tr>
 <td>Total per call</td>
-<td>106.2 T</td>
+<td>105.9 T</td>
 </tr>
 <tr>
 <td>Per action</td>
@@ -1669,11 +1669,11 @@
 <li>Counting 2 FLOPs per multiply-add, and only the convolutions in the VAE</li>
 <li>One tower, per layer and token: attention projections <span class="arithmatex">\(2 \times 2048^2 + 2 \times 2048 \times 1024 \approx 12.6\)</span>M, MLP <span class="arithmatex">\(2 \times 2048 \times 9216 \approx 37.7\)</span>M, 50.3M multiply-adds in all</li>
 <li>One generator pass over 3,552 tokens and 28 layers: linear layers <span class="arithmatex">\(2 \times 50.3\text{M} \times 3552 \times 28 \approx 10.01\)</span> TFLOPs, attention <span class="arithmatex">\(4 \times 3552 \times K \times 2048 \times 28\)</span> for <span class="arithmatex">\(K\)</span> keys, the patch and action projections 0.01</li>
-<li>Keys: with the instruction <span class="arithmatex">\(K = 3552 + 156 = 3708\)</span>, attention 3.02 TFLOPs and a pass 13.04. With the empty prompt <span class="arithmatex">\(K = 3552 + 17 = 3569\)</span>, attention 2.91 and a pass 12.92</li>
-<li>Eight passes, 4 of each: <span class="arithmatex">\(4 \times (13.04 + 12.92) \approx 103.9\)</span> TFLOPs</li>
-<li>Reasoner tower, once per prompt of <span class="arithmatex">\(T\)</span> tokens: <span class="arithmatex">\(2 \times 50.3\text{M} \times T \times 28\)</span> plus causal attention <span class="arithmatex">\(2 \times T^2 \times 2048 \times 28\)</span>, 0.44 TFLOPs for <span class="arithmatex">\(T = 156\)</span> and 0.05 for <span class="arithmatex">\(T = 17\)</span></li>
+<li>Keys: with the instruction <span class="arithmatex">\(K = 3552 + 105 = 3657\)</span>, attention 2.98 TFLOPs and a pass 12.99. With the empty prompt <span class="arithmatex">\(K = 3552 + 17 = 3569\)</span>, attention 2.91 and a pass 12.92</li>
+<li>Eight passes, 4 of each: <span class="arithmatex">\(4 \times (12.99 + 12.92) \approx 103.7\)</span> TFLOPs</li>
+<li>Reasoner tower, once per prompt of <span class="arithmatex">\(T\)</span> tokens: <span class="arithmatex">\(2 \times 50.3\text{M} \times T \times 28\)</span> plus causal attention <span class="arithmatex">\(2 \times T^2 \times 2048 \times 28\)</span>, 0.30 TFLOPs for <span class="arithmatex">\(T = 105\)</span> and 0.05 for <span class="arithmatex">\(T = 17\)</span></li>
 <li>VAE encode of one 544 × 736 frame, counting all 27 taps of each 3D kernel, as the causal convolutions run them on zero padding. By level: 272 × 368 with 160 channels 564 GFLOPs with the first convolution, 136 × 184 with 320 channels 498, 68 × 92 with 640 channels 498, 34 × 46 with 640 channels 150, and the middle blocks, attention and output 155. That is 1,866 in all</li>
-<li>Total: <span class="arithmatex">\(1.87 + 0.49 + 103.9 \approx 106.2\)</span> TFLOPs. Per action, divided by 32</li>
+<li>Total: <span class="arithmatex">\(1.87 + 0.35 + 103.7 \approx 105.9\)</span> TFLOPs. Per action, divided by 32</li>
 <li>Parameters from the checkpoint: reasoner and generator layers 1.41B each, input embedding and output head 0.27B each, the other transformer weights 0.01B, vision encoder and its projector 0.49B, VAE 0.70B, of which the encoder is 0.15B. That is 4.56B in all</li>
 </ul>
 </details>
@@ -1697,19 +1697,19 @@
 </tr>
 <tr>
 <td>Reasoner tower</td>
-<td>75</td>
+<td>55</td>
 <td>memory-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td>Generator pass</td>
-<td>616</td>
+<td>614</td>
 <td>compute-bound</td>
 <td>memory-bound</td>
 </tr>
 <tr>
 <td><strong>Whole call</strong></td>
-<td><strong>595</strong></td>
+<td><strong>594</strong></td>
 <td><strong>compute-bound</strong></td>
 <td><strong>memory-bound</strong></td>
 </tr>
@@ -1720,12 +1720,12 @@
 <ul>
 <li>Generator weights in BF16: <span class="arithmatex">\(1.41\text{B} \times 2 \approx 2.82\)</span> GB, read once per pass</li>
 <li>Generator activations, counted as unfused PyTorch moves them: about 27 reads or writes of <span class="arithmatex">\(3552 \times 2048\)</span> (14.5 MB) and 4 of <span class="arithmatex">\(3552 \times 9216\)</span> (65.5 MB) per layer, 655 MB, and 18.33 GB over 28 layers. The cached text keys and values add 0.02 GB</li>
-<li>One pass: <span class="arithmatex">\(2.82 + 18.33 + 0.02 \approx 21.17\)</span> GB, and <span class="arithmatex">\(13.04 \div 21.17 \approx 616\)</span> FLOP/byte</li>
-<li>Reasoner tower: its weights, 2.82 GB, read once per prompt, and the activations of 173 text tokens, 6.55 GB for both prompts, and <span class="arithmatex">\(0.49 \div 6.55 \approx 75\)</span> FLOP/byte</li>
+<li>One pass: <span class="arithmatex">\(2.82 + 18.33 + 0.01 \approx 21.16\)</span> GB, and <span class="arithmatex">\(12.99 \div 21.16 \approx 614\)</span> FLOP/byte</li>
+<li>Reasoner tower: its weights, 2.82 GB, read once per prompt, and the activations of 122 text tokens, 6.28 GB for both prompts, and <span class="arithmatex">\(0.35 \div 6.28 \approx 55\)</span> FLOP/byte</li>
 <li>VAE: about 19 reads or writes of a residual block's activations per block, counting the padded copy each causal convolution makes. An activation of 160 channels at 272 × 368 is 32 MB. With the encoder's weights, 0.30 GB, that is 2.78 GB, and <span class="arithmatex">\(1{,}866 \div 2.78 \approx 671\)</span> FLOP/byte</li>
-<li>Whole call: <span class="arithmatex">\(4 \times (21.17 + 21.15) + 6.55 + 2.78 \approx 178.6\)</span> GB, and <span class="arithmatex">\(106.2 \div 178.6 \approx 595\)</span> FLOP/byte</li>
+<li>Whole call: <span class="arithmatex">\(4 \times (21.16 + 21.15) + 6.28 + 2.78 \approx 178.3\)</span> GB, and <span class="arithmatex">\(105.9 \div 178.3 \approx 594\)</span> FLOP/byte</li>
 <li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
-<li>Roofline time per call, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the VAE, the reasoner and each pass, added up: RTX 4090 <span class="arithmatex">\(11.3 + 6.5 + 628.6 \approx 646\)</span> ms, Thor <span class="arithmatex">\(10.2 + 24.0 + 620.1 \approx 654\)</span> ms</li>
+<li>Roofline time per call, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the VAE, the reasoner and each pass, added up: RTX 4090 <span class="arithmatex">\(11.3 + 6.2 + 627.4 \approx 645\)</span> ms, Thor <span class="arithmatex">\(10.2 + 23.0 + 619.9 \approx 653\)</span> ms</li>
 <li>A chunk of 32 actions at 15 Hz lasts 2.13 s. Roofline time over chunk time: RTX 4090 0.30, Thor 0.31</li>
 </ul>
 </details>
