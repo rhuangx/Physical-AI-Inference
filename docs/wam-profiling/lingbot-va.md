@@ -6,7 +6,7 @@ title: "LingBot-VA"
 
 ## Foreword
 
-[LingBot-VA](https://arxiv.org/pdf/2601.21998) is Robbyant's World Action Model, built on the [Wan2.2](https://github.com/Wan-Video/Wan2.2) 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the [checkpoint](https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long) post-trained on LIBERO-Long, the ten long tasks of [LIBERO](https://arxiv.org/pdf/2306.03310), where the paper reports 98.5%. Even at its roofline, a later chunk is estimated to take about 3.8 s on Thor, longer than the 0.8 s it lasts. It covers how one chunk runs, how the first chunk differs from the rest, and what a chunk should cost on Thor.
+[LingBot-VA](https://arxiv.org/pdf/2601.21998) is Robbyant's World Action Model, built on the [Wan2.2](https://github.com/Wan-Video/Wan2.2) 5B video model. It takes turns: it predicts a short piece of video, then the actions that lead there, and keeps the real past in a KV cache. Video and actions run through one shared transformer. This note uses the [checkpoint](https://huggingface.co/robbyant/lingbot-va-posttrain-libero-long) post-trained on LIBERO-Long, the ten long tasks of [LIBERO](https://arxiv.org/pdf/2306.03310), where the paper reports 98.5%. On Thor, a later chunk takes 15.5 s, about 19 times the 0.8 s its actions last, and the first chunk 12.5 s. This note covers how one chunk runs, how the first chunk differs from the rest, what a chunk should cost, and how fast it runs on Thor.
 
 
 
@@ -29,7 +29,7 @@ The VAE encodes the workspace and wrist views on their own and puts their latent
 The first chunk starts from nothing. Before it, umt5-xxl encodes the instruction and an empty prompt, once per episode. The VAE encodes the first image alone, which becomes the chunk's first latent frame and stays fixed, and its 4 actions are held at zero, so only 12 actions run, 0.6 s. Every later chunk starts with a cache update, in which the VAE encodes the 16 frames the robot saw and 2 passes write them and the actions that ran into the cache. The VAE keeps a cache of its own, so it encodes only the new frames. Once the cache is full it drops the oldest chunk, so **every chunk from the 15th on costs the same**.
 
 <figure markdown="span">
-  ![Five chunks of an episode, drawn to scale. Chunk 1 starts with an empty cache, and the first of its 4 latent frames is the real first image, so it attends to its own 144 tokens. Each later chunk adds 144 tokens of real camera frames and the actions that ran, so chunks 2 and 3 attend to 288 and 432 tokens. Chunk 15 fills the cache and attends to 2,160 tokens. From chunk 16 on, the oldest chunk is dropped and every chunk attends to 2,160 tokens. The cache holds 15 chunks, about 12 s, in each of the 30 blocks](../assets/lingbot-va/cache.svg){ width="100%" }
+  ![Five chunks of an episode, drawn to scale. Chunk 1 starts with an empty cache, and the first of its 4 latent frames is the real first image, so it attends to its own 144 tokens. Each later chunk adds 144 tokens of real camera frames and the actions that ran, so chunks 2 and 3 attend to 288 and 432 tokens. After each chunk, the real frames and the actions that ran go into the cache in place of the predicted ones. Chunk 15 fills the cache and attends to 2,160 tokens. From chunk 16 on, the oldest chunk is dropped and every chunk attends to 2,160 tokens. The cache holds 15 chunks, about 12 s, in each of the 30 blocks](../assets/lingbot-va/cache.svg){ width="100%" }
 </figure>
 
 ### 1.4 Shared transformer
@@ -42,7 +42,7 @@ The transformer is Wan2.2's 5B transformer, 5.09B parameters, and video and acti
 
 ### 1.5 Denoising
 
-A later chunk takes 74 passes of the transformer. The video runs 20 denoising steps and the actions 50, and each step is one pass. One more pass at zero noise after each writes the result into the cache. Every pass carries the instruction and an empty prompt as a batch of 2. The video mixes the two, but the actions use only the first, so **half the action work is thrown away**. An action pass carries only a few tokens per prompt, but it still reads all 30 blocks. The LIBERO client asks for a chunk, runs it on the robot and then sends the frames for the cache update, so the robot waits while the model computes.
+A later chunk takes 74 passes of the transformer. The video runs 20 denoising steps and the actions 50, and each step is one pass. One more pass at zero noise after each writes the result into the cache. Every pass carries the instruction and an empty prompt as a batch of 2. The video mixes the two with a guidance scale of 5, but the actions use only the first, so **half the action work is thrown away**. An action pass carries only a few tokens per prompt, but it still reads all 30 blocks. The LIBERO client asks for a chunk, runs it on the robot and then sends the frames for the cache update, so the robot waits while the model computes.
 
 <figure markdown="span">
   ![One later chunk. The video VAE encodes 16 new frames, and a cache update of 2 passes writes them and the actions that ran into the cache. Then come 21 video passes of 128 tokens, 20 steps and 1 more, and 51 action passes of 16 tokens, 50 steps and 1 more, each pass drawn as one bar. The last pass of each group, at zero noise, writes the predicted frames or actions into the cache. Every pass is a batch of 2, with the instruction and with an empty prompt. The video mixes the two with a guidance scale of 5 and the actions use only the first. The result is 16 actions, 0.8 s at 20 Hz](../assets/lingbot-va/denoising.svg){ width="100%" }
@@ -108,3 +108,55 @@ The released server runs in BF16. Its weights are 23.0 GB and a full cache 1.6 G
     - Roofline time per chunk, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up, with everything on the GPU. Later chunk, for the VAE, the cache update, the video and the actions: Thor $11.4 + 106.5 + 1{,}225.7 + 2{,}452.1 \approx 3{,}796$ ms
     - First chunk, for umt5-xxl, the VAE, the video and the actions: Thor $82.6 + 1.8 + 1{,}110.4 + 2{,}174.4 \approx 3{,}369$ ms
     - A chunk of 16 actions at [LIBERO](https://arxiv.org/pdf/2306.03310)'s 20 Hz lasts 0.8 s, and the first chunk's 12 actions 0.6 s. Roofline time over chunk time on Thor: 4.74 for later chunks, 5.62 for the first chunk
+
+
+
+## 3. Profiling
+
+The weights and a full cache do not fit in the RTX 4090's memory, as section 2.2 shows, so this section covers Thor.
+
+### 3.1 Setup
+
+- **Inputs:** a random workspace and wrist image at 128 × 128, the LIBERO-Long instruction "put both the alphabet soup and the tomato sauce in the basket", and as the robot's state the actions the server returned for the chunk before. The images start on the CPU, as the LIBERO client sends them.
+- **One chunk:** what the released LIBERO client asks of the server between two stretches of motion, timed until the server returns. The first chunk is a reset, in which umt5-xxl encodes the instruction and an empty prompt, then the VAE encode of the first image, 21 video passes and 51 action passes. A later chunk is the VAE encode of the frames the robot saw and the 2 passes of the cache update, then the same 21 and 51 passes. The server's own saves of each chunk's latents, actions and frames are part of the chunk.
+- **Timing:** batch 1, 3 warmup chunks, then 5 episodes of 20 chunks, with the median of 5 at each position and of 25 for chunks 16 to 20, whose cache is full. The released server's settings: BF16, 20 video steps and 50 action steps, a guidance scale of 5 for the video, and umt5-xxl and the VAE on the GPU with offloading off. It runs eagerly, without CUDA graphs or compilation, shards the transformer with FSDP2 even on one GPU and applies the rotary position embedding in float64, and all of this is part of what was timed. The run set the server's weights folder at runtime and told diffusers that torchao is absent, which switches off only diffusers' optional quantizer, unused here. The peak memory is 23.51 GiB.
+
+### 3.2 Time per chunk
+
+One chunk's measured time on Thor, the first chunk of an episode and a later chunk with a full cache, split into umt5-xxl, the VAE encode, the cache update, the 21 video passes and the 51 action passes:
+
+<figure markdown="span">
+  ![LingBot-VA measured time per chunk on Thor, one horizontal bar per chunk on the same axis, split into umt5-xxl, VAE encode, cache update, video, actions and other. First chunk: 12.5 s, of which 358.2 ms umt5-xxl, 9.5 ms VAE encode, 3841.2 ms video, 8252.1 ms actions and 34.1 ms other. Later chunk with a full cache: 15.5 s, of which 66.8 ms VAE encode, 406.8 ms cache update, 4725.6 ms video, 10255.5 ms actions and 30.6 ms other](../assets/lingbot-va/time-per-chunk.svg){ width="100%" }
+</figure>
+
+**The action passes take most of every chunk.** An action pass carries far fewer tokens than a video pass but takes nearly as long, because both read all of the transformer's weights, the text keys and values and the cache, and there are many more action passes. A later chunk takes longer than the first, since every pass reads a full cache and the cache update comes on top, which outweighs the umt5-xxl encode only the first chunk runs. The VAE encode is a small part of either.
+
+### 3.3 Utilization over time
+
+One chunk on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over each section and the whole chunk.
+
+**The first chunk:** umt5-xxl on the instruction and the empty prompt, the VAE encode of the first image, 21 video passes and 51 action passes.
+
+<figure markdown="span">
+  ![The first chunk of an episode on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. umt5-xxl comes first, then the VAE encode, too short to see, then 21 video passes and 51 action passes. 13559.5 ms under the profiler, with a kernel running for 40% of it, peak FLOP/s 10% in umt5-xxl, 16% in the video passes and 9% in the action passes, 5% on average, and peak DRAM bandwidth 58%, 86% and 80%, 32% on average](../assets/lingbot-va/timeline-first-chunk.svg){ width="100%" }
+</figure>
+
+While they run, the kernels of every part use far more of Thor's bandwidth than of its FLOP/s, as section 2.2 predicts. The whole chunk averages far less than its parts because the GPU sits idle between kernels for much of the chunk, and a pass is a long run of small kernels with gaps between them.
+
+**A later chunk:** with a full cache, the VAE encode of the 16 new frames, the 2 passes of the cache update, 21 video passes and 51 action passes.
+
+<figure markdown="span">
+  ![A later chunk with a full cache on Thor, drawn the same way. The VAE encode and the cache update come first, then 21 video passes and 51 action passes. 16749.5 ms under the profiler, with a kernel running for 50% of it, peak FLOP/s 9% in the cache update, 11% in the video passes and 6% in the action passes, 4% on average, and peak DRAM bandwidth 69%, 68% and 61%, 32% on average](../assets/lingbot-va/timeline-later-chunk.svg){ width="100%" }
+</figure>
+
+With a full cache, indexing kernels grow from a small share of the kernel time to a large one, and the video and action passes reach a lower share of peak bandwidth than in the first chunk. The GPU still waits between kernels for much of the chunk.
+
+### 3.4 Before the action
+
+Everything above has to finish before the robot gets its actions. A later chunk's 16 actions last 0.8 s at 20 Hz, and the first chunk's 12 actions 0.6 s. The real-time ratio is the time a chunk takes divided by the time its actions last. Below 1, the next chunk could be ready before the current one ends, if it were computed while the robot moves.
+
+<figure markdown="span">
+  ![Time per chunk at each position of an episode on Thor, stacked by part, against a dashed mark at the time each chunk's actions last, 0.6 s for chunk 1 and 0.8 s for the rest. Chunk 1 12.5 s, 20.8, chunk 2 12.9 s, 16.1, chunk 3 13.0 s, 16.3, chunk 4 13.2 s, 16.6, chunk 5 13.4 s, 16.8, chunk 6 13.6 s, 17.0, chunk 7 13.8 s, 17.2, chunk 8 14.0 s, 17.5, chunk 9 14.2 s, 17.7, chunk 10 14.4 s, 18.0, chunk 11 14.6 s, 18.3, chunk 12 14.7 s, 18.4, chunk 13 15.1 s, 18.8, chunk 14 15.3 s, 19.1, chunk 15 15.5 s, 19.3, chunks 16 to 20 15.5 s, 19.4. The cache is full from chunk 15 on](../assets/lingbot-va/before-the-action.svg){ width="100%" }
+</figure>
+
+No chunk comes near the line on Thor, so **the robot waits far longer than it moves**. The ratio climbs with every chunk while the cache fills, as each pass reads more of it, and stays flat once the cache is full. The first chunk is the fastest but has the highest ratio, since fewer of its actions run.

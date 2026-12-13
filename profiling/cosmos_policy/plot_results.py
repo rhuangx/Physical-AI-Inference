@@ -170,7 +170,7 @@ def fig_vae():
     b += [text(44, cy + 46, "33 images", SMALL, INK, 700, "middle"), text(44, cy + 62, "224 × 224 × 3", SMALL, MUTED, anchor="middle")]
     _arrow(b, 72, cy, 84, cy)
     x = level(84, cy, 104, 224, 96, 33)
-    for h, size, ch, t, below in ((84, 112, 192, 33, ()), (64, 56, 384, 17, time_down), (56, 28, 384, 9, time_down)):
+    for h, size, ch, t, below in ((84, 112, 192, 33, ()), (64, 56, 384, 17, time_down), (56, 28, 384, 9, ())):
         ops(x, x + G, cy, space, below)
         x = level(x + G, cy, h, size, ch, t)
     _arrow(b, x, cy, x + 14, cy)
@@ -229,7 +229,7 @@ def fig_transformer():
     _arrow(b, 112, cy, 120, cy)
     b.append(line(120, cy, 150, cy, INK, 1.6))
     x = 150
-    for label, note in (("Self-attention", "16 heads × 128"), ("Cross-attention", "reads the instruction"), ("MLP", "2048 → 8192 → 2048")):
+    for label, note in (("Self-attention", "16 heads × 128"), ("Cross-attention", None), ("MLP", "2048 → 8192 → 2048")):
         nxt = sub(x, label, note)
         if label != "MLP":
             _arrow(b, nxt, cy, nxt + 14, cy)
@@ -276,7 +276,8 @@ def fig_denoising():
         _arrow(b, 786, y, 818, y)
     bars(b, 822, cy - 126, 16, 120, 44, ACT)
     b += [text(882, cy - 66, "16 actions × 7", SMALL, INK, 700, "middle")]
-    dashed_box(b, 822, cy - 26, 158, STEP_H, VAE, "VAE decode", "not needed to act")
+    dashed_box(b, 822, cy - 26, 158, STEP_H, VAE, "VAE decode", None)
+    b.append(line(876, cy + 26, 876, cy + 90, MUTED, 1.2))
     b.append(text(822, cy + 105, "not needed to act", SMALL, MUTED))
     return svg(W, H, b)
 

@@ -187,11 +187,114 @@ def fig_denoising():
     return svg(W, H, b)
 
 
+# ---------------------------------------------------------------- section 3
+
+import json  # noqa: E402
+
+import charts  # noqa: E402 (common/ is on the path once the script above is loaded)
+import plot_style  # noqa: E402
+
+ve = cp.ov.ve
+RESULTS = ROOT / "results" / "cosmos-3-edge"
+# A call's parts, coloured as in the diagrams: the VAE purple, the reasoner amber, the generator teal. Keys are bench.py's.
+PARTS = [("VAE encode", "VAE encode", ENC), ("reasoner", "Reasoner", LM), ("generator", "Generator", VID), ("other", "Other", "#94a3b8")]
+# The timeline cannot split the reasoner from the passes it runs in, so the first pass with each prompt is its own class.
+TL_CLASSES = [("VAE encode", "VAE encode", ENC), ("cache", "Passes 1 and 2, with the reasoner", LM), ("generator", "Generator passes", VID)]
+TL_LABELS = {"VAE encode": "VAE encode", "generator pass, text cache empty": "cache", "generator pass": "generator"}
+plot_style.COLOR.update({k: c for k, _, c in PARTS + TL_CLASSES})
+
+
+def results():
+    """[(GPU label, the timed call)] for every GPU with results."""
+    out = []
+    for slug, label, _ in plot_style.GPUS:
+        path = RESULTS / slug / f"{slug}.json"
+        if path.exists():
+            out.append((label, json.loads(path.read_text())["runs"][0]))
+    return out
+
+
+def split(run):
+    """ms per part of the timed call: each part's median, and the rest of the call as other."""
+    ms = {k: run["stages"][k]["median_ms"] for k, _, _ in PARTS[:-1]}
+    ms["other"] = run["other_ms"]
+    return ms
+
+
+def fig_measured():
+    """3.2: each GPU's call, stacked by part."""
+    bars = []
+    for label, r in results():
+        ms = split(r)
+        bars.append((label, None, [ms[k] for k, _, _ in PARTS]))
+        print(f"{label}: {r['median_ms']:.1f} ms, p95 {r['p95_ms']:.1f}, peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,",
+              {k: round(v, 1) for k, v in ms.items()}, "passes", [round(p, 1) for p in r["pass_median_ms"]])
+    return ve.fig_measured([("Cosmos 3 Edge, 32 actions", bars)], "Time per call (ms)", parts=[(l, c) for _, l, c in PARTS])
+
+
+def labelled(tl):
+    """The class of every kernel from bench.py's labels. Kernels without a label go with the part before them."""
+    out, cur = [], "VAE encode"
+    for b in tl["blocks"]:
+        cur = TL_LABELS.get(b, cur)
+        out.append(cur)
+    return out
+
+
+def fig_timeline():
+    """3.3: one call on Thor. The other GPUs' averages are printed for the text."""
+    rows = [(label, tl, labelled(tl)) for label, tl in ve.load_timelines(RESULTS, "cosmos3-edge-b1")]
+    for label, tl, cls in rows:                                      # the numbers for the alt text
+        ks, span = tl["kernels"], tl["kernels"][-1][0] + tl["kernels"][-1][1]
+        sh = [charts.kernel_shares(k, tl["peaks"]) for k in ks]
+        for i, what in ((0, "FLOP/s"), (1, "DRAM")):
+            secs, avg = charts._known(ks, [v[i] for v in sh], cls, span, 0.5)
+            sec = ", ".join(f"{cls[next(j for j, k in enumerate(ks) if k[0] >= t0)]} {u:.0f}%" for t0, _, u in secs)
+            print(f"{label}: {span / 1e3:.1f} ms, {what}: {sec}, whole call {'-' if avg is None else f'{avg:.0f}%'}")
+        print(f"  estimate for {tl['checks']['time_with_flops_pct']:.0f}% of kernel time")
+    return charts.fig_timeline_split([r for r in rows if r[0] == "Thor"], TL_CLASSES, unknown="No estimate")
+
+
+def fig_before_action():
+    """3.4: each GPU's call, stacked by part, against the time its 32 actions last."""
+    groups = results()
+    chunk = groups[0][1]["chunk_ms"]
+    left, right, top, bh, gap, w = 220, 200, 70, 26, 10, plot_style.WIDTH
+    pw = w - left - right
+    vmax = max(max(r["median_ms"] for _, r in groups), chunk) * 1.04
+    xs = lambda v: left + v / vmax * pw
+    b = plot_style.legend([(lab, c) for _, lab, c in PARTS], left, 28)
+    cx = xs(chunk)
+    y = top
+    for label, r in groups:
+        ms = split(r)
+        b.append(text(left - 12, y + bh / 2 + 5, label, HEADING, INK, 700, "end"))
+        x = left
+        for k, _, color in PARTS:
+            seg = xs(ms[k]) - left
+            if seg > 0:
+                b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+            x += seg
+        b.append(text(x + 8, y + bh / 2 + 5, f"{r['median_ms']:.0f} ms, ratio {r['median_ms'] / chunk:.2f}", LABEL, INK, 700))
+        y += bh + gap
+    b.insert(0, line(cx, top - 4, cx, y, MUTED, 1.4, "5 4"))
+    b.append(text(cx, top - 10, "32 actions last 2.13 s", SMALL, MUTED, anchor="middle"))
+    b += [line(left, y, left + pw, y, MUTED), text(left, y + 16, "0", SMALL, MUTED, anchor="middle"),
+          text(left + pw / 2, y + 34, "Time per call (ms)", SMALL, MUTED, anchor="middle")]
+    for v in range(500, int(vmax), 500):
+        b.append(text(xs(v), y + 16, f"{v}", SMALL, MUTED, anchor="middle"))
+    return svg(w, y + 46, b)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in (("cosmos-3-edge.svg", fig_model), ("frame.svg", fig_frame), ("layer.svg", fig_layer), ("denoising.svg", fig_denoising)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
+    if RESULTS.exists():
+        for name, fn in (("ideal-vs-measured.svg", fig_measured), ("timeline.svg", fig_timeline), ("before-the-action.svg", fig_before_action)):
+            (OUT / name).write_text(fn())
+            print("wrote", OUT / name)
 
 
 if __name__ == "__main__":

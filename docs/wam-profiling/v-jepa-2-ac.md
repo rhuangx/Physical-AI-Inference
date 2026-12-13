@@ -6,7 +6,7 @@ title: "V-JEPA 2-AC"
 
 ## Foreword
 
-[V-JEPA 2-AC](https://arxiv.org/pdf/2506.09985) is Meta's action-conditioned world model. It predicts the next camera frame as embeddings, never as pixels, and it has no action head. To act, it searches: it tries hundreds of candidate actions, predicts where each one leads, and keeps the ones that come closest to a goal image. This note uses the released [checkpoint](https://github.com/facebookresearch/vjepa2#v-jepa-2-ac), a frozen 1B ViT-g encoder from V-JEPA 2 and a 300M predictor trained on about 62 hours of [DROID](https://arxiv.org/pdf/2403.12945) video. With the released planner's defaults, 400 candidates rolled out 2 steps in FP32, its roofline alone puts one planning call at an estimated 24 s on the RTX 4090 and 252 s on Thor, almost all of it in the predictor, against 0.25 s between the frames it was trained on. This note covers how one planning call runs and what it should cost on the RTX 4090 and Thor.
+[V-JEPA 2-AC](https://arxiv.org/pdf/2506.09985) is Meta's action-conditioned world model. It predicts the next camera frame as embeddings, never as pixels, and it has no action head. To act, it searches: it tries hundreds of candidate actions, predicts where each one leads, and keeps the ones that come closest to a goal image. This note uses the released [checkpoint](https://github.com/facebookresearch/vjepa2#v-jepa-2-ac), a frozen 1B ViT-g encoder from V-JEPA 2 and a 300M predictor trained on about 62 hours of [DROID](https://arxiv.org/pdf/2403.12945) video. With the released planner's defaults, 400 candidates rolled out 2 steps in FP32, the robot waits more than a minute for every move. On Thor, one planning call takes 487 s and on the RTX 4090 72.7 s, almost all of it in the predictor, for one action that spans the 0.25 s between the frames it was trained on. This note covers how one planning call runs, what it should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -122,3 +122,43 @@ The predictor's intensity sits well above both ridge points. All 400 candidates 
     - Memory alone would take $11{,}596 \div 1{,}008 \approx 11.5$ s on the RTX 4090 and $11{,}596 \div 273 \approx 42.5$ s on Thor, both below the compute time
     - The encoder is about 0.03% of the time on both GPUs
     - The robot waits for each plan, so there is no fixed control period. One action is the change between two training frames, 0.25 s apart at 4 frames per second. Roofline time over 0.25 s: RTX 4090 98, Thor 1,010
+
+
+
+## 3. Profiling
+
+### 3.1 Setup
+
+- **Inputs:** a random camera image at 256 × 256, a zero robot state of 7 numbers, and the embedding of a random goal image, which is encoded once per goal, outside the timing. The image starts on the CPU.
+- **One call:** the ViT-g encoder on the current image, then 10 CEM rounds, each sampling 400 candidates of 2 actions and rolling them out 2 steps through the predictor, over 400 × 258 tokens and then 400 × 516, with the pose update on the CPU after each step. A call ends with the plan on the CPU, and its first action is the one the robot runs.
+- **Timing:** batch 1, 1 warmup call, then the median of 5, without CUDA graphs or compile. It runs in FP32 as released, with TF32 off for matrix multiplies, so the linear layers and attention run on the CUDA cores. The peak memory is 18.6 GiB on both.
+
+### 3.2 Time per call
+
+One planning call's measured time on each GPU, split into the encoder, the predictor's first and second step over the 10 rounds, and the pose update with the rest of the call:
+
+<figure markdown="span">
+  ![V-JEPA 2-AC measured time per planning call, one horizontal bar per GPU, split into ViT-g encoder, predictor step 1, predictor step 2, and pose update and other. RTX 4090: 72.7 s, of which 0.11 s ViT-g encoder, 23.26 s predictor step 1, 48.30 s predictor step 2 and 1.04 s pose update and other. Thor: 486.6 s, of which 0.14, 159.33, 326.09 and 1.08 s](../assets/v-jepa-2-ac/ideal-vs-measured.svg){ width="100%" }
+</figure>
+
+On both GPUs **the predictor takes almost the whole call**, and its second step takes longer than its first, because it runs over the whole sequence again without a cache. The encoder runs once and is too short to see. Thor falls far behind, since its FP32 peak on the CUDA cores is far below the RTX 4090's.
+
+### 3.3 Utilization over time
+
+One planning call on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, and the numbers are averages over the whole call.
+
+<figure markdown="span">
+  ![One V-JEPA 2-AC planning call on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FP32 FLOP/s and one of its share of peak DRAM bandwidth. The encoder is too short to see, then 10 rounds alternate predictor step 1 and predictor step 2. 484.9 s under the profiler, 120,144 kernels, peak FLOP/s 46% in the encoder and 52% in both predictor steps, 52% on average, and peak DRAM bandwidth 22%, 16% and 16%, 16% on average, with almost no gaps](../assets/v-jepa-2-ac/timeline.svg){ width="100%" }
+</figure>
+
+Thor is compute-bound through the whole call, with the predictor using far more of its FP32 FLOP/s than of its bandwidth, as section 2.2 predicts, and almost no time without a kernel running. **The CUDA cores set the pace**, and every round looks the same. The RTX 4090 runs further from its own peak FLOP/s and uses a larger share of its bandwidth.
+
+### 3.4 Before the action
+
+A planning call returns one action, and only that one runs before the next plan, so the robot waits for every call. One action is the change between two of the frames the model was trained on, 0.25 s apart. The real-time ratio is the time a call takes divided by those 0.25 s. Below 1, the next plan would be ready before the current action ends.
+
+<figure markdown="span">
+  ![Time per planning call on each GPU, stacked by part, against a dashed line at 0.25 s, the time one action spans, which sits at the left edge of both bars. RTX 4090: 72.7 s, real-time ratio 291. Thor: 486.6 s, ratio 1,947](../assets/v-jepa-2-ac/before-the-action.svg){ width="100%" }
+</figure>
+
+On both GPUs a call takes far longer than the action it returns, so the robot stands still through every plan, for minutes on Thor. Nearly all of the wait is the predictor scoring candidates, so **the search sets the wait**, not the encoder that reads the camera.

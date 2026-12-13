@@ -76,12 +76,14 @@ def fig_one_step():
     # the planner
     b += [f'<rect x="380" y="96" width="384" height="214" rx="10" fill="{TINT[VID]}" stroke="{VID}" stroke-width="1.6"/>',
           text(396, 122, "Cross-Entropy Method", HEADING, INK, 700), text(396, 142, f"{ROUNDS} rounds of {SAMPLES} candidates, {HORIZON} steps each", SMALL, MUTED)]
-    parts = ((PINK, "Sample", f"{HORIZON} actions each"), (VID, "Predictor", f"{HORIZON} steps ahead"), (LM, "Score", "L1 to the goal"))
+    parts = ((PINK, "Sample", ""), (VID, "Predictor", ""), (LM, "Score", "L1 to the goal"))
     w, gap, x0 = 108, 20, 392
     for k, (color, title, sub) in enumerate(parts):
         x = x0 + (w + gap) * k
         b += [f'<rect x="{x}" y="160" width="{w}" height="80" rx="8" fill="#ffffff" stroke="{color}" stroke-width="1.4"/>',
-              text(x + w / 2, 182, title, LABEL, INK, 700, "middle"), text(x + w / 2, 230, sub, SMALL, MUTED, anchor="middle")]
+              text(x + w / 2, 182, title, LABEL, INK, 700, "middle")]
+        if sub:
+            b.append(text(x + w / 2, 230, sub, SMALL, MUTED, anchor="middle"))
         chips(b, x + w / 2, 193, color, 4)
         if k:
             path(b, [(x - gap, 200), (x, 200)])
@@ -136,7 +138,6 @@ def fig_tokens():
     for k in (2, 1, 0):
         b.append(rect(632 + 6 * k, 52 + 6 * k, 140, 78, VID, rx=6))
     b += [text(702, 88, "256 tokens", LABEL, INK, 700, "middle"), text(702, 106, "width 1408", SMALL, MUTED, anchor="middle"),
-          text(714, 170, "the image's embedding", SMALL, MUTED, anchor="middle"),
           text(800, 80, "the same for", SMALL, MUTED), text(800, 96, "the goal image", SMALL, MUTED)]
     # what one predictor step reads, to scale
     x0, scale, h = 20, 2.6, 34
@@ -156,8 +157,7 @@ def fig_tokens():
         b.append(rect(x, 384, 14, 14, color, "#ffffff" if dash else None, 3, dash, 1.2))
         b.append(text(x + 20, 396, lab, SMALL, INK))
         x += 34 + 7.0 * len(lab)
-    b.append(text(x0, 424, f"Each round of the search sends {SAMPLES} candidates through each step as one batch, "
-                           f"{SAMPLES} × {STEP_TOKENS} = {SAMPLES * STEP_TOKENS:,} tokens, then {SAMPLES} × {2 * STEP_TOKENS} = {SAMPLES * 2 * STEP_TOKENS:,}.", SMALL, MUTED))
+    b.append(text(x0, 424, f"× {SAMPLES} candidates per batch: {SAMPLES * STEP_TOKENS:,}, then {SAMPLES * 2 * STEP_TOKENS:,} tokens", SMALL, MUTED))
     return svg(1000, 440, b)
 
 
@@ -195,7 +195,7 @@ def fig_encoder():
     path(b, [(x, cy), (876, cy)])
     b += [text(930, cy - 4, "256 tokens", LABEL, INK, 700, "middle"), text(930, cy + 13, "width 1408", SMALL, MUTED, anchor="middle"),
           text(930, cy + 30, "after a norm", SMALL, MUTED, anchor="middle")]
-    b.append(text(268, 40, "Each image is encoded on its own. Every token attends to all 256.", SMALL, MUTED))
+    b.append(text(268, 40, "every token attends to all 256", SMALL, MUTED))
     return svg(W, H, b)
 
 
@@ -222,15 +222,14 @@ def fig_predictor():
     box(b, 852, cy - 36, 134, 72, VID, "Keep 256", "norm, 1024 → 1408")
     b += [text(919, cy + 64, "next frame's", SMALL, INK, 700, "middle"), text(919, cy + 80, "embedding", SMALL, INK, 700, "middle")]
     path(b, [(919, cy + 36), (919, cy + 50)])
-    b.append(text(262, 40, f"{STEP_TOKENS} tokens of width 1024, with a block-causal mask. The action and state tokens shape", SMALL, MUTED))
-    b.append(text(262, 58, "the frame's prediction and are dropped at the end.", SMALL, MUTED))
+    b.append(text(262, 40, f"{STEP_TOKENS} tokens of width 1024, block-causal mask", SMALL, MUTED))
     return svg(W, H, b)
 
 
 def fig_rollout():
     """Two steps of a rollout: each step runs the predictor over the whole sequence so far, with no cache, and the
     pose is updated on the CPU in between. On the right, the block-causal mask for two steps."""
-    W, H = 1000, 330
+    W, H = 1000, 240
     b = []
     scale, h = 0.95, 30
     for k, (y, frames) in enumerate(((60, 1), (170, 2))):
@@ -242,8 +241,6 @@ def fig_rollout():
         path(b, [(end + 142, y + h / 2), (end + 166, y + h / 2)])
         b.append(rect(end + 166, y, FRAME_TOKENS * scale * 0.5, h, VID, "#ffffff", 4, True))
         b.append(text(end + 166 + FRAME_TOKENS * scale * 0.25, y + h / 2 + 5, f"frame {k + 2}", SMALL, INK, 700, "middle"))
-    b.append(text(20, 250, "Between steps the new pose is the old one plus the action, computed on the CPU for every candidate.", SMALL, MUTED))
-    b.append(text(20, 270, "Step 2 does not reuse step 1's keys and values, so it costs about twice step 1.", SMALL, MUTED))
     # block-causal mask for two steps
     mx, my, ms = 846, 60, 120
     b.append(text(mx + ms / 2, 36, "Block-causal mask", LABEL, INK, 700, "middle"))
@@ -259,7 +256,7 @@ def fig_rollout():
 
 def fig_cem():
     """One planning call: encode, then 10 rounds of sample, predict in one batch, score and refit, then act and plan again."""
-    W, H = 1000, 352
+    W, H = 1000, 334
     b = []
     box(b, 20, 60, 130, 60, ENC, "ViT-g", "current image, once")
     path(b, [(150, 90), (186, 90)])
@@ -280,7 +277,6 @@ def fig_cem():
     for k in range(10):
         y = 78 + 9 * k
         b.append(rect(392, y, 128, 6, PINK, rx=2, width=1))
-    b.append(text(456, 182, "rotation held at 0", SMALL, MUTED, anchor="middle"))
     path(b, [(528, 118), (556, 118)])
     box(b, 556, 88, 108, 60, VID, "Predictor", f"{SAMPLES} at once")
     b.append(text(610, 166, f"{HORIZON} steps", SMALL, MUTED, anchor="middle"))
@@ -306,9 +302,121 @@ def fig_cem():
         b.append(rect(x, y - 16, step1, 24, VID, rx=3))
         b.append(rect(x + step1, y - 16, 72 - step1, 24, VID, rx=3))
         x += 76
-    b += [text(170, y + 30, f"1 encoder pass, too small to draw to scale, then {ROUNDS} rounds of 2 predictor passes, {SAMPLES} × {STEP_TOKENS} and {SAMPLES} × {2 * STEP_TOKENS} tokens.", SMALL, MUTED),
-          text(170, y + 48, "Then the robot moves, a new image comes in, and it plans again.", SMALL, MUTED)]
+    b.append(text(170, y + 30, f"1 encoder pass, then {ROUNDS} rounds of 2 predictor passes, {SAMPLES} × {STEP_TOKENS} and {SAMPLES} × {2 * STEP_TOKENS} tokens.", SMALL, MUTED))
     return svg(W, H, b)
+
+
+# ---------------------------------------------------------------- section 3
+
+import json  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("ve_plot", ROOT / "profiling" / "vision_encoders" / "plot_results.py")
+ve = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ve)
+import charts  # noqa: E402 (common/ is on the path once the scripts above are loaded)
+import plot_style  # noqa: E402
+
+RESULTS = ROOT / "results" / "v-jepa-2-ac"
+CASE = "vjepa2-ac-b1"
+# A call's parts, coloured as in the diagrams: the encoder purple, the predictor's two steps teal, the second darker.
+# Each key lists bench.py's parts it adds up. The pose update runs on the CPU and goes with the rest of the call.
+PARTS = [("encoder", "ViT-g encoder", ENC, ("ViT-g encoder",)), ("step1", "Predictor step 1", VID, ("predictor step 1",)),
+         ("step2", "Predictor step 2", "#0a5f66", ("predictor step 2",)), ("other", "Pose update and other", EDGE, ("pose update",))]
+plot_style.COLOR.update({k: c for k, _, c, _ in PARTS})
+ACTION_S = 0.25                                             # one action is the change between two frames at 4 frames per second
+
+
+def results():
+    """[(GPU label, the planning-call run)] for every GPU with results."""
+    out = []
+    for slug, label, _ in plot_style.GPUS:
+        path = RESULTS / slug / f"{slug}.json"
+        if path.exists():
+            out.append((label, next(r for r in json.loads(path.read_text())["runs"] if r["case"] == "planning-call")))
+    return out
+
+
+def split(run):
+    """s per part of one timed call: each part's CUDA-event time per call, and the rest of the call with the pose update."""
+    ms = {k: sum(run["stages"].get(n, {}).get("median_ms", 0.0) for n in names) for k, _, _, names in PARTS[:-1]}
+    ms["other"] = run["median_ms"] - sum(ms.values())
+    return {k: v / 1e3 for k, v in ms.items()}
+
+
+def in_seconds(chart):
+    """The shared bar chart writes ms after each total. These bars are in seconds."""
+    return chart.replace(" ms</text>", " s</text>")
+
+
+def fig_measured():
+    """3.2: each GPU's measured call, stacked by part."""
+    bars = []
+    for label, r in results():
+        s = split(r)
+        bars.append((label, None, [s[k] for k, _, _, _ in PARTS]))
+        print(f"{label}: {r['median_ms'] / 1e3:.1f} s (p95 {r['p95_ms'] / 1e3:.1f}), peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,",
+              {k: round(v, 2) for k, v in s.items()})
+    return in_seconds(ve.fig_measured([("V-JEPA 2-AC, one planning call", bars)], "Time per planning call (s)",
+                                      parts=[(lab, c) for _, lab, c, _ in PARTS]))
+
+
+def labelled(tl):
+    """The part of every kernel: the innermost bench.py label, and kernels without one go with the part before them."""
+    merge = {n: k for k, _, _, names in PARTS for n in names}
+    out, cur = [], "encoder"
+    for b in tl["blocks"]:
+        cur = merge.get(b, cur)
+        out.append(cur)
+    return out
+
+
+def fig_timeline():
+    """3.3: one call on Thor. The numbers for the alt text and the RTX 4090's averages are printed."""
+    rows = []
+    for label, tl in ve.load_timelines(RESULTS, CASE):
+        cls = labelled(tl)
+        ks, span = tl["kernels"], tl["kernels"][-1][0] + tl["kernels"][-1][1]
+        for i, what in ((0, "FLOP/s"), (1, "DRAM")):
+            vals = [charts.kernel_shares(k, tl["peaks"])[i] or 0 for k in ks]
+            per = {c: sum(v * k[1] for v, k, cc in zip(vals, ks, cls) if cc == c) / sum(k[1] for k, cc in zip(ks, cls) if cc == c) for c in set(cls)}
+            avg = sum(v * k[1] for v, k in zip(vals, ks)) / span
+            print(f"{label} {span / 1e6:.1f} s, {len(ks):,} kernels, {what}:", {c: f"{u:.0f}%" for c, u in per.items()}, f"whole call {avg:.0f}%")
+        if label == "Thor":
+            rows.append((label, tl, cls, span))
+    label, tl, cls, span = rows[0]
+    # The 20 predictor sections all average the same, so only the whole call's average is written.
+    chart = charts.fig_timeline_split([(label, tl, cls)], [(k, lab, c) for k, lab, c, _ in PARTS], section_avg=False)
+    return chart.replace(f">{span / 1e3:.1f} ms<", f">{span / 1e6:.1f} s<")       # a call is minutes long
+
+
+def fig_before_action():
+    """3.4: each GPU's planning call, stacked by part, against the 0.25 s one action spans."""
+    groups = results()
+    left, right, top, bh, gap, w = 220, 190, 70, 26, 10, plot_style.WIDTH
+    pw = w - left - right
+    vmax = max(r["median_ms"] for _, r in groups) / 1e3 * 1.04
+    xs = lambda v: left + v / vmax * pw
+    b = plot_style.legend([(lab, c) for _, lab, c, _ in PARTS], left, 28)
+    y = top
+    for label, r in groups:
+        s = split(r)
+        b.append(text(left - 12, y + bh / 2 + 5, label, HEADING, INK, 700, "end"))
+        x = left
+        for k, _, color, _ in PARTS:
+            seg = xs(s[k]) - left
+            if seg > 0:
+                b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+            x += seg
+        total = r["median_ms"] / 1e3
+        b.append(text(x + 8, y + bh / 2 + 5, f"{total:.{0 if total >= 99.5 else 1}f} s, ratio {total / ACTION_S:,.0f}", LABEL, INK, 700))
+        print(f"{label}: {total:.1f} s per action, ratio {total / ACTION_S:.0f}")
+        y += bh + gap
+    cx = xs(ACTION_S)
+    b += [line(cx, top - 24, cx, y, MUTED, 1.4, "5 4"), text(cx + 6, top - 10, "an action spans 0.25 s", SMALL, MUTED)]
+    b += [line(left, y, left + pw, y, MUTED), text(left + pw / 2, y + 34, "Time per planning call, one action (s)", SMALL, MUTED, anchor="middle")]
+    for v in range(0, int(vmax) + 1, 100):
+        b.append(text(xs(v), y + 16, f"{v}", SMALL, MUTED, anchor="middle"))
+    return svg(w, y + 46, b)
 
 
 FIGS = [("one-step", fig_one_step), ("tokens", fig_tokens), ("encoder", fig_encoder), ("predictor", fig_predictor),
@@ -320,6 +428,10 @@ def main():
     for name, fn in FIGS:
         (OUT / f"{name}.svg").write_text(fn())
         print("wrote", OUT / f"{name}.svg")
+    if RESULTS.exists():
+        for name, fn in (("ideal-vs-measured", fig_measured), ("timeline", fig_timeline), ("before-the-action", fig_before_action)):
+            (OUT / f"{name}.svg").write_text(fn())
+            print("wrote", OUT / f"{name}.svg")
 
 
 if __name__ == "__main__":

@@ -201,7 +201,7 @@ def fig_transformer():
 def fig_diffusion_head():
     """The head starts from 28 random numbers and runs the same MLP 20 times, conditioned on the readout token and the step."""
     import math
-    W, H = 1000, 274
+    W, H = 1000, 254
     b = []
     cy = 142
 
@@ -228,7 +228,7 @@ def fig_diffusion_head():
     _arrow(b, 278, cy, 300, cy)
     _box(b, 300, cy, 196, HEAD, "3 residual blocks", "256 → 1024 → 256, swish")
     _arrow(b, 496, cy, 518, cy)
-    _box(b, 518, cy, 110, HEAD, "Noise", "28 numbers")
+    _box(b, 518, cy, 110, HEAD, "Noise")
 
     # conditioning: readout token and the step number
     _box(b, 146, 32, 136, HEAD, "Readout token")
@@ -239,7 +239,6 @@ def fig_diffusion_head():
 
     # loop back: subtract the predicted noise, then the next step
     b.append(f'<path d="M573,{cy + 26} L573,{cy + 92} L150,{cy + 92} L150,{cy}" fill="none" stroke="{MUTED}" stroke-width="1.3" stroke-dasharray="5 4"/>')
-    b.append(text(362, cy + 110, "remove part of the predicted noise, then run the next step", SMALL, MUTED, anchor="middle"))
 
     _arrow(b, 646, cy, 722, cy)
     chunk(724, cy - 26, clean, ACT)

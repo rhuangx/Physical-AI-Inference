@@ -6,7 +6,7 @@ title: "DreamZero"
 
 ## Foreword
 
-[DreamZero](https://arxiv.org/pdf/2602.15922) is NVIDIA's 14B World Action Model, built on the [Wan2.1](https://arxiv.org/pdf/2503.20314) video model. It generates video and actions together, one chunk at a time, and after each chunk the real camera frames replace its predicted ones in a KV cache. The [checkpoint](https://huggingface.co/GEAR-Dreams/DreamZero-DROID) used here is trained only on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Even its roofline estimate puts one call at about 5.3 s on Thor, more than three times the 1.6 s its 24 actions last. This note covers how one call runs, what it should cost, and how fast it runs on Thor.
+[DreamZero](https://arxiv.org/pdf/2602.15922) is NVIDIA's 14B World Action Model, built on the [Wan2.1](https://arxiv.org/pdf/2503.20314) video model. It generates video and actions together, one chunk at a time, and after each chunk the real camera frames replace its predicted ones in a KV cache. The [checkpoint](https://huggingface.co/GEAR-Dreams/DreamZero-DROID) used here is trained only on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. On Thor, one call takes 21.6 s on average over the cache's cycle of 4 calls, more than 13 times the 1.6 s its 24 actions last. This note covers how one call runs, what it should cost, and how fast it runs on Thor.
 
 
 
@@ -96,3 +96,45 @@ The released server runs in BF16. Its weights are 45.8 GB, more than the RTX 409
     - BF16 peaks: Thor 258 TFLOPS and 273 GB/s. Ridge point 945
     - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each part, added up: Thor about 5.3 s, set by bandwidth
     - A chunk of 24 actions at 15 Hz lasts 1.6 s. Roofline time over chunk time: Thor 3.3
+
+
+
+## 3. Profiling
+
+The weights are 45.8 GB, more than the RTX 4090's 24 GB, so this section covers Thor.
+
+### 3.1 Setup
+
+- **Inputs:** what the released test client sends, with random camera images of 180 × 320, which the model brings to 176 × 320. The session's first call sends one frame per camera and every later call the 4 newest. The joint, cartesian and gripper positions are zeros, and the instruction is "pick up the cup and put it in the bowl".
+- **One call:** one message to the released server, from the observation to the 24 × 8 actions on the CPU. It runs umt5-xxl on the instruction and the negative prompt, the VAE encode, with CLIP when the cache starts over, the cache update and 8 transformer runs of 2 passes. On one GPU the two passes of each run go one after the other. A cycle of the KV cache is 4 calls, and call 1 starts the cache over.
+- **Timing:** batch 1, 2 warmup cycles of 4 calls, then 5 cycles, with the median at each position in the cycle. BF16, with umt5-xxl, CLIP, the VAE encoder and the sampler's steps compiled with CUDA graphs and the transformer eager, as the released server runs them. The peak memory is 65.6 GiB. The run builds the model with BF16 as the default dtype, which gives the same weights the released server times, because the released FP32 build runs Thor's 122 GiB out of memory. It also adapts the fused-attention call to the container's newer Transformer Engine, which runs the same kernel.
+
+### 3.2 Time per call
+
+One call's measured time on Thor at each position in the cycle and on average, split into umt5-xxl, the VAE encode and CLIP, the cache update and the denoising passes:
+
+<figure markdown="span">
+  ![DreamZero measured time per call on Thor, one horizontal bar per position in the cache's cycle of 4 calls and one for the cycle's average, split into umt5-xxl, VAE encode and CLIP, cache update, denoising and other. Call 1: 20.0 s, of which 0.15 s umt5-xxl, 1.19 s VAE encode and CLIP, 0.99 s cache update, 17.65 s denoising and 0.02 s other. Call 2: 21.2 s, of which 0.15, 0.31, 2.28, 18.46 and 0.02 s. Call 3: 22.1 s, of which 0.15, 0.31, 2.37, 19.27 and 0.01 s. Call 4: 23.1 s, of which 0.15, 0.31, 2.48, 20.19 and 0.01 s. Cycle average: 21.6 s, of which 0.15 s umt5-xxl, 0.53 s VAE encode and CLIP, 2.03 s cache update, 18.90 s denoising and 0.02 s other](../assets/dreamzero/ideal-vs-measured.svg){ width="100%" }
+</figure>
+
+**The denoising passes take most of every call**, since each of them reads all of the transformer's weights again. Each call takes longer than the one before, because its chunk attends to more of the cache, in the cache update and in every denoising pass. The call that starts over spends more on the VAE and CLIP, which encode a whole video built around the first frame, and less on the cache update, which writes only that frame. umt5-xxl is repeated work, encoding the same instruction and negative prompt on every call.
+
+### 3.3 Utilization over time
+
+One whole cycle of 4 calls on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, hatched kernels have no estimate, and the numbers are averages over each section and the whole cycle.
+
+<figure markdown="span">
+  ![One whole cycle of 4 DreamZero calls on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth, with kernels that have no estimate hatched. Each call runs umt5-xxl, the VAE encode and CLIP, the cache update and the denoising passes, and the calls start at 0, 20.8, 42.9 and 65.7 s. 88.9 s under the profiler. Peak FLOP/s 17% in the denoising of call 1, 17%, 17% and 18% in the cache updates of calls 2 to 4 and 18%, 18% and 19% in their denoising, 18% on average. Peak DRAM bandwidth 55% in the denoising of call 1, 52%, 53% and 54% in the cache updates of calls 2 to 4 and 56%, 57% and 60% in their denoising, 56% on average. umt5-xxl, the VAE encode and CLIP have no estimate, 3.1% of the kernel time](../assets/dreamzero/timeline.svg){ width="100%" }
+</figure>
+
+Thor is waiting on memory for the whole cycle, using far more of its bandwidth than of its FLOP/s, as section 2.2 predicts, and every call looks the same apart from the start of call 1. Inside the transformer's passes, **elementwise kernels take more time than the matrix multiplies**, because the transformer runs eager and every such op, every copy and every concatenation reads and writes its tensors in a kernel of its own. Attention takes only a small part, even in call 4, which attends to the most keys.
+
+### 3.4 Before the action
+
+Everything above has to finish before the robot gets its 24 actions, which last 1.6 s at 15 Hz. The real-time ratio is the time a call takes divided by those 1.6 s. Below 1, the next call could be ready before the robot runs out of actions, if it were computed while the robot moves.
+
+<figure markdown="span">
+  ![Time per call on Thor at each position in the cache's cycle and on average, stacked by part, against a dashed line at 1.6 s, the time 24 actions last at 15 Hz. Call 1 20.0 s, ratio 12.5, call 2 21.2 s, 13.3, call 3 22.1 s, 13.8, call 4 23.1 s, 14.5, and the cycle average 21.6 s, 13.5](../assets/dreamzero/before-the-action.svg){ width="100%" }
+</figure>
+
+No call keeps up on Thor. Even the call that starts over, the shortest of the cycle, takes many times longer than its actions last, and so do its denoising passes alone. The ratio grows over the cycle, since each call attends to more of the cache than the one before, so **the last call of the cycle is the furthest from real time**.

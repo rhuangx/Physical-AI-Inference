@@ -6,7 +6,7 @@ title: "Cosmos 3 Edge"
 
 ## Foreword
 
-[Cosmos 3](https://arxiv.org/pdf/2606.02800) is NVIDIA's family of world models that read and write text, video, audio and actions. Its smallest size, Edge, has 4B parameters and is made to run on a Jetson Thor. This note uses its robot policy, the [checkpoint](https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID) Cosmos3-Edge-Policy-DROID, post-trained on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Like Cosmos Policy, it denoises future video and actions together. Its roofline puts one call at about 0.65 s on the RTX 4090 and Thor, well inside the 2.13 s the chunk lasts, and the generator's 8 passes take almost all of that time. This note covers how one call runs, what changed from Cosmos Policy and what a call should cost on the RTX 4090 and Thor.
+[Cosmos 3](https://arxiv.org/pdf/2606.02800) is NVIDIA's family of world models that read and write text, video, audio and actions. Its smallest size, Edge, has 4B parameters and is made to run on a Jetson Thor. This note uses its robot policy, the [checkpoint](https://huggingface.co/nvidia/Cosmos3-Edge-Policy-DROID) Cosmos3-Edge-Policy-DROID, post-trained on [DROID](https://arxiv.org/pdf/2403.12945), a single-arm robot dataset. Like Cosmos Policy, it denoises future video and actions together. On Thor, one call takes 1.07 s and on the RTX 4090 0.80 s, well inside the 2.13 s its 32 actions last, and the generator's 8 passes take most of that time. This note covers how one call runs, what changed from Cosmos Policy, what a call should cost, and how fast it runs on the RTX 4090 and Thor.
 
 
 
@@ -110,3 +110,43 @@ The released server runs in BF16. Its weights are 9.1 GB, so it fits both GPUs. 
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
     - Roofline time per call, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the VAE, the reasoner and each pass, added up: RTX 4090 $11.3 + 6.5 + 628.6 \approx 646$ ms, Thor $10.2 + 24.0 + 620.1 \approx 654$ ms
     - A chunk of 32 actions at 15 Hz lasts 2.13 s. Roofline time over chunk time: RTX 4090 0.30, Thor 0.31
+
+
+
+## 3. Profiling
+
+### 3.1 Setup
+
+- **Inputs:** what a DROID client sends the released RoboLab policy server, a random wrist image of 360 × 640 and two random exterior images of 180 × 320, joint and gripper positions of zeros, and the instruction "pick up the cup and put it in the bowl". The server puts the three images together in one 540 × 640 frame.
+- **One call:** the server's call from the observation to the 32 × 8 actions on the CPU, with its defaults: the VAE encode of the frame, 4 UniPC steps at guidance 3, so 8 transformer passes, and the video left undecoded. The reasoner fills its text cache inside the first pass with each prompt, so its time is estimated as the extra time of those two passes over the later ones. The released code picks the attention backend per GPU, cuDNN on Thor and FlashAttention-2 on the RTX 4090.
+- **Timing:** batch 1, 5 warmup calls, then the median of 50, in BF16 with the transformer compiled by torch.compile as released, without CUDA graphs, and a fresh seed per call. The peak memory is 8.13 GiB on Thor and 8.23 GiB on the RTX 4090.
+
+### 3.2 Time per call
+
+One call's measured time on each GPU, split into the VAE encode, the reasoner, the generator's 8 passes and the rest of the call:
+
+<figure markdown="span">
+  ![Cosmos 3 Edge measured time per call, one horizontal bar per GPU, split into VAE encode, reasoner, generator and other. RTX 4090: 804 ms, of which 21.4 ms VAE encode, 12.8 ms reasoner, 628.8 ms generator and 140.7 ms other. Thor: 1069 ms, of which 50.2, 32.6, 947.1 and 39.0 ms](../assets/cosmos-3-edge/ideal-vs-measured.svg){ width="100%" }
+</figure>
+
+On both GPUs **the generator's passes take most of the call**, since each runs the generator tower over every video and action token, and guidance doubles the passes. The VAE encodes a single frame and the reasoner reads a short prompt twice, so both are small. The rest of the call takes longer on the RTX 4090 than on Thor, although its GPU is the faster one.
+
+### 3.3 Utilization over time
+
+One call on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as wide as its run time and as tall as its estimated share of peak FLOP/s or DRAM bandwidth, hatched kernels have no estimate, and the numbers are averages over each section and the whole call.
+
+<figure markdown="span">
+  ![One Cosmos 3 Edge call on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth, with kernels that have no estimate hatched. The VAE encode comes first, then passes 1 and 2, in which the reasoner also runs, then the 6 other generator passes. 1103.2 ms under the profiler, peak FLOP/s 35% in the VAE encode, 57% in passes 1 and 2 and 51% in the generator passes, 44% on average, and peak DRAM bandwidth 54%, 64% and 60%, 52% on average](../assets/cosmos-3-edge/timeline.svg){ width="100%" }
+</figure>
+
+Thor uses more of its bandwidth than of its FLOP/s in every part, as section 2.2 predicts, though the generator's large matrices keep both shares high. The reasoner runs inside the first pass with each prompt, so **the first two passes run longest**, each reading the reasoner's weights as well as the generator's. The RTX 4090 is the other way round, with its generator's kernels far closer to peak FLOP/s than to peak bandwidth.
+
+### 3.4 Before the action
+
+Everything above has to finish before the robot gets its 32 actions, which last 2.13 s at 15 Hz. The real-time ratio is the time a call takes divided by those 2.13 s. Below 1, the next call could be ready before the current chunk ends, if it were computed while the robot moves.
+
+<figure markdown="span">
+  ![Time per call on each GPU, stacked by VAE encode, reasoner, generator and other, against a dashed line at 2133 ms, the time 32 actions last at 15 Hz. RTX 4090: 804 ms, ratio 0.38. Thor: 1069 ms, ratio 0.50](../assets/cosmos-3-edge/before-the-action.svg){ width="100%" }
+</figure>
+
+**Both GPUs keep up.** A call on either finishes well before the robot runs out of actions, Thor included, although it is the slower of the two. The generator's passes take most of each call on both, so the number of steps and the guidance set how much of the chunk is left over.

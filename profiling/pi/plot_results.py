@@ -113,8 +113,7 @@ def fig_transformer():
     _box(b, 224, 206, 170, STEP_H, STATE, "KV cache, 15 MB")
     _arrow(b, 309, 156, 309, 206)
     _arrow(b, 309, 258, 309, 316)
-    b += [text(408, 229, "one key and one value head per layer,", SMALL, MUTED), text(408, 246, "read by the expert’s layer of the same number", SMALL, MUTED)]
-    b += [text(880, 120, "output not used,", SMALL, MUTED, anchor="middle"), text(880, 137, "only the cache", SMALL, MUTED, anchor="middle")]
+    b.append(text(408, 237, "1 key and 1 value head per layer", SMALL, MUTED))
     _arrow(b, 754, 348, 838, 348)
     _box(b, 838, 322, 130, STEP_H, ACT, "Velocity", "50 actions × 32")
     return svg(W, 432, b)

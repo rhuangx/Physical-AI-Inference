@@ -152,7 +152,7 @@ def fig_tokenlearner():
     b.append(text(762, cy + 83, "per frame", SMALL, MUTED, anchor="middle"))
     arrow(786, cy, 858)
     b.append(text(822, cy - 10, "× 6 frames", SMALL, MUTED, anchor="middle"))
-    box(858, cy - 26, 122, STEP_H, TOK, "48 tokens", "to the transformer")
+    box(858, cy - 26, 122, STEP_H, TOK, "48 tokens")
     return svg(W, H, b)
 
 

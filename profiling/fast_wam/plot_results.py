@@ -93,7 +93,7 @@ def fig_frame():
 
 def fig_transformer():
     """One of 30 layers: a video and an action expert with their own weights, meeting only in self-attention."""
-    W, H = 1000, 436
+    W, H = 1000, 418
     rows = (("video", 150, VID, "98 or 294", "width 3072", "3072 → 3 × 3072", "3072 → 3072", "3072 → 14,336 → 3072"),
             ("action", 290, PINK, "32", "width 1024", "1024 → 3 × 3072", "3072 → 1024", "1024 → 4096 → 1024"))
     b = []
@@ -126,8 +126,7 @@ def fig_transformer():
     # what feeds the layers from above
     _box(b, 560, 14, 210, 32, LM, "128 text + 1 state tokens")
     _arrow(b, 665, 46, 665, rows[0][1])
-    b.append(text(20, 402, "Both rows read the same 129 tokens in cross-attention. Each part follows an adaptive norm set by the noise level", SMALL, MUTED))
-    b.append(text(20, 420, "and adds back to its input.", SMALL, MUTED))
+    b.append(text(20, 402, "each part: adaptive norm, residual add", SMALL, MUTED))
     return svg(W, H, b)
 
 
@@ -168,8 +167,6 @@ def fig_mask():
         x = swatch(b, x, 452, color, lab)
     b.append(f'<rect x="{x}" y="441" width="14" height="14" rx="3" fill="#ffffff" stroke="{EDGE}" stroke-dasharray="3 3"/>')
     b.append(text(x + 20, 452.5, "masked", SMALL, INK))
-    b.append(text(130, 310, "The frame never reads the actions, so", SMALL, MUTED))
-    b.append(text(130, 326, "its keys and values are computed once.", SMALL, MUTED))
     return svg(W, H, b)
 
 

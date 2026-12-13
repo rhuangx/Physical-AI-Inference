@@ -226,7 +226,7 @@ UWM = ("UWM", "396M parameters", (None, (ENC, "ResNet-18", "image encoder"), Non
 COSMOS = ("Cosmos Policy", "2B parameters", ((LM, "T5-XXL", "text encoder"), (ENC, "Video VAE", "image encoder"), (STATE, "Rescaled", "to a latent frame")), "Cosmos-Predict2", "5 denoising steps on LIBERO",
           [(PINK, "Actions", "one chunk"), (VID, "Future state", "image, state"), (LM, "Value", "expected return")], "All three are frames of one latent video",
           ("Future state and value", ("lift", "value"), None), 16, "on LIBERO")
-DREAMZERO = ("DreamZero", "14B parameters", ((LM, "Text encoder", "from Wan2.1"), (ENC, "Video VAE", "image encoder"), (STATE, "State encoder", "for the robot")), "Wan2.1 diffusion transformer", "16 steps, 4 with caching, 1 with Flash",
+DREAMZERO = ("DreamZero", "14B parameters", ((LM, "Text encoder", "from Wan2.1"), (ENC, "Video VAE", "image encoder"), (STATE, "State encoder", "")), "Wan2.1 diffusion transformer", "16 steps, 4 with caching, 1 with Flash",
              [(VID, "Noisy video", "2 latent frames"), (PINK, "Noisy actions", "1.6 s of motion")], "Denoises video and actions together, chunk by chunk",
              ("Future video", ("reach", "grasp", "lift"), None), 48, "24 on DROID")
 

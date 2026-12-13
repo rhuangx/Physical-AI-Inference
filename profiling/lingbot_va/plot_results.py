@@ -2,6 +2,7 @@
 
 Writes SVGs to docs/assets/lingbot-va/. The diagrams reuse the Cosmos Policy note's helpers and colours, and embed the
 photos docs/assets/cosmos-policy/photo-workspace.jpg and photo-wrist.jpg as LIBERO's two cameras.
+The section 3 charts read results/lingbot-va/<gpu>/ (<gpu>.json and timeline/timeline-lingbot-va-<first|later>-b1.json.gz).
 
 Usage (from the repo root):  python profiling/lingbot_va/plot_results.py
 """
@@ -59,7 +60,7 @@ def fig_frame():
         b.append(photo(name, 28, y, 72, 72, f"cam{k}"))
         b.append(text(64, y + 86, lab, SMALL, MUTED, anchor="middle"))
     _arrow(b, 110, 116, 150, 116)
-    _box(b, 150, 90, 150, STEP_H, ENC, "Video VAE", "each camera alone")
+    _box(b, 150, 90, 150, STEP_H, ENC, "Video VAE")
     b += [text(225, 162, "16× in height and width", SMALL, MUTED, anchor="middle"), text(225, 178, "4× in time", SMALL, MUTED, anchor="middle")]
     _arrow(b, 300, 116, 340, 116)
     # the latent frame: the two cameras' 8 × 8 latents side by side
@@ -98,7 +99,7 @@ def fig_frame():
 def fig_cache():
     """What each chunk attends to: the cache grows by one chunk of real frames and actions until it holds 15, then drops
     the oldest. The first chunk starts empty, with the first image as its first latent frame."""
-    W, H = 1000, 488
+    W, H = 1000, 470
     left, bh = 180, 30
     scale = 560 / (CACHE_CHUNKS * (VIDEO_TOKENS + ACTION_TOKENS))
     cw, vw, aw = (VIDEO_TOKENS + ACTION_TOKENS) * scale, VIDEO_TOKENS * scale, ACTION_TOKENS * scale
@@ -142,15 +143,14 @@ def fig_cache():
         rect(b, x, ly - 12, 14, 14, color, fill="#ffffff" if dash else None, dash=dash, rx=3)
         b.append(text(x + 20, ly, lab, SMALL, INK))
         x += 44 + 7.0 * len(lab)
-    b.append(text(20, ly + 28, "After each chunk, the real frames and the actions that ran go into the cache in place of the predicted ones.", SMALL, MUTED))
-    b.append(text(20, ly + 46, "The cache holds 15 chunks, 2,160 tokens or 12 s, for each of the 30 blocks.", SMALL, MUTED))
+    b.append(text(20, ly + 28, "15 chunks, 12 s, in each of the 30 blocks", SMALL, MUTED))
     return svg(W, H, b)
 
 
 def fig_transformer():
     """One of 30 blocks, shared by video and actions: self-attention over the chunk and the cache, cross-attention to the
     instruction and an MLP. Video and actions have their own input and output layers and noise-level embedder."""
-    W, H, cy = 1000, 340, 214
+    W, H, cy = 1000, 320, 214
     L, R = 156, 846                                           # the block's left and right edge
     b = []
 
@@ -182,7 +182,7 @@ def fig_transformer():
     b.append(text(R - 14, cy - 65, "× 30 blocks", LABEL, INK, 700, "end"))
     b.append(line(L, cy, L + 20, cy, INK, 1.6))
     x = L + 20
-    for norm, label, note in (("Adaptive norm", "Self-attention", "24 heads × 128"), ("Norm", "Cross-attention", "reads the text"),
+    for norm, label, note in (("Adaptive norm", "Self-attention", "24 heads × 128"), ("Norm", "Cross-attention", None),
                               ("Adaptive norm", "MLP", "3072 → 14,336")):
         nxt = sub(x, norm, label, note)
         if label != "MLP":
@@ -207,14 +207,13 @@ def fig_transformer():
     _route(b, [(L + 268, 48), (L + 268, 56), (xs[0] + 108, 56), (xs[0] + 108, cy - LAYER_H / 2)])
     _box(b, L + 386, 14, 236, 34, LM, "512 text tokens, width 4096")
     _route(b, [(L + 504, 48), (L + 504, 56), (xs[1] + 108, 56), (xs[1] + 108, cy - LAYER_H / 2)])
-    b.append(text((L + R) / 2, H - 14, "Every pass runs a batch of 2, one with the instruction and one with an empty prompt.", SMALL, MUTED, anchor="middle"))
     return svg(W, H, b)
 
 
 def fig_denoising():
     """One later chunk: the VAE encodes the frames the robot saw, two passes write them and the actions that ran into the
     cache, then 21 video passes and 51 action passes, each pass to scale."""
-    W, H, cy = 1000, 312, 136
+    W, H, cy = 1000, 278, 120
     b = []
     _box(b, 16, cy - 30, 108, 60, ENC, "Video VAE", "16 new frames")
     _arrow(b, 124, cy, 140, cy)
@@ -231,20 +230,139 @@ def fig_denoising():
             x += pitch
         gw = x - gx - (pitch - cw)
         b.append(f'<path d="M{gx},{cy - 40} L{gx},{cy - 46} L{gx + gw:.1f},{cy - 46} L{gx + gw:.1f},{cy - 40}" fill="none" stroke="{MUTED}" stroke-width="1.2"/>')
-        b += [text(gx + gw / 2, cy - 72, name, LABEL, INK, 700, "middle"), text(gx + gw / 2, cy - 54, steps, SMALL, MUTED, anchor="middle"),
-              text(gx + gw / 2, cy + 50, f"{n} passes, {toks} each", SMALL, MUTED, anchor="middle")]
+        b += [text(gx + gw / 2, cy - 56, name, LABEL, INK, 700, "middle"),
+              text(gx + gw / 2, cy + 50, f"{steps} = {n} passes, {toks} each", SMALL, MUTED, anchor="middle")]
         x += 6
     _arrow(b, x - 4, cy, x + 18, cy)
     cp.bars(b, x + 22, cy - 40, 12, 96, 36, ACT)
     b += [text(x + 70, cy + 12, "16 actions", SMALL, INK, 700, "middle"), text(x + 70, cy + 28, "0.8 s at 20 Hz", SMALL, MUTED, anchor="middle")]
     # what the marks mean
-    y = 214
+    y = 198
     rect(b, 16, y, 14, 16, VID, rx=2)
-    b += [text(38, y + 13, "one pass, a batch of 2: with the instruction and with an empty prompt", SMALL, INK),
-          text(38, y + 31, "The video mixes the two with a guidance scale of 5, and the actions use only the first.", SMALL, MUTED)]
-    b.append(f'<rect x="16" y="{y + 46}" width="14" height="16" rx="2" fill="{VID}" stroke="{VID}"/>')
-    b.append(text(38, y + 59, "the last pass, at zero noise, writes the predicted frames or actions into the cache", SMALL, INK))
+    b.append(text(38, y + 13, "one pass, a batch of 2: with the instruction and with an empty prompt", SMALL, INK))
+    b.append(f'<rect x="16" y="{y + 28}" width="14" height="16" rx="2" fill="{VID}" stroke="{VID}"/>')
+    b.append(text(38, y + 41, "the last pass, at zero noise, writes the predicted frames or actions into the cache", SMALL, INK))
     return svg(W, H, b)
+
+
+# ---------------------------------------------------------------- section 3
+
+import json  # noqa: E402
+
+import charts  # noqa: E402 (common/ is on the path once the script above is loaded)
+import plot_style  # noqa: E402
+
+RESULTS = ROOT / "results" / "lingbot-va"
+# A chunk's parts, coloured as in the diagrams above: umt5-xxl as the text, the VAE, the cache update, the video and the
+# actions. Each key is bench.py's part name.
+PARTS = [("umt5", "umt5-xxl", LM, "umt5-xxl"), ("vae", "VAE encode", ENC, "VAE encode"), ("cache", "Cache update", STATE, "cache update"),
+         ("video", "Video", VID, "video"), ("actions", "Actions", PINK, "actions"), ("other", "Other", "#94a3b8", None)]
+plot_style.COLOR.update({k: c for k, _, c, _ in PARTS})
+CHUNK_MS = {"first-chunk": 600, "later": 800}               # the first chunk runs 12 actions at 20 Hz, every later one 16
+
+
+def results(slug):
+    path = RESULTS / slug / f"{slug}.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def split(run):
+    """ms per part of one timed chunk: each part's CUDA-event time per chunk, and the rest of the chunk as other."""
+    ms = {k: run["stages"].get(n, {}).get("median_ms", 0.0) for k, _, _, n in PARTS[:-1]}
+    ms["other"] = max(run["median_ms"] - sum(ms.values()), 0.0)
+    return ms
+
+
+def fig_measured_s(panels, ylabel):
+    """ve.fig_measured in seconds: its tick steps stop at 1000, below a chunk's 12 to 16 s in ms."""
+    s = cp.ov.ve.fig_measured([(t, [(g, None, [v / 1e3 for v in ms])]) for t, (g, ms) in panels], ylabel,
+                              parts=[(lab, c) for _, lab, c, _ in PARTS])
+    return s.replace(" ms</text>", " s</text>")
+
+
+def fig_time_per_chunk():
+    """3.2: Thor's first chunk and a later chunk with a full cache, stacked by part."""
+    d = results("nvidia-thor")
+    runs = {r["case"]: r for r in d["runs"]}
+    panels = []
+    for case, name in (("first-chunk", "First chunk"), ("later-chunk", "Later chunk")):
+        r, ms = runs[case], split(runs[case])
+        panels.append((name, ("Thor", [ms[k] for k, _, _, _ in PARTS])))
+        print(f"Thor {name}: {r['median_ms']:.0f} ms, p95 {r['p95_ms']:.0f}, n {r['iters']}, peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,",
+              {k: round(v, 1) for k, v in ms.items()})
+    return fig_measured_s(panels, "Time per chunk (s)")
+
+
+def labelled(tl):
+    """The part of every kernel: its bench.py label, and kernels without one go with the part before them (the first
+    ones with the first labelled part)."""
+    key = {n: k for k, _, _, n in PARTS[:-1]}
+    cur = key[next(b for b in tl["blocks"] if b)]
+    out = []
+    for b in tl["blocks"]:
+        cur = key.get(b, cur)
+        out.append(cur)
+    return out
+
+
+def fig_timelines():
+    """3.3: Thor's first chunk and a later chunk with a full cache."""
+    figs = []
+    for case, name in (("first", "First chunk"), ("later", "Later chunk")):
+        rows = [(label, tl, labelled(tl)) for label, tl in cp.ov.ve.load_timelines(RESULTS, f"lingbot-va-{case}-b1") if label == "Thor"]
+        classes = [(k, lab, c) for k, lab, c, _ in PARTS[:-1] if any(k in r[2] for r in rows)]
+        figs.append(charts.fig_timeline_split(rows, classes))
+        for label, tl, cls in rows:                                  # the numbers for the alt text
+            ks, span = tl["kernels"], tl["kernels"][-1][0] + tl["kernels"][-1][1]
+            sh = [charts.kernel_shares(k, tl["peaks"]) for k in ks]
+            for i, what in ((0, "FLOP/s"), (1, "DRAM")):
+                vals = [v[i] for v in sh]
+                secs = charts.sections(ks, vals, cls, span)
+                sec = ", ".join(f"{cls[next(j for j, k in enumerate(ks) if k[0] >= t0)]} {u:.0f}%" for t0, _, u in secs)
+                avg = sum((v or 0) * k[1] for v, k in zip(vals, ks)) / span
+                print(f"{name} {label}: {span / 1e3:.1f} ms, {what}: {sec}, whole chunk {avg:.0f}%")
+            print(f"  kernels busy {100 * sum(k[1] for k in ks) / span:.0f}% of the span")
+    return figs
+
+
+def fig_before_action():
+    """3.4: Thor's time per chunk at each position of an episode, stacked by part, against the time the chunk's actions
+    last: 0.6 s for the first chunk, 0.8 s for every later one."""
+    d = results("nvidia-thor")
+    runs = {r["case"]: r for r in d["runs"]}
+    rows = [("Chunk 1", runs["first-chunk"], CHUNK_MS["first-chunk"])]
+    rows += [(f"Chunk {n}", runs[f"chunk-{n}"], CHUNK_MS["later"]) for n in range(2, 16)]
+    rows.append(("Chunk 16 to 20", runs["later-chunk"], CHUNK_MS["later"]))
+    left, right, top, bh, gap, w = 200, 190, 70, 18, 6, plot_style.WIDTH
+    pw = w - left - right
+    vmax = max(r["median_ms"] for _, r, _ in rows) * 1.04
+    xs = lambda v: left + v / vmax * pw
+    h = top + len(rows) * (bh + gap) + 50
+    b = plot_style.legend([(lab, c) for _, lab, c, _ in PARTS], 16, 28)
+    y = top
+    marks = []
+    for name, r, chunk in rows:
+        ms = split(r)
+        b.append(text(left - 12, y + bh / 2 + 5, name, LABEL, INK, 600, "end"))
+        x = left
+        for k, _, color, _ in PARTS:
+            seg = xs(ms[k]) - left
+            if seg > 0:
+                b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
+            x += seg
+        total = r["median_ms"]
+        b.append(text(x + 8, y + bh / 2 + 5, f"{total / 1e3:.1f} s, ratio {total / chunk:.1f}", LABEL, INK, 700))
+        marks.append((xs(chunk), y - gap / 2, y + bh + gap / 2))
+        print(f"{name}: {total:.0f} ms over {chunk} ms, ratio {total / chunk:.2f},", {k: round(v) for k, v in ms.items()})
+        y += bh + gap
+    for cx, y0, y1 in marks:                        # the time the chunk's actions last, drawn over the bars
+        b.append(line(cx, y0, cx, y1, INK, 1.6, "4 3"))
+    b.append(text(xs(CHUNK_MS["later"]), top - 10, "a chunk lasts 0.8 s, the first 0.6 s", SMALL, MUTED))
+    y += 4
+    b += [line(left, y, left + pw, y, MUTED), text(left + pw / 2, y + 34, "Time per chunk (s)", SMALL, MUTED, anchor="middle")]
+    for v in range(0, int(vmax / 1e3) + 1, 2):
+        b.append(text(xs(v * 1e3), y + 16, f"{v}", SMALL, MUTED, anchor="middle"))
+    return svg(w, h, b)
 
 
 def main():
@@ -253,7 +371,12 @@ def main():
                      ("denoising.svg", fig_denoising)):
         (OUT / name).write_text(fn())
         print("wrote", OUT / name)
-
+    if RESULTS.exists():
+        first, later = fig_timelines()
+        for name, chart in (("time-per-chunk.svg", fig_time_per_chunk()), ("timeline-first-chunk.svg", first),
+                            ("timeline-later-chunk.svg", later), ("before-the-action.svg", fig_before_action())):
+            (OUT / name).write_text(chart)
+            print("wrote", OUT / name)
 
 if __name__ == "__main__":
     main()

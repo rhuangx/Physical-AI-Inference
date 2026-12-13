@@ -79,8 +79,7 @@ def fig_tokens():
     # the two encoders, each to a 16 x 16 grid of patch features
     _box(b, 180, 44, 190, 52, VIS, "DINOv2 ViT-L/14", "303M, 24 layers, width 1024")
     _box(b, 180, 206, 190, 52, VIS, "SigLIP So400m/14", "428M, 27 layers, width 1152")
-    b.append(text(288, 140, "16 × 16 patches of 14 pixels", SMALL, MUTED, anchor="middle"))
-    b.append(text(288, 157, "features from the second-to-last layer", SMALL, MUTED, anchor="middle"))
+    b.append(text(288, 155, "16 × 16 patches of 14 pixels", SMALL, MUTED, anchor="middle"))
     _arrow(b, 370, 70, 392, 70)
     _grid(b, 394, 32, 16, 4.8, VIS)
     b.append(text(432, 126, "256 × 1024", SMALL, MUTED, anchor="middle"))
@@ -163,7 +162,7 @@ def fig_transformer():
 
 def fig_action_tokens():
     """Prefill over 275 tokens gives the first action token, 6 decode steps give the rest, and each token is a bin."""
-    W, H = 1000, 330
+    W, H = 1000, 300
     b = []
 
     # the prefill sequence: start token, 256 image tokens, 18 prompt tokens
@@ -194,7 +193,7 @@ def fig_action_tokens():
     _bracket(b, tx + tw + tg, tx + 6 * (tw + tg) + tw, y0 - 12, "6 decode steps")
     mid = tx + 3 * (tw + tg) + tw / 2
     _route(b, [(mid, y0 + sh + 2), (mid, 130), (630, 130), (630, y0 + 50)], MUTED, "5 4")
-    b.append(text(760, 148, "each new token goes back in, reading the KV cache", SMALL, MUTED, anchor="middle"))
+    b.append(text(760, 148, "reads the KV cache", SMALL, MUTED, anchor="middle"))
 
     # de-tokenize: each token picks one of 256 bins of its dimension
     b.append(text(20, 196, "De-tokenize: each token is one of 256 bins", HEADING, INK, 700))
@@ -207,7 +206,6 @@ def fig_action_tokens():
             b.append(f'<rect x="{cx0 + 4 + j * 7.5:.1f}" y="{262 - h:.1f}" width="6" height="{h:.1f}" rx="1" '
                      f'fill="{ACT if on else TINT[ACT]}" stroke="{ACT}" stroke-width="0.8"/>')
         b.append(text(cx0 + 64, 282, dim, LABEL, INK, 700, "middle"))
-    b.append(text(500, 312, "The bin’s center, scaled to that dimension’s range in the training data, becomes the command", SMALL, MUTED, anchor="middle"))
     return svg(W, H, b)
 
 
@@ -227,9 +225,8 @@ def fig_oft():
 
     # each camera through both encoders and the projector, the state through its own MLP
     b.append(f'<rect x="150" y="30" width="160" height="182" rx="10" fill="{TINT[VIS]}" stroke="{VIS}" stroke-width="1.6"/>')
-    b.append(text(230, 108, "DINOv2 + SigLIP", LABEL, INK, 700, "middle"))
-    b.append(text(230, 126, "and projector", LABEL, INK, 700, "middle"))
-    b.append(text(230, 146, "each camera on its own", SMALL, MUTED, anchor="middle"))
+    b.append(text(230, 117, "DINOv2 + SigLIP", LABEL, INK, 700, "middle"))
+    b.append(text(230, 135, "and projector", LABEL, INK, 700, "middle"))
     _arrow(b, 120, 66, 150, 66)
     _arrow(b, 120, 176, 150, 176)
     _arrow(b, 310, 66, 336, 66)
@@ -257,7 +254,6 @@ def fig_oft():
         x += w
     for i, lab in ((1, "workspace 256"), (2, "wrist 256")):
         b.append(text(pos[i][0] + pos[i][1] / 2, y0 + 20, lab, LABEL, INK, 700, "middle"))
-    b.append(text(x, y0 - 10, "56 empty action slots", SMALL, MUTED, anchor="end"))
     ly = y0 + sh + 34
     for i, (color, lab) in enumerate(((VIS, "image tokens, 256 per camera"), (STATE, "robot state, 1 token"),
                                       (LM, "start token, 18 prompt tokens and a stop token"),
