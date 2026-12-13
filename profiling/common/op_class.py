@@ -53,6 +53,16 @@ RULES = [
     (r"^(void )?at::native::|^(void )?\(anonymous namespace\)::", "vector",
      "PyTorch ATen kernels: elementwise, norms, softmax, reductions, copies, indexing, sampling"),
     (r"^(void )?memcpy(32)?_post", "vector", "cuBLAS copy kernels"),
+    (r"^(void )?at_cuda_detail::cub::", "vector", "CUB select, scan and reduce kernels PyTorch uses for indexing (nonzero, masked select)"),
+    (r"^triton_tem_fused.*(mm|convolution)", "matmul", "torch.compile (Inductor) matmul and convolution templates"),
+    (r"^triton_(red|poi|per|tem)_", "vector", "torch.compile (Inductor) fused elementwise ops, reductions and norms"),
+    (r"_bmm_outer_product_kernel", "matmul", "PyTorch batched outer product"),
+    (r"memset32|nhwcAddPaddingKernel|convertTensor_kernel|xxtrf4_set_info_ker", "vector",
+     "small fill, padding, layout and solver-status kernels"),
+    (r"sdpa.*fprop|sdpa.*flash", "matmul", "cuDNN fused attention (SDPA)"),
+    (r"trsm_batch|getrf|laswp|ipiv_|create_pivot", "vector", "cuSOLVER and cuBLAS small LU solves and pivoting"),
+    (r"^(void )?transformer_engine::", "vector", "Transformer Engine norms, RoPE and other elementwise kernels"),
+    (r"tensorTransformGeneric|compute_cuda_kernel|kernelHistogram1D", "vector", "layout transforms and small helper kernels"),
 ]
 _COMPILED = [(re.compile(p), c, d) for p, c, d in RULES]
 

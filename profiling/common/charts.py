@@ -202,7 +202,8 @@ def fig_timeline_split(rows, classes, section_avg=True, unknown=None, min_known=
     average is on the right. rows and classes as in fig_timeline. section_avg=False leaves out the section averages,
     for classes that alternate too often to have sections.
     unknown, a legend label, draws the kernels without an estimate as full-height grey hatching under that label instead
-    of as zero, and takes every average over the kernels with an estimate only (see _known). None keeps the default look."""
+    of as zero, and takes every average over the kernels with an estimate only (see _known). None keeps the default look.
+    The axis ends in ms, or in seconds for a span of 10 s or more."""
     left, right, w = 190, 84, WIDTH
     pw = w - left - right
     sh, inner, gap, top = 42, 34, 54, 70
@@ -251,7 +252,7 @@ def fig_timeline_split(rows, classes, section_avg=True, unknown=None, min_known=
         known = [strip(ks, [v[0] for v in sh_], cls, xs, y, span), strip(ks, [v[1] for v in sh_], cls, xs, y + sh + inner, span)]
         y2 = y + 2 * sh + inner
         avg = known if unknown else [sum((v[i] or 0) * k[1] for v, k in zip(sh_, ks)) for i in (0, 1)]   # the higher whole-step share names the bound
-        b += [text(left, y2 + 16, "0", SMALL, MUTED, anchor="middle"), text(left + pw, y2 + 16, f"{span / 1e3:.1f} ms", SMALL, MUTED, anchor="middle")]
+        b += [text(left, y2 + 16, "0", SMALL, MUTED, anchor="middle"), text(left + pw, y2 + 16, f"{span / 1e6:.1f} s" if span >= 1e7 else f"{span / 1e3:.1f} ms", SMALL, MUTED, anchor="middle")]
         if None not in avg:
             b.append(text(4, y + sh + inner / 2 + 28, "Compute-bound" if avg[0] >= avg[1] else "Memory-bound", SMALL, MUTED, 600))
         y = y2 + 36 + gap

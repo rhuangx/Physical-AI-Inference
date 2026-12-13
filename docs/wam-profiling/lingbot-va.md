@@ -138,7 +138,7 @@ One chunk on Thor, recorded under PyTorch's profiler. Each bar is a kernel, as w
 **The first chunk:** umt5-xxl on the instruction and the empty prompt, the VAE encode of the first image, 21 video passes and 51 action passes.
 
 <figure markdown="span">
-  ![The first chunk of an episode on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. umt5-xxl comes first, then the VAE encode, too short to see, then 21 video passes and 51 action passes. 13559.5 ms under the profiler, with a kernel running for 40% of it, peak FLOP/s 10% in umt5-xxl, 16% in the video passes and 9% in the action passes, 5% on average, and peak DRAM bandwidth 58%, 86% and 80%, 32% on average](../assets/lingbot-va/timeline-first-chunk.svg){ width="100%" }
+  ![The first chunk of an episode on Thor, drawn as bars as long as each kernel ran, colored by part, in one strip of each kernel's share of peak FLOP/s and one of its share of peak DRAM bandwidth. umt5-xxl comes first, then the VAE encode, too short to see, then 21 video passes and 51 action passes. 13.6 s under the profiler, with a kernel running for 40% of it, peak FLOP/s 10% in umt5-xxl, 16% in the video passes and 9% in the action passes, 5% on average, and peak DRAM bandwidth 58%, 86% and 80%, 32% on average](../assets/lingbot-va/timeline-first-chunk.svg){ width="100%" }
 </figure>
 
 While they run, the kernels of every part use far more of Thor's bandwidth than of its FLOP/s, as section 2.2 predicts. The whole chunk averages far less than its parts because the GPU sits idle between kernels for much of the chunk, and a pass is a long run of small kernels with gaps between them.
@@ -146,7 +146,7 @@ While they run, the kernels of every part use far more of Thor's bandwidth than 
 **A later chunk:** with a full cache, the VAE encode of the 16 new frames, the 2 passes of the cache update, 21 video passes and 51 action passes.
 
 <figure markdown="span">
-  ![A later chunk with a full cache on Thor, drawn the same way. The VAE encode and the cache update come first, then 21 video passes and 51 action passes. 16749.5 ms under the profiler, with a kernel running for 50% of it, peak FLOP/s 9% in the cache update, 11% in the video passes and 6% in the action passes, 4% on average, and peak DRAM bandwidth 69%, 68% and 61%, 32% on average](../assets/lingbot-va/timeline-later-chunk.svg){ width="100%" }
+  ![A later chunk with a full cache on Thor, drawn the same way. The VAE encode and the cache update come first, then 21 video passes and 51 action passes. 16.7 s under the profiler, with a kernel running for 50% of it, peak FLOP/s 9% in the cache update, 11% in the video passes and 6% in the action passes, 4% on average, and peak DRAM bandwidth 69%, 68% and 61%, 32% on average](../assets/lingbot-va/timeline-later-chunk.svg){ width="100%" }
 </figure>
 
 With a full cache, indexing kernels grow from a small share of the kernel time to a large one, and the video and action passes reach a lower share of peak bandwidth than in the first chunk. The GPU still waits between kernels for much of the chunk.

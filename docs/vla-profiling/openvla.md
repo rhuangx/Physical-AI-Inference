@@ -107,8 +107,6 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
     - Totals: OpenVLA encoders and prefill $14.79 + 1.08 + 0.03 + 3.64 + 0.07 \approx 19.6$ GB, whole step $19.6 + 80.2 = 99.8$ GB. OpenVLA-OFT $16.56 + 2.15 + 0.06 + 7.80 + 0.15 \approx 26.7$ GB
     - Intensity: $4{,}094 \div 19.6 \approx 209$, $80.2 \div 80.2 \approx 1$, $4{,}174 \div 99.8 \approx 42$ and $8{,}808 \div 26.7 \approx 330$ FLOP/byte. Per action, $99.8 \div (26.7 \div 8) \approx 30\times$
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
-    - Roofline time per OpenVLA step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for the encoders and prefill, plus the same for the decode steps: RTX 4090 $24.8 + 79.6 \approx 104$ ms, Thor $71.8 + 293.8 \approx 366$ ms. The encoders and prefill are set by compute on the 4090, everything else by bandwidth
-    - Roofline time per OpenVLA-OFT step: RTX 4090 $8.81\text{ T} \div 165.2 \approx 53.3$ ms, Thor $26.7\text{ GB} \div 273 \approx 97.9$ ms. Per action 6.7 and 12.2 ms, against 104 and 366
 
 
 

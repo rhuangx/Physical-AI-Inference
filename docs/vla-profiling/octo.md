@@ -88,7 +88,6 @@ Octo runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
     - Totals: Octo-Base $0.85 + 2.06 + 0.10 \approx 3.01$ GB, Octo-Small $0.58 + 1.03 + 0.10 \approx 1.71$ GB
     - Weights only: Octo-Base $140.7\text{ G} \div 0.85\text{ GB} \approx 166$, Octo-Small $43.8\text{ G} \div 0.58\text{ GB} \approx 76$
     - TF32 ridge point: RTX 4090 $82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82$
-    - Roofline time per Octo-Base step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: RTX 4090 $\max(140.7\text{ G} \div 82.6\text{ T}, 3.01\text{ GB} \div 1{,}008\text{ GB/s}) = \max(1.70, 2.99) = 2.99$ ms, Thor $\max(0.55, 11.03) = 11.03$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. Both are set by bandwidth
 
 
 

@@ -91,7 +91,6 @@ RT-1 runs in FP32 with TF32 matrix math. AI is the arithmetic intensity, the FLO
     - Transformer activations per layer, $T = 114$: the inputs and outputs of the two LayerNorms, Q, K and V, the output projection, the feed-forward layer and the two residual adds come to 30 tensors of $T \times 512$, and the attention scores, their softmax and the weighted sum read or write 4 tensors of $8 \times T \times T$. In FP32 that is 8.7 MB per layer, 69 MB per pass and $11 \times 69 \approx 0.76$ GB per step
     - Intensity: $56.7\text{ G} \div (0.91 + 0.27 + 0.76)\text{ GB} \approx 29$ FLOP/byte. Weights only: $56.7\text{ G} \div 0.91\text{ GB} \approx 62$
     - TF32 ridge point: RTX 4090 $82.6\text{ TFLOPS} \div 1{,}008\text{ GB/s} \approx 82$
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$: RTX 4090 $\max(56.7\text{ G} \div 82.6\text{ T}, 1.94\text{ GB} \div 1{,}008\text{ GB/s}) = \max(0.69, 1.92) = 1.92$ ms, Thor $\max(0.22, 7.11) = 7.11$ ms with its BF16 peak of 258 TFLOPS and 273 GB/s. Both are set by bandwidth
 
 
 

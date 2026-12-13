@@ -337,15 +337,10 @@ def results():
 
 
 def split(run):
-    """s per part of one timed call: each part's CUDA-event time per call, and the rest of the call with the pose update."""
+    """ms per part of one timed call: each part's CUDA-event time per call, and the rest of the call with the pose update."""
     ms = {k: sum(run["stages"].get(n, {}).get("median_ms", 0.0) for n in names) for k, _, _, names in PARTS[:-1]}
     ms["other"] = run["median_ms"] - sum(ms.values())
-    return {k: v / 1e3 for k, v in ms.items()}
-
-
-def in_seconds(chart):
-    """The shared bar chart writes ms after each total. These bars are in seconds."""
-    return chart.replace(" ms</text>", " s</text>")
+    return ms
 
 
 def fig_measured():
@@ -355,9 +350,9 @@ def fig_measured():
         s = split(r)
         bars.append((label, None, [s[k] for k, _, _, _ in PARTS]))
         print(f"{label}: {r['median_ms'] / 1e3:.1f} s (p95 {r['p95_ms'] / 1e3:.1f}), peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,",
-              {k: round(v, 2) for k, v in s.items()})
-    return in_seconds(ve.fig_measured([("V-JEPA 2-AC, one planning call", bars)], "Time per planning call (s)",
-                                      parts=[(lab, c) for _, lab, c, _ in PARTS]))
+              {k: round(v / 1e3, 2) for k, v in s.items()})
+    return ve.fig_measured([("V-JEPA 2-AC, one planning call", bars)], "Time per planning call (s)",
+                           parts=[(lab, c) for _, lab, c, _ in PARTS])
 
 
 def labelled(tl):
@@ -382,11 +377,10 @@ def fig_timeline():
             avg = sum(v * k[1] for v, k in zip(vals, ks)) / span
             print(f"{label} {span / 1e6:.1f} s, {len(ks):,} kernels, {what}:", {c: f"{u:.0f}%" for c, u in per.items()}, f"whole call {avg:.0f}%")
         if label == "Thor":
-            rows.append((label, tl, cls, span))
-    label, tl, cls, span = rows[0]
+            rows.append((label, tl, cls))
+    label, tl, cls = rows[0]
     # The 20 predictor sections all average the same, so only the whole call's average is written.
-    chart = charts.fig_timeline_split([(label, tl, cls)], [(k, lab, c) for k, lab, c, _ in PARTS], section_avg=False)
-    return chart.replace(f">{span / 1e3:.1f} ms<", f">{span / 1e6:.1f} s<")       # a call is minutes long
+    return charts.fig_timeline_split([(label, tl, cls)], [(k, lab, c) for k, lab, c, _ in PARTS], section_avg=False)
 
 
 def fig_before_action():
@@ -403,7 +397,7 @@ def fig_before_action():
         b.append(text(left - 12, y + bh / 2 + 5, label, HEADING, INK, 700, "end"))
         x = left
         for k, _, color, _ in PARTS:
-            seg = xs(s[k]) - left
+            seg = xs(s[k] / 1e3) - left
             if seg > 0:
                 b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
             x += seg

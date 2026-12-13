@@ -100,8 +100,6 @@ Both run in BF16. AI is the arithmetic intensity, the FLOPs a part does per byte
     - One denoising step: π0 $0.62 + 0.01$ GB of weights, 0.30 for the cache, 0.18 for the attention scores and 0.12 for the other activations, 1.24 GB. π0.5 $0.62 + 0.47 + 0.01$, 0.36, 0.21 and 0.12, 1.78 GB. $1.78 \div 1.24 \approx 1.4\times$
     - Totals: π0 $4.35 + 12.35 + 12.43 \approx 29.1$ GB, π0.5 $4.35 + 14.52 + 17.83 \approx 36.7$ GB
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
-    - Roofline time per π0 step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: RTX 4090 $4.3 + 20.2 + 12.3 \approx 36.8$ ms, Thor $16.0 + 45.2 + 45.5 \approx 107$ ms
-    - Roofline time per π0.5 step: RTX 4090 $4.3 + 24.1 + 17.7 \approx 46.1$ ms, Thor $16.0 + 53.2 + 65.3 \approx 134$ ms
 
 
 

@@ -161,7 +161,7 @@ def fig_vae():
                 frame(b, x, y, 42, VID)
 
     G = 75                                                   # the gap between two encoder levels, where the layer is named
-    space, time_down, time_up = ["3 × 3 conv,", "stride 2"], ["time conv,", "stride 2"], ["time conv,", "2× frames"]
+    space = ["3 × 3 conv,", "stride 2"]
 
     # encoder
     b += [text(16, 30, "Encoder", HEADING, INK, 700), text(94, 30, "54M parameters, 2 residual blocks per level", SMALL, MUTED)]
@@ -170,7 +170,7 @@ def fig_vae():
     b += [text(44, cy + 46, "33 images", SMALL, INK, 700, "middle"), text(44, cy + 62, "224 × 224 × 3", SMALL, MUTED, anchor="middle")]
     _arrow(b, 72, cy, 84, cy)
     x = level(84, cy, 104, 224, 96, 33)
-    for h, size, ch, t, below in ((84, 112, 192, 33, ()), (64, 56, 384, 17, time_down), (56, 28, 384, 9, ())):
+    for h, size, ch, t, below in ((84, 112, 192, 33, ()), (64, 56, 384, 17, ()), (56, 28, 384, 9, ())):
         ops(x, x + G, cy, space, below)
         x = level(x + G, cy, h, size, ch, t)
     _arrow(b, x, cy, x + 14, cy)
@@ -195,7 +195,7 @@ def fig_vae():
     _box(b, 184, cy - 26, 80, STEP_H, VAE, "Attention", "per frame")
     _arrow(b, 264, cy, 278, cy)
     x = level(278, cy, 56, 28, 384, 9)
-    for h, size, ch, t, below in ((64, 56, 384, 17, time_up), (84, 112, 192, 33, time_up), (104, 224, 96, 33, ())):
+    for h, size, ch, t, below in ((64, 56, 384, 17, ()), (84, 112, 192, 33, ()), (104, 224, 96, 33, ())):
         ops(x, x + 80, cy, ["2× up,", "3 × 3 conv"], below)
         x = level(x + 80, cy, h, size, ch, t)
     _arrow(b, x, cy, x + 14, cy)

@@ -273,13 +273,6 @@ def split(run):
     return ms
 
 
-def fig_measured_s(panels, ylabel):
-    """ve.fig_measured in seconds: its tick steps stop at 1000, below a chunk's 12 to 16 s in ms."""
-    s = cp.ov.ve.fig_measured([(t, [(g, None, [v / 1e3 for v in ms])]) for t, (g, ms) in panels], ylabel,
-                              parts=[(lab, c) for _, lab, c, _ in PARTS])
-    return s.replace(" ms</text>", " s</text>")
-
-
 def fig_time_per_chunk():
     """3.2: Thor's first chunk and a later chunk with a full cache, stacked by part."""
     d = results("nvidia-thor")
@@ -287,10 +280,10 @@ def fig_time_per_chunk():
     panels = []
     for case, name in (("first-chunk", "First chunk"), ("later-chunk", "Later chunk")):
         r, ms = runs[case], split(runs[case])
-        panels.append((name, ("Thor", [ms[k] for k, _, _, _ in PARTS])))
+        panels.append((name, [("Thor", None, [ms[k] for k, _, _, _ in PARTS])]))
         print(f"Thor {name}: {r['median_ms']:.0f} ms, p95 {r['p95_ms']:.0f}, n {r['iters']}, peak {r['peak_allocated_bytes'] / 2**30:.2f} GiB,",
               {k: round(v, 1) for k, v in ms.items()})
-    return fig_measured_s(panels, "Time per chunk (s)")
+    return cp.ov.ve.fig_measured(panels, "Time per chunk (s)", parts=[(lab, c) for _, lab, c, _ in PARTS])
 
 
 def labelled(tl):

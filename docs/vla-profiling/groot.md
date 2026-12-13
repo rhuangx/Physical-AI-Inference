@@ -100,7 +100,6 @@ The released policy runs in BF16. AI is the arithmetic intensity, the FLOPs a pa
     - Totals: vision encoder $0.81 + 0.97 \approx 1.78$ GB, language model $1.61 + 0.50 + 0.67 \approx 2.78$ GB, action $0.49 + 9.73 \approx 10.22$ GB, 14.8 GB in all
     - Intensity: $349.5 \div 1.78 \approx 196$, $317.5 \div 2.78 \approx 114$, $450.8 \div 10.22 \approx 44$ and $1{,}118 \div 14.8 \approx 76$ FLOP/byte
     - BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945
-    - Roofline time per step, $\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})$ for each of the three blocks, added up: RTX 4090 $2.1 + 2.8 + 10.1 \approx 15.0$ ms, Thor $6.5 + 10.2 + 37.4 \approx 54.1$ ms
 
 
 

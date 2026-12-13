@@ -194,7 +194,6 @@ def fig_denoising():
 # ---------------------------------------------------------------- section 3
 
 import json  # noqa: E402
-import re  # noqa: E402
 
 import charts  # noqa: E402 (common/ is on the path once the script above is loaded)
 import plot_style  # noqa: E402
@@ -222,23 +221,21 @@ def split(run):
 
 
 def fig_measured():
-    """3.2: Thor's call at each position of the cache's cycle and the cycle's average, stacked by part. The shared
-    chart's axis is in ms with ticks up to 1000 ms, so it is given seconds and its value labels are renamed to s."""
+    """3.2: Thor's call at each position of the cache's cycle and the cycle's average, stacked by part."""
     r = runs()
     panels = []
     for case, name in ROWS:
         ms = split(r[case])
-        panels.append((name, [("Thor", None, [ms[k] / 1e3 for k, _, _ in PARTS])]))
+        panels.append((name, [("Thor", None, [ms[k] for k, _, _ in PARTS])]))
         print(f"{name}: {r[case]['median_ms']:.0f} ms, p95 {r[case]['p95_ms']:.0f},", {k: round(v, 1) for k, v in ms.items()})
     print(f"peak allocated {r['cycle-average']['peak_allocated_bytes'] / 2**30:.1f} GiB")
-    chart = cp.ov.ve.fig_measured(panels, "Time per call (s)", parts=[(lab, c) for _, lab, c in PARTS])
-    return re.sub(r"(\d) ms</text>", r"\1 s</text>", chart)
+    return cp.ov.ve.fig_measured(panels, "Time per call (s)", parts=[(lab, c) for _, lab, c in PARTS])
 
 
 def fig_timeline():
     """3.3: Thor's kernels over one whole cycle of 4 calls. Kernels replayed from a CUDA graph (the compiled umt5-xxl,
     CLIP and VAE encoder) were recorded with 0 FLOPs and 0 bytes, so they are drawn as having no estimate. Each call's
-    number is written under the axis, and the axis end is given in seconds."""
+    number is written under the axis."""
     (label, tl), = [t for t in cp.ov.ve.load_timelines(RESULTS, "dreamzero-b1") if t[0] == "Thor"]
     for k in tl["kernels"]:
         if k[3] == 0 and k[4] == 0:
@@ -251,7 +248,6 @@ def fig_timeline():
     chart = charts.fig_timeline_split([(label, tl, cls)], classes, unknown="No estimate")
     ks, peaks = tl["kernels"], tl["peaks"]
     span = ks[-1][0] + ks[-1][1]
-    chart = chart.replace(f">{span / 1e3:.1f} ms<", f">{span / 1e6:.1f} s<")
     left, pw, y = 190, plot_style.WIDTH - 190 - 84, 70 + 2 * 42 + 34 + 16
     bounds = [ks[c["first_kernel"]][0] for c in tl["calls"]] + [span]
     marks = [text(left + (a + z) / 2 / span * pw, y, f"Call {c['position']}", SMALL, MUTED, 600, "middle")

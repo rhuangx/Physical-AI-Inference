@@ -285,9 +285,14 @@ def fig_roofline_bars(panels, ylabel, pw=284, parts=None):
 def fig_measured(panels, ylabel, parts=None):
     """Measured times only, from fig_roofline_bars' panels, as horizontal bars stacked by part on one shared time axis:
     one row per GPU, under a heading per panel when there is more than one. Bars of a GPU the model does not fit are
-    left out. ylabel names the time axis."""
+    left out. ylabel names the time axis. Times are given in ms: when the longest bar is 10 s or more, the axis and the
+    totals are written in seconds and a ylabel ending in "(ms)" ends in "(s)"."""
     parts = parts or [(lab, c) for _, lab, c in OP_CLASSES[:2]]
     panels = [(title, [(g, t) for g, _, t in bars if t is not None]) for title, bars in panels]
+    unit = "s" if max(sum(t) for _, bars in panels for _, t in bars) >= 1e4 else "ms"
+    if unit == "s":
+        panels = [(title, [(g, [v / 1e3 for v in t]) for g, t in bars]) for title, bars in panels]
+        ylabel = ylabel[:-4] + "(s)" if ylabel.endswith("(ms)") else ylabel
     if len(panels) > 1 and all(len(bars) == 1 for _, bars in panels):     # one GPU per panel: the panel names label the rows
         panels = [("", [(title, bars[0][1]) for title, bars in panels])]
     many = len(panels) > 1
@@ -311,7 +316,7 @@ def fig_measured(panels, ylabel, parts=None):
                 if seg > 0:
                     b.append(f'<rect x="{x:.1f}" y="{y}" width="{max(seg - 1.2, 0.5):.1f}" height="{bh}" rx="3" fill="{color}"/>')
                 x += seg
-            b.append(text(x + 8, y + bh / 2 + 5, f"{num(sum(terms))} ms", LABEL, INK, 700))
+            b.append(text(x + 8, y + bh / 2 + 5, f"{num(sum(terms))} {unit}", LABEL, INK, 700))
             y += bh + gap
         y += 10 if many else 0
     b += [line(left, y, left + pw, y, MUTED), text(left + pw / 2, y + 34, ylabel, SMALL, MUTED, anchor="middle")]
