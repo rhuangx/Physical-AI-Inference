@@ -6,14 +6,7 @@ Profiling vision-language-action model (VLA) and world-action model (WAM) infere
 
 📖 **Website**: <https://rhuangx.github.io/Physical-AI-Inference/>
 
-## About Planning
-
-- **GPU Fundamentals**: what's inside the two GPUs, and the roofline at batch size 1
-- **Model Building Blocks**: vision encoders, language models and diffusion, each estimated and then measured
-- **VLA Profiling**: from RT-1 to GR00T N1.7, where each model's time goes on Thor
-- **WAM Profiling**: six World Action Models, what they generate before acting and whether they keep up with the robot
-
-## Why Write This?
+## Why Write This
 
 After reading papers on VLAs and WAMs, I couldn't find many write-ups that compare their latency across models, or that explain where the time goes. So I started estimating it from first principles, then profiling the released code kernel by kernel to see where my intuition held and where it broke.
 
