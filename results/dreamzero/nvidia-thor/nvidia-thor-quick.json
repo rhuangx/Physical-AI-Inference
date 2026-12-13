@@ -1,0 +1,456 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "transformer_engine": "2.15.0+42b84005",
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T20:41:10.726143+00:00",
+    "quick": true,
+    "dtype": "bfloat16",
+    "warmup_cycles": 2,
+    "cycles": 1,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "72a76232090a56e4cfe23430601dabf2faaed059",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "42"
+  },
+  "settings": {
+    "enable_dit_cache": "true",
+    "attention_backend_env": "TE",
+    "attention_backends": [
+      "TE"
+    ],
+    "transformer_engine_available": true,
+    "flash_attn_2_available": true,
+    "recompile_limit": 800,
+    "world_size": 1,
+    "ip_size": 1,
+    "eval_bf16": true,
+    "dtype": "torch.bfloat16",
+    "num_inference_steps": 16,
+    "dit_step_mask": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true
+    ],
+    "transformer_runs": 8,
+    "dynamic_cache_schedule": false,
+    "cfg_scale": 5.0,
+    "sigma_shift": 5.0,
+    "seed": 1140,
+    "num_frames": 33,
+    "num_frame_per_block": 2,
+    "local_attn_size": 9,
+    "cycle_calls": 4,
+    "action_horizon": 24,
+    "tiled": false,
+    "trt_engine": false,
+    "frames_per_chunk": 4,
+    "image_resolution": [
+      180,
+      320
+    ],
+    "prompt": "pick up the cup and put it in the bowl",
+    "port": 5000,
+    "model_path": "/home/richard/.cache/vla-profiling/dreamzero/DreamZero-DROID",
+    "te_compat": {
+      "adapter": true,
+      "transformer_engine": "2.15.0+42b84005"
+    },
+    "built_in": "bfloat16"
+  },
+  "model": {
+    "params": {
+      "transformer": 16484292448,
+      "text_encoder": 5680910336,
+      "image_encoder": 632076801,
+      "vae": 126892531
+    },
+    "weight_bytes": 45848344232,
+    "allocated_after_load_bytes": 45848377856,
+    "load_s": 273.3412722009234
+  },
+  "first_call_s": 223.89108107902575,
+  "warmup_calls": [
+    {
+      "ms": 223891.08107902575,
+      "position": 1,
+      "start_frame_before": 0,
+      "start_frame_after": 3,
+      "phase": "first"
+    },
+    {
+      "ms": 101323.04317795206,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "warmup"
+    },
+    {
+      "ms": 22349.797719041817,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "warmup"
+    },
+    {
+      "ms": 22959.110487019643,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "warmup"
+    },
+    {
+      "ms": 20197.217538021505,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "warmup"
+    },
+    {
+      "ms": 21291.70606401749,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "warmup"
+    },
+    {
+      "ms": 22204.661927069537,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "warmup"
+    },
+    {
+      "ms": 23186.800716095604,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "warmup"
+    }
+  ],
+  "runs": [
+    {
+      "case": "call-1",
+      "position": 1,
+      "starts_over": true,
+      "iters": 1,
+      "median_ms": 20184.491736930795,
+      "p95_ms": 20184.491736930795,
+      "min_ms": 20184.491736930795,
+      "mean_ms": 20184.491736930795,
+      "times_ms": [
+        20184.492
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 144.28534698486328
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 1189.2718505859375
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 991.388916015625
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 17837.575927734375
+        }
+      },
+      "other_ms": 21.969695609994233,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 76841746432
+    },
+    {
+      "case": "call-2",
+      "position": 2,
+      "starts_over": false,
+      "iters": 1,
+      "median_ms": 21401.248055975884,
+      "p95_ms": 21401.248055975884,
+      "min_ms": 21401.248055975884,
+      "mean_ms": 21401.248055975884,
+      "times_ms": [
+        21401.248
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 144.461181640625
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 310.7823791503906
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2302.2646484375
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 18627.063232421875
+        }
+      },
+      "other_ms": 16.676614325493574,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 76841746432
+    },
+    {
+      "case": "call-3",
+      "position": 3,
+      "starts_over": false,
+      "iters": 1,
+      "median_ms": 22333.203030051664,
+      "p95_ms": 22333.203030051664,
+      "min_ms": 22333.203030051664,
+      "mean_ms": 22333.203030051664,
+      "times_ms": [
+        22333.203
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 143.9949493408203
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 307.8577575683594
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2391.15283203125
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 19470.399658203125
+        }
+      },
+      "other_ms": 19.79783290810883,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 76841746432
+    },
+    {
+      "case": "call-4",
+      "position": 4,
+      "starts_over": false,
+      "iters": 1,
+      "median_ms": 23338.23107101489,
+      "p95_ms": 23338.23107101489,
+      "min_ms": 23338.23107101489,
+      "mean_ms": 23338.23107101489,
+      "times_ms": [
+        23338.231
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 144.7000274658203
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 310.4158020019531
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2501.43798828125
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 20362.6474609375
+        }
+      },
+      "other_ms": 19.029792328365147,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 76841746432
+    },
+    {
+      "case": "cycle-average",
+      "calls_per_cycle": 4,
+      "iters": 1,
+      "median_ms": 21814.293473493308,
+      "p95_ms": 21814.293473493308,
+      "min_ms": 21814.293473493308,
+      "mean_ms": 21814.293473493308,
+      "times_ms": [
+        21814.293
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "median_ms": 144.36037635803223
+        },
+        "VAE encode and CLIP": {
+          "median_ms": 529.5819473266602
+        },
+        "cache update": {
+          "median_ms": 2046.5610961914062
+        },
+        "denoising": {
+          "median_ms": 19074.42156982422
+        }
+      },
+      "other_ms": 19.368483792990446,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 872,
+        "interval_ms": 100.0
+      },
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 76841746432
+    }
+  ],
+  "calls": [
+    {
+      "ms": 20184.491736930795,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 144.28534698486328
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1189.2718505859375
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 991.388916015625
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17837.575927734375
+        }
+      }
+    },
+    {
+      "ms": 21401.248055975884,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 144.461181640625
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 310.7823791503906
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2302.2646484375
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18627.063232421875
+        }
+      }
+    },
+    {
+      "ms": 22333.203030051664,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 143.9949493408203
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 307.8577575683594
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2391.15283203125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19470.399658203125
+        }
+      }
+    },
+    {
+      "ms": 23338.23107101489,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 144.7000274658203
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 310.4158020019531
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2501.43798828125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20362.6474609375
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "49.38",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "66"
+  }
+}

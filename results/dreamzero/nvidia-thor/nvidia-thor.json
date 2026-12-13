@@ -1,0 +1,876 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "transformer_engine": "2.15.0+42b84005",
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T20:54:59.315766+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup_cycles": 2,
+    "cycles": 5,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "72a76232090a56e4cfe23430601dabf2faaed059",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.75",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "58"
+  },
+  "settings": {
+    "enable_dit_cache": "true",
+    "attention_backend_env": "TE",
+    "attention_backends": [
+      "TE"
+    ],
+    "transformer_engine_available": true,
+    "flash_attn_2_available": true,
+    "recompile_limit": 800,
+    "world_size": 1,
+    "ip_size": 1,
+    "eval_bf16": true,
+    "dtype": "torch.bfloat16",
+    "num_inference_steps": 16,
+    "dit_step_mask": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true
+    ],
+    "transformer_runs": 8,
+    "dynamic_cache_schedule": false,
+    "cfg_scale": 5.0,
+    "sigma_shift": 5.0,
+    "seed": 1140,
+    "num_frames": 33,
+    "num_frame_per_block": 2,
+    "local_attn_size": 9,
+    "cycle_calls": 4,
+    "action_horizon": 24,
+    "tiled": false,
+    "trt_engine": false,
+    "frames_per_chunk": 4,
+    "image_resolution": [
+      180,
+      320
+    ],
+    "prompt": "pick up the cup and put it in the bowl",
+    "port": 5000,
+    "model_path": "/home/richard/.cache/vla-profiling/dreamzero/DreamZero-DROID",
+    "te_compat": {
+      "adapter": true,
+      "transformer_engine": "2.15.0+42b84005"
+    },
+    "built_in": "bfloat16"
+  },
+  "model": {
+    "params": {
+      "transformer": 16484292448,
+      "text_encoder": 5680910336,
+      "image_encoder": 632076801,
+      "vae": 126892531
+    },
+    "weight_bytes": 45848344232,
+    "allocated_after_load_bytes": 45848377856,
+    "load_s": 329.41779758792836
+  },
+  "first_call_s": 39.30492599005811,
+  "warmup_calls": [
+    {
+      "ms": 39304.92599005811,
+      "position": 1,
+      "start_frame_before": 0,
+      "start_frame_after": 3,
+      "phase": "first"
+    },
+    {
+      "ms": 23419.830604922026,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "warmup"
+    },
+    {
+      "ms": 21533.798116026446,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "warmup"
+    },
+    {
+      "ms": 23447.181483032182,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "warmup"
+    },
+    {
+      "ms": 19969.14832794573,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "warmup"
+    },
+    {
+      "ms": 21040.691416012123,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "warmup"
+    },
+    {
+      "ms": 21957.83644297626,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "warmup"
+    },
+    {
+      "ms": 22944.30705497507,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "warmup"
+    }
+  ],
+  "runs": [
+    {
+      "case": "call-1",
+      "position": 1,
+      "starts_over": true,
+      "iters": 5,
+      "median_ms": 20004.197483998723,
+      "p95_ms": 20058.080559945665,
+      "min_ms": 19985.35982600879,
+      "mean_ms": 20010.098601784557,
+      "times_ms": [
+        20058.081,
+        19985.36,
+        19991.193,
+        20004.197,
+        20011.663
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 148.73651123046875
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 1194.056640625
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 987.6104125976562
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 17654.0576171875
+        }
+      },
+      "other_ms": 19.736302358098328,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 77156319232
+    },
+    {
+      "case": "call-2",
+      "position": 2,
+      "starts_over": false,
+      "iters": 5,
+      "median_ms": 21215.421944041736,
+      "p95_ms": 21240.288731991313,
+      "min_ms": 21195.84109506104,
+      "mean_ms": 21217.531162616797,
+      "times_ms": [
+        21240.289,
+        21215.422,
+        21195.841,
+        21220.982,
+        21215.122
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 149.49996948242188
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 308.79461669921875
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2284.225830078125
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 18457.927978515625
+        }
+      },
+      "other_ms": 14.973549266345799,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 77156319232
+    },
+    {
+      "case": "call-3",
+      "position": 3,
+      "starts_over": false,
+      "iters": 5,
+      "median_ms": 22116.84953805525,
+      "p95_ms": 22167.102711973712,
+      "min_ms": 22068.592227064073,
+      "mean_ms": 22118.690015003085,
+      "times_ms": [
+        22068.592,
+        22135.326,
+        22167.103,
+        22116.85,
+        22105.58
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 147.9356460571289
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 309.2176208496094
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2374.946533203125
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 19270.43701171875
+        }
+      },
+      "other_ms": 14.312726226635277,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 77156319232
+    },
+    {
+      "case": "call-4",
+      "position": 4,
+      "starts_over": false,
+      "iters": 5,
+      "median_ms": 23140.619421959855,
+      "p95_ms": 23210.451291990466,
+      "min_ms": 23090.028328006156,
+      "mean_ms": 23145.764988008887,
+      "times_ms": [
+        23140.619,
+        23090.028,
+        23151.551,
+        23210.451,
+        23136.175
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "median_ms": 149.04694366455078
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "median_ms": 309.3026428222656
+        },
+        "cache update": {
+          "calls": 1,
+          "median_ms": 2479.110595703125
+        },
+        "denoising": {
+          "calls": 8,
+          "median_ms": 20190.54541015625
+        }
+      },
+      "other_ms": 12.613829613663256,
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 77156319232
+    },
+    {
+      "case": "cycle-average",
+      "calls_per_cycle": 4,
+      "iters": 5,
+      "median_ms": 21626.42189775943,
+      "p95_ms": 21638.120200514095,
+      "min_ms": 21606.53397825081,
+      "mean_ms": 21623.02119185333,
+      "times_ms": [
+        21626.895,
+        21606.534,
+        21626.422,
+        21638.12,
+        21617.135
+      ],
+      "stages": {
+        "umt5-xxl": {
+          "median_ms": 148.8384075164795
+        },
+        "VAE encode and CLIP": {
+          "median_ms": 530.8541564941406
+        },
+        "cache update": {
+          "median_ms": 2031.0682525634766
+        },
+        "denoising": {
+          "median_ms": 18897.967163085938
+        }
+      },
+      "other_ms": 17.693918099394068,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 4321,
+        "interval_ms": 100.0
+      },
+      "peak_allocated_bytes": 70411692544,
+      "peak_reserved_bytes": 77156319232
+    }
+  ],
+  "calls": [
+    {
+      "ms": 20058.080559945665,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.73299407958984
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1187.9354248046875
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 990.461669921875
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17710.884033203125
+        }
+      }
+    },
+    {
+      "ms": 21240.288731991313,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 149.49996948242188
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 308.130126953125
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2292.359130859375
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18473.489990234375
+        }
+      }
+    },
+    {
+      "ms": 22068.592227064073,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 147.9356460571289
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.6391296386719
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2374.946533203125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19216.94921875
+        }
+      }
+    },
+    {
+      "ms": 23140.619421959855,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 149.18502044677734
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 308.3154296875
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2477.1484375
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20190.54541015625
+        }
+      }
+    },
+    {
+      "ms": 19985.35982600879,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.8245086669922
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1194.056640625
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 988.7009887695312
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17629.7021484375
+        }
+      }
+    },
+    {
+      "ms": 21215.421944041736,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.25823974609375
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 308.79461669921875
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2284.225830078125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18457.927978515625
+        }
+      }
+    },
+    {
+      "ms": 22135.325814946555,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 147.35462188720703
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.2176208496094
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2380.208251953125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19282.48291015625
+        }
+      }
+    },
+    {
+      "ms": 23090.028328006156,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 147.54368591308594
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 312.51495361328125
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2485.21533203125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20127.60693359375
+        }
+      }
+    },
+    {
+      "ms": 19991.19253293611,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.73651123046875
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1190.1837158203125
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 986.1085205078125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17646.51025390625
+        }
+      }
+    },
+    {
+      "ms": 21195.84109506104,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 150.37535858154297
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 308.30096435546875
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2275.837158203125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18444.7080078125
+        }
+      }
+    },
+    {
+      "ms": 22167.102711973712,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 151.03376007080078
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.4877624511719
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2373.356201171875
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19316.8876953125
+        }
+      }
+    },
+    {
+      "ms": 23151.55125106685,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.26831817626953
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.3026428222656
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2481.022705078125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20196.9345703125
+        }
+      }
+    },
+    {
+      "ms": 20004.197483998723,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 147.38339233398438
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1195.662109375
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 986.950439453125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17654.0576171875
+        }
+      }
+    },
+    {
+      "ms": 21220.98248801194,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.93535614013672
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 310.3214111328125
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2274.735595703125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18470.6611328125
+        }
+      }
+    },
+    {
+      "ms": 22116.84953805525,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 147.1945571899414
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.14801025390625
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2374.6474609375
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19270.43701171875
+        }
+      }
+    },
+    {
+      "ms": 23210.451291990466,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 149.04694366455078
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.3137512207031
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2479.110595703125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20257.421875
+        }
+      }
+    },
+    {
+      "ms": 20011.662606033497,
+      "position": 1,
+      "start_frame_before": 9,
+      "start_frame_after": 3,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 149.54019165039062
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 1195.74853515625
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 987.6104125976562
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 17658.564208984375
+        }
+      }
+    },
+    {
+      "ms": 21215.12155397795,
+      "position": 2,
+      "start_frame_before": 3,
+      "start_frame_after": 5,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 149.93702697753906
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 310.6838684082031
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2285.473876953125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 18453.93017578125
+        }
+      }
+    },
+    {
+      "ms": 22105.579782975838,
+      "position": 3,
+      "start_frame_before": 5,
+      "start_frame_after": 7,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 148.6927947998047
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 309.1346740722656
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2377.20703125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 19251.779296875
+        }
+      }
+    },
+    {
+      "ms": 23136.174647021107,
+      "position": 4,
+      "start_frame_before": 7,
+      "start_frame_after": 9,
+      "phase": "timed",
+      "stages": {
+        "umt5-xxl": {
+          "calls": 2,
+          "ms": 152.5305938720703
+        },
+        "VAE encode and CLIP": {
+          "calls": 1,
+          "ms": 307.84954833984375
+        },
+        "cache update": {
+          "calls": 1,
+          "ms": 2473.981689453125
+        },
+        "denoising": {
+          "calls": 8,
+          "ms": 20186.5908203125
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "47.80",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "72"
+  }
+}

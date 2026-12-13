@@ -1,0 +1,200 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 8000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense FP32, CUDA cores"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "cudnn": 92200,
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T21:39:28.573181+00:00",
+    "quick": true,
+    "dtype": "float32",
+    "warmup_calls": 1,
+    "calls": 1,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "876eb91ae3bb66a9bf1f10eb67092740aa928e7d",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "39"
+  },
+  "settings": {
+    "mpc_args": {
+      "rollout": 2,
+      "samples": 400,
+      "topk": 10,
+      "cem_steps": 10,
+      "momentum_mean": 0.15,
+      "momentum_std": 0.15,
+      "maxnorm": 0.05,
+      "verbose": true
+    },
+    "normalize_reps": true,
+    "tokens_per_frame": 256,
+    "device": "cuda:0",
+    "crop_size": 256,
+    "dtypes": [
+      "torch.float32"
+    ],
+    "encoder": {
+      "embed_dim": 1408,
+      "depth": 40,
+      "num_heads": 22,
+      "patch_size": 16,
+      "tubelet_size": 2,
+      "use_rope": true,
+      "training": true,
+      "params": 1012173952
+    },
+    "predictor": {
+      "embed_dim": 1024,
+      "depth": 24,
+      "num_heads": 16,
+      "is_frame_causal": true,
+      "use_extrinsics": false,
+      "training": true,
+      "params": 305220992
+    },
+    "tf32": {
+      "matmul_allow_tf32": false,
+      "float32_matmul_precision": "highest",
+      "cudnn_allow_tf32": true,
+      "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0",
+      "NVIDIA_TF32_OVERRIDE": null
+    },
+    "grad_enabled_in_call": false
+  },
+  "model": {
+    "params": {
+      "encoder": 1012173952,
+      "predictor": 305220992
+    },
+    "weight_bytes": 5269579776,
+    "allocated_after_load_bytes": 5269579776,
+    "load_s": 27.306358137982897
+  },
+  "first_call_s": 487.21132419095375,
+  "warmup_calls": [
+    {
+      "ms": 487211.32419095375,
+      "action": [
+        0.0476,
+        -0.04998,
+        -0.04998,
+        0.0,
+        0.0,
+        0.0,
+        0.74989
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "case": "planning-call",
+      "actions_per_call": 1,
+      "iters": 1,
+      "median_ms": 486811.85634306166,
+      "p95_ms": 486811.85634306166,
+      "min_ms": 486811.85634306166,
+      "mean_ms": 486811.85634306166,
+      "times_ms": [
+        486811.856
+      ],
+      "stages": {
+        "ViT-g encoder": {
+          "calls": 1,
+          "median_ms": 140.73817443847656,
+          "per_call_ms": 140.73817443847656
+        },
+        "predictor step 1": {
+          "calls": 10,
+          "median_ms": 159431.2255859375,
+          "per_call_ms": 15943.12255859375
+        },
+        "predictor step 2": {
+          "calls": 10,
+          "median_ms": 326216.423828125,
+          "per_call_ms": 32621.6423828125
+        },
+        "pose update": {
+          "calls": 20,
+          "median_ms": 460.96038246154785,
+          "per_call_ms": 23.048019123077392
+        }
+      },
+      "other_ms": 562.5083720991388,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 4864,
+        "interval_ms": 100.0
+      },
+      "peak_allocated_bytes": 19928660992,
+      "peak_reserved_bytes": 22955425792
+    }
+  ],
+  "calls": [
+    {
+      "ms": 486811.85634306166,
+      "action": [
+        -0.0,
+        -0.04998,
+        -0.04996,
+        0.0,
+        0.0,
+        0.0,
+        0.74954
+      ],
+      "stages": {
+        "ViT-g encoder": {
+          "calls": 1,
+          "ms": 140.73817443847656
+        },
+        "predictor step 1": {
+          "calls": 10,
+          "ms": 159431.2255859375
+        },
+        "pose update": {
+          "calls": 20,
+          "ms": 460.96038246154785
+        },
+        "predictor step 2": {
+          "calls": 10,
+          "ms": 326216.423828125
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "39.12",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "61"
+  }
+}

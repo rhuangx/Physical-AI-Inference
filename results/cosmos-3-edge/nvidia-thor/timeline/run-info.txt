@@ -1,0 +1,11 @@
+date_utc: 2026-12-12T23:57:00Z
+git_commit: eb36c36cfcea81cafb916713f83b862af8d9cfc1
+git_dirty_profiling: 0
+host: b0c4ffa373d4
+gpu: NVIDIA Thor
+code: NVIDIA/cosmos-framework@928e85f60a63605b73fd7e505f0c4727fe5d4e8b, cosmos_framework/scripts/action_policy_server_robolab.py
+checkpoint: nvidia/Cosmos3-Edge-Policy-DROID@acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab
+vae the tokenizer loader fetches: Wan-AI/Wan2.2-TI2V-5B@921dbaf3f1674a56f47e83fb80a34bac8a8f203e, Wan2.2_VAE.pth
+launch: python -m cosmos_framework.scripts.action_policy_server_robolab --checkpoint-path nvidia/Cosmos3-Edge-Policy-DROID, websocket layer left out
+container: nvcr.io/nvidia/pytorch:26.05-py3
+note: bench.py hands the server's generate_samples_from_batch call to the pipeline's executor, where the released layout moved it (same method, same arguments)

@@ -1,0 +1,3987 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T23:19:44.791131+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup_chunks": 3,
+    "episodes": 5,
+    "chunks_per_episode": 20,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "1ab639be574dabba65bbf46ae58876cc738f55d2",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.75",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "53"
+  },
+  "model": {
+    "params": {
+      "transformer": 5088872670,
+      "text_encoder": 5680910336,
+      "vae": 704688668
+    },
+    "weight_bytes": {
+      "transformer": 10220151228,
+      "text_encoder": 11361820672,
+      "vae": 1409377336
+    },
+    "allocated_after_load_bytes": 22991365632,
+    "peak_allocated_during_load_bytes": 23390640640,
+    "load_s": 15.999755160999484
+  },
+  "first_chunk_s": 13.094821873120964,
+  "warmup_chunks": [
+    {
+      "position": 1,
+      "reset_ms": 556.598108028993,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12538.22376509197,
+      "ms": 13094.821873120964,
+      "frame_st_id_after": 0,
+      "phase": "warmup"
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 483.82208100520074,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12417.309710988775,
+      "ms": 12901.131791993976,
+      "frame_st_id_after": 4,
+      "phase": "warmup"
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 445.10954595170915,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12542.43019304704,
+      "ms": 12987.539738998748,
+      "frame_st_id_after": 8,
+      "phase": "warmup"
+    }
+  ],
+  "settings": {
+    "config_name": "libero",
+    "port": 29056,
+    "infer_mode": "server",
+    "model_path": "/home/richard/.cache/lingbot-va/lingbot-va-posttrain-libero-long",
+    "save_root": "/home/richard/.cache/vla-profiling/lingbot-va/visualization",
+    "param_dtype": "torch.bfloat16",
+    "enable_offload": false,
+    "num_inference_steps": 20,
+    "action_num_inference_steps": 50,
+    "video_exec_step": -1,
+    "guidance_scale": 5,
+    "action_guidance_scale": 1,
+    "use_cfg": true,
+    "snr_shift": 5.0,
+    "action_snr_shift": 0.05,
+    "attn_window": 30,
+    "frame_chunk_size": 4,
+    "height": 128,
+    "width": 128,
+    "action_dim": 30,
+    "action_per_frame": 4,
+    "used_action_channel_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "obs_cam_keys": [
+      "observation.images.agentview_rgb",
+      "observation.images.eye_in_hand_rgb"
+    ],
+    "env_type": "none",
+    "patch_size": [
+      1,
+      2,
+      2
+    ],
+    "latent_hw": [
+      8,
+      16
+    ],
+    "attn_mode_config": "torch",
+    "attn_ops": [
+      "custom_sdpa"
+    ],
+    "fsdp": true,
+    "world_size": 1,
+    "transformer_param_dtypes": [
+      "torch.bfloat16",
+      "torch.float32"
+    ],
+    "text_encoder": {
+      "dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    "vae": {
+      "dtype": "torch.bfloat16",
+      "device": "cuda:0"
+    },
+    "cache_shape": [
+      2,
+      2160,
+      24,
+      128
+    ],
+    "cache_tokens": 2160,
+    "flash_attn": {
+      "import_errors": {
+        "flash_attn_interface": "ModuleNotFoundError: No module named 'flash_attn_interface'"
+      },
+      "module": "flash_attn",
+      "version": "2.7.4.post1"
+    },
+    "torchao_hidden_from_diffusers": true,
+    "prompt": "put both the alphabet soup and the tomato sauce in the basket",
+    "sdpa_backends_enabled": {
+      "flash": true,
+      "mem_efficient": true,
+      "cudnn": true,
+      "math": true
+    }
+  },
+  "runs": [
+    {
+      "case": "first-chunk",
+      "position": 1,
+      "iters": 5,
+      "median_ms": 12495.151287061162,
+      "p95_ms": 12542.259103036486,
+      "min_ms": 12437.858934979886,
+      "mean_ms": 12494.079096242785,
+      "times_ms": [
+        12542.259,
+        12515.367,
+        12479.759,
+        12495.151,
+        12437.859
+      ],
+      "reset_median_ms": 361.2554499413818,
+      "infer_median_ms": 12131.657441030256,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "median_ms": 358.20123291015625
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 9.521344184875488
+        },
+        "cache update": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 3841.2002563476562
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8252.134674072266
+        }
+      },
+      "other_ms": 34.09377954620868,
+      "cache_tokens_before_infer": [
+        0
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "later-chunk",
+      "positions": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "cache_full": true,
+      "iters": 25,
+      "median_ms": 15485.3566250531,
+      "p95_ms": 15581.819626968354,
+      "min_ms": 15397.758034989238,
+      "mean_ms": 15501.605581580661,
+      "times_ms": [
+        15616.806,
+        15518.07,
+        15581.82,
+        15516.007,
+        15544.093,
+        15472.106,
+        15449.752,
+        15545.231,
+        15397.758,
+        15453.008,
+        15538.413,
+        15550.617,
+        15480.585,
+        15477.954,
+        15482.459,
+        15485.357,
+        15532.796,
+        15510.468,
+        15478.734,
+        15482.655,
+        15476.704,
+        15470.871,
+        15538.931,
+        15491.33,
+        15447.615
+      ],
+      "kv_cache_median_ms": 493.4910220326856,
+      "infer_median_ms": 14996.485046925955,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.8482894897461
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 406.8024597167969
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4725.595550537109
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10255.519119262695
+        }
+      },
+      "other_ms": 30.59120604675263,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312,
+      "samples": {
+        "source": "nvml",
+        "note": "the GPU reported no clocks",
+        "n": 14366,
+        "interval_ms": 100.0
+      }
+    },
+    {
+      "case": "chunk-2",
+      "position": 2,
+      "iters": 5,
+      "median_ms": 12858.262643916532,
+      "p95_ms": 12908.266469021328,
+      "min_ms": 12827.867761952803,
+      "mean_ms": 12860.068055614829,
+      "times_ms": [
+        12833.49,
+        12872.454,
+        12858.263,
+        12908.266,
+        12827.868
+      ],
+      "kv_cache_median_ms": 409.8842350067571,
+      "infer_median_ms": 12453.812450985424,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 50.70947265625
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 343.5679626464844
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 3958.2649536132812
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8466.524459838867
+        }
+      },
+      "other_ms": 39.195795161649585,
+      "cache_tokens_before_infer": [
+        144
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-3",
+      "position": 3,
+      "iters": 5,
+      "median_ms": 13033.69829710573,
+      "p95_ms": 13082.966199028306,
+      "min_ms": 12898.442700039595,
+      "mean_ms": 13020.402181032114,
+      "times_ms": [
+        13014.435,
+        13082.966,
+        13033.698,
+        13072.469,
+        12898.443
+      ],
+      "kv_cache_median_ms": 429.3782440945506,
+      "infer_median_ms": 12590.516486088745,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.73411560058594
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 340.3155517578125
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 3986.5139923095703
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8591.340591430664
+        }
+      },
+      "other_ms": 47.79404600709677,
+      "cache_tokens_before_infer": [
+        288
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-4",
+      "position": 4,
+      "iters": 5,
+      "median_ms": 13240.195765974931,
+      "p95_ms": 13278.917769086547,
+      "min_ms": 13179.297395981848,
+      "mean_ms": 13225.07603240665,
+      "times_ms": [
+        13278.918,
+        13179.297,
+        13182.596,
+        13244.373,
+        13240.196
+      ],
+      "kv_cache_median_ms": 428.09122998733073,
+      "infer_median_ms": 12816.282148007303,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.33641815185547
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 342.10914611816406
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4070.398422241211
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8696.720657348633
+        }
+      },
+      "other_ms": 63.63112211506814,
+      "cache_tokens_before_infer": [
+        432
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-5",
+      "position": 5,
+      "iters": 5,
+      "median_ms": 13429.828332038596,
+      "p95_ms": 13466.156639973633,
+      "min_ms": 13311.421078979038,
+      "mean_ms": 13404.908400587738,
+      "times_ms": [
+        13377.226,
+        13439.91,
+        13466.157,
+        13429.828,
+        13311.421
+      ],
+      "kv_cache_median_ms": 429.74093195516616,
+      "infer_median_ms": 12999.907171004452,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.69161224365234
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 344.5374755859375
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4131.566986083984
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8833.095993041992
+        }
+      },
+      "other_ms": 53.936265083029866,
+      "cache_tokens_before_infer": [
+        576
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-6",
+      "position": 6,
+      "iters": 5,
+      "median_ms": 13606.632266077213,
+      "p95_ms": 13684.315568068996,
+      "min_ms": 13597.576315049082,
+      "mean_ms": 13620.380771835335,
+      "times_ms": [
+        13684.316,
+        13599.207,
+        13597.576,
+        13614.173,
+        13606.632
+      ],
+      "kv_cache_median_ms": 432.58200702257454,
+      "infer_median_ms": 13176.024083048105,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.6810531616211
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 348.1641387939453
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4186.516021728516
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 8967.990493774414
+        }
+      },
+      "other_ms": 37.280558618716896,
+      "cache_tokens_before_infer": [
+        720
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-7",
+      "position": 7,
+      "iters": 5,
+      "median_ms": 13797.079902025871,
+      "p95_ms": 13813.858282053843,
+      "min_ms": 13781.394177000038,
+      "mean_ms": 13798.166881804354,
+      "times_ms": [
+        13797.08,
+        13793.766,
+        13813.858,
+        13781.394,
+        13804.736
+      ],
+      "kv_cache_median_ms": 447.72981596179307,
+      "infer_median_ms": 13352.570208953694,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.66499328613281
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 363.10694885253906
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4241.354873657227
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9063.872955322266
+        }
+      },
+      "other_ms": 62.080130907706916,
+      "cache_tokens_before_infer": [
+        864
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-8",
+      "position": 8,
+      "iters": 5,
+      "median_ms": 13968.111526919529,
+      "p95_ms": 14043.346139835194,
+      "min_ms": 13880.163357942365,
+      "mean_ms": 13967.348064342514,
+      "times_ms": [
+        13955.321,
+        14043.346,
+        13989.798,
+        13968.112,
+        13880.163
+      ],
+      "kv_cache_median_ms": 457.0009330054745,
+      "infer_median_ms": 13504.604170913808,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.48633575439453
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 367.83363342285156
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4287.245651245117
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9210.869979858398
+        }
+      },
+      "other_ms": 35.67592663876712,
+      "cache_tokens_before_infer": [
+        1008
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-9",
+      "position": 9,
+      "iters": 5,
+      "median_ms": 14195.975996903144,
+      "p95_ms": 14245.484522893094,
+      "min_ms": 14105.587168014608,
+      "mean_ms": 14185.522898146883,
+      "times_ms": [
+        14245.485,
+        14207.937,
+        14105.587,
+        14172.63,
+        14195.976
+      ],
+      "kv_cache_median_ms": 456.7703399807215,
+      "infer_median_ms": 13733.806164935231,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.74835205078125
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 370.79058837890625
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4341.6248779296875
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9367.083679199219
+        }
+      },
+      "other_ms": 49.72849934455007,
+      "cache_tokens_before_infer": [
+        1152
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-10",
+      "position": 10,
+      "iters": 5,
+      "median_ms": 14398.706774925813,
+      "p95_ms": 14441.22074812185,
+      "min_ms": 14367.422767099924,
+      "mean_ms": 14408.518499019556,
+      "times_ms": [
+        14439.253,
+        14441.221,
+        14367.423,
+        14395.989,
+        14398.707
+      ],
+      "kv_cache_median_ms": 460.15325700864196,
+      "infer_median_ms": 13940.774533897638,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.42684936523438
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 375.3196105957031
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4423.8717041015625
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9512.664840698242
+        }
+      },
+      "other_ms": 20.42377016507089,
+      "cache_tokens_before_infer": [
+        1296
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-11",
+      "position": 11,
+      "iters": 5,
+      "median_ms": 14611.204750020988,
+      "p95_ms": 14645.317760994658,
+      "min_ms": 14568.26174503658,
+      "mean_ms": 14614.641121425666,
+      "times_ms": [
+        14637.51,
+        14645.318,
+        14610.911,
+        14568.262,
+        14611.205
+      ],
+      "kv_cache_median_ms": 471.5663510141894,
+      "infer_median_ms": 14139.638399006799,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.68720245361328
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 384.36134338378906
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4478.897552490234
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9629.244827270508
+        }
+      },
+      "other_ms": 52.013824422843754,
+      "cache_tokens_before_infer": [
+        1440
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-12",
+      "position": 12,
+      "iters": 5,
+      "median_ms": 14734.397068968974,
+      "p95_ms": 14850.23687791545,
+      "min_ms": 14711.56195900403,
+      "mean_ms": 14774.314382183366,
+      "times_ms": [
+        14847.596,
+        14711.562,
+        14727.78,
+        14850.237,
+        14734.397
+      ],
+      "kv_cache_median_ms": 475.48554302193224,
+      "infer_median_ms": 14257.274747011252,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.2107162475586
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 389.8533172607422
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4509.616256713867
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9783.127670288086
+        }
+      },
+      "other_ms": -15.410891541279852,
+      "cache_tokens_before_infer": [
+        1584
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-13",
+      "position": 13,
+      "iters": 5,
+      "median_ms": 15052.124461042695,
+      "p95_ms": 15098.19451207295,
+      "min_ms": 14962.194224935956,
+      "mean_ms": 15044.893298391253,
+      "times_ms": [
+        15082.294,
+        15052.124,
+        15098.195,
+        15029.659,
+        14962.194
+      ],
+      "kv_cache_median_ms": 471.606291946955,
+      "infer_median_ms": 14575.302327983081,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.76866912841797
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 384.39898681640625
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4590.222885131836
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 9948.43862915039
+        }
+      },
+      "other_ms": 62.295290815643966,
+      "cache_tokens_before_infer": [
+        1728
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-14",
+      "position": 14,
+      "iters": 5,
+      "median_ms": 15259.340972988866,
+      "p95_ms": 15299.726333003491,
+      "min_ms": 15100.887810927816,
+      "mean_ms": 15236.828298773617,
+      "times_ms": [
+        15229.701,
+        15294.485,
+        15299.726,
+        15259.341,
+        15100.888
+      ],
+      "kv_cache_median_ms": 486.46051494870335,
+      "infer_median_ms": 14771.517785964534,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.74553680419922
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 399.7427520751953
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4652.849563598633
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10095.306442260742
+        }
+      },
+      "other_ms": 44.69667825009674,
+      "cache_tokens_before_infer": [
+        1872
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-15",
+      "position": 15,
+      "iters": 5,
+      "median_ms": 15475.280066020787,
+      "p95_ms": 15555.131162051111,
+      "min_ms": 15111.815797979943,
+      "mean_ms": 15419.86480501946,
+      "times_ms": [
+        15555.131,
+        15111.816,
+        15475.28,
+        15454.587,
+        15502.51
+      ],
+      "kv_cache_median_ms": 493.11802606098354,
+      "infer_median_ms": 14976.487024920061,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.45040130615234
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 406.71385192871094
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4726.30615234375
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10245.10629272461
+        }
+      },
+      "other_ms": 29.703367717564106,
+      "cache_tokens_before_infer": [
+        2016
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-16",
+      "position": 16,
+      "iters": 5,
+      "median_ms": 15485.3566250531,
+      "p95_ms": 15616.805693134665,
+      "min_ms": 15472.106302971952,
+      "mean_ms": 15517.877136426978,
+      "times_ms": [
+        15616.806,
+        15472.106,
+        15538.413,
+        15485.357,
+        15476.704
+      ],
+      "kv_cache_median_ms": 499.93917800020427,
+      "infer_median_ms": 14984.362209099345,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.3163833618164
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 414.36705017089844
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4727.379257202148
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10230.518966674805
+        }
+      },
+      "other_ms": 45.77496764343232,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-17",
+      "position": 17,
+      "iters": 5,
+      "median_ms": 15518.069816986099,
+      "p95_ms": 15550.617383909412,
+      "min_ms": 15449.751644977368,
+      "mean_ms": 15504.421108565293,
+      "times_ms": [
+        15518.07,
+        15449.752,
+        15550.617,
+        15532.796,
+        15470.871
+      ],
+      "kv_cache_median_ms": 491.9221519958228,
+      "infer_median_ms": 15027.41652703844,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.8880615234375
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 406.8024597167969
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4734.312576293945
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10256.518142700195
+        }
+      },
+      "other_ms": 53.548576751723886,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-18",
+      "position": 18,
+      "iters": 5,
+      "median_ms": 15538.930737995543,
+      "p95_ms": 15581.819626968354,
+      "min_ms": 15480.585174984299,
+      "mean_ms": 15531.4069153741,
+      "times_ms": [
+        15581.82,
+        15545.231,
+        15480.585,
+        15510.468,
+        15538.931
+      ],
+      "kv_cache_median_ms": 496.89419800415635,
+      "infer_median_ms": 15032.60076395236,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 67.2471694946289
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 409.759521484375
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4730.091384887695
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10268.988677978516
+        }
+      },
+      "other_ms": 62.84398415032774,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-19",
+      "position": 19,
+      "iters": 5,
+      "median_ms": 15478.734471020289,
+      "p95_ms": 15516.007301048376,
+      "min_ms": 15397.758034989238,
+      "mean_ms": 15472.356830188073,
+      "times_ms": [
+        15516.007,
+        15397.758,
+        15477.954,
+        15478.734,
+        15491.33
+      ],
+      "kv_cache_median_ms": 489.53214392531663,
+      "infer_median_ms": 14994.02113200631,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.46380615234375
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 401.0173797607422
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4703.427093505859
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10253.467315673828
+        }
+      },
+      "other_ms": 54.35887592751533,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    },
+    {
+      "case": "chunk-20",
+      "position": 20,
+      "iters": 5,
+      "median_ms": 15482.459028949961,
+      "p95_ms": 15544.093221891671,
+      "min_ms": 15447.614629054442,
+      "mean_ms": 15481.965917348862,
+      "times_ms": [
+        15544.093,
+        15453.008,
+        15482.459,
+        15482.655,
+        15447.615
+      ],
+      "kv_cache_median_ms": 486.1697469605133,
+      "infer_median_ms": 14987.754768924788,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 0,
+          "median_ms": 0.0
+        },
+        "VAE encode": {
+          "calls": 1,
+          "median_ms": 66.42422485351562
+        },
+        "cache update": {
+          "calls": 2,
+          "median_ms": 402.0585021972656
+        },
+        "video": {
+          "calls": 21,
+          "median_ms": 4708.999053955078
+        },
+        "actions": {
+          "calls": 51,
+          "median_ms": 10255.519119262695
+        }
+      },
+      "other_ms": 49.45812868140638,
+      "cache_tokens_before_infer": [
+        2160
+      ],
+      "peak_allocated_bytes": 25244663808,
+      "peak_reserved_bytes": 25335693312
+    }
+  ],
+  "chunks": [
+    {
+      "position": 1,
+      "reset_ms": 360.8193841064349,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12181.43971893005,
+      "ms": 12542.259103036486,
+      "frame_st_id_after": 0,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "ms": 357.73712158203125
+        },
+        "VAE encode": {
+          "calls": 1,
+          "ms": 9.521344184875488
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3881.1622009277344
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8254.336288452148
+        }
+      }
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 409.8842350067571,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12423.605550080538,
+      "ms": 12833.489785087295,
+      "frame_st_id_after": 4,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 50.29225540161133
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 343.5679626464844
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3958.720489501953
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8432.043029785156
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 424.0021560108289,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12590.432884986512,
+      "ms": 13014.435040997341,
+      "frame_st_id_after": 8,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.73411560058594
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 336.7613067626953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3966.200225830078
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8591.524368286133
+        }
+      }
+    },
+    {
+      "position": 4,
+      "kv_cache_ms": 438.68192203808576,
+      "cache_tokens_before_infer": 432,
+      "infer_ms": 12840.235847048461,
+      "ms": 13278.917769086547,
+      "frame_st_id_after": 12,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.336669921875
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 351.2474670410156
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4081.214370727539
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8723.779968261719
+        }
+      }
+    },
+    {
+      "position": 5,
+      "kv_cache_ms": 444.80215397197753,
+      "cache_tokens_before_infer": 576,
+      "infer_ms": 12932.424144004472,
+      "ms": 13377.22629797645,
+      "frame_st_id_after": 16,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.30003356933594
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 355.7248077392578
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4114.5914306640625
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8785.148910522461
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kv_cache_ms": 447.1367390360683,
+      "cache_tokens_before_infer": 720,
+      "infer_ms": 13237.178829032928,
+      "ms": 13684.315568068996,
+      "frame_st_id_after": 20,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.73318481445312
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 359.5778045654297
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4203.132171630859
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9000.97622680664
+        }
+      }
+    },
+    {
+      "position": 7,
+      "kv_cache_ms": 442.59475404396653,
+      "cache_tokens_before_infer": 864,
+      "infer_ms": 13354.485147981904,
+      "ms": 13797.079902025871,
+      "frame_st_id_after": 24,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.66499328613281
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 356.9687805175781
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4275.605545043945
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9045.918350219727
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kv_cache_ms": 457.0009330054745,
+      "cache_tokens_before_infer": 1008,
+      "infer_ms": 13498.320471029729,
+      "ms": 13955.321404035203,
+      "frame_st_id_after": 28,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.48633575439453
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 370.5152282714844
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4253.783248901367
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9210.869979858398
+        }
+      }
+    },
+    {
+      "position": 9,
+      "kv_cache_ms": 456.7703399807215,
+      "cache_tokens_before_infer": 1152,
+      "infer_ms": 13788.714182912372,
+      "ms": 14245.484522893094,
+      "frame_st_id_after": 32,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.74835205078125
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 370.79058837890625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4348.195327758789
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9406.709381103516
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kv_cache_ms": 459.4799029873684,
+      "cache_tokens_before_infer": 1296,
+      "infer_ms": 13979.77281396743,
+      "ms": 14439.252716954798,
+      "frame_st_id_after": 36,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.13507080078125
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 373.6044616699219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4429.7919921875
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9515.132064819336
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kv_cache_ms": 466.906582005322,
+      "cache_tokens_before_infer": 1440,
+      "infer_ms": 14170.603360049427,
+      "ms": 14637.509942054749,
+      "frame_st_id_after": 40,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.94467163085938
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 379.25929260253906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4489.3226318359375
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9647.236846923828
+        }
+      }
+    },
+    {
+      "position": 12,
+      "kv_cache_ms": 475.48554302193224,
+      "cache_tokens_before_infer": 1584,
+      "infer_ms": 14372.110061929561,
+      "ms": 14847.595604951493,
+      "frame_st_id_after": 44,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.6473617553711
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 389.8533172607422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4536.848159790039
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9797.017486572266
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kv_cache_ms": 471.52223298326135,
+      "cache_tokens_before_infer": 1728,
+      "infer_ms": 14610.772222978994,
+      "ms": 15082.294455962256,
+      "frame_st_id_after": 48,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 69.89478302001953
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 384.39898681640625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4608.588470458984
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9969.111770629883
+        }
+      }
+    },
+    {
+      "position": 14,
+      "kv_cache_ms": 491.6444899281487,
+      "cache_tokens_before_infer": 1872,
+      "infer_ms": 14738.05695201736,
+      "ms": 15229.701441945508,
+      "frame_st_id_after": 52,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.98336029052734
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 405.3534393310547
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4675.662811279297
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10029.158737182617
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kv_cache_ms": 493.11802606098354,
+      "cache_tokens_before_infer": 2016,
+      "infer_ms": 15062.013135990128,
+      "ms": 15555.131162051111,
+      "frame_st_id_after": 56,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.45040130615234
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 408.2088623046875
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4740.473083496094
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10287.590850830078
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kv_cache_ms": 502.3733370471746,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15114.432356087491,
+      "ms": 15616.805693134665,
+      "frame_st_id_after": 60,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 70.87481689453125
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 413.33152770996094
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4772.139190673828
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10308.875305175781
+        }
+      }
+    },
+    {
+      "position": 17,
+      "kv_cache_ms": 488.66964399348944,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15029.40017299261,
+      "ms": 15518.069816986099,
+      "frame_st_id_after": 64,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 69.10173034667969
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.3443145751953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4734.312576293945
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10262.718704223633
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kv_cache_ms": 490.1957599213347,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15091.62386704702,
+      "ms": 15581.819626968354,
+      "frame_st_id_after": 68,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.672607421875
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 405.3639678955078
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4758.545669555664
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10300.358795166016
+        }
+      }
+    },
+    {
+      "position": 19,
+      "kv_cache_ms": 493.4910220326856,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15022.51627901569,
+      "ms": 15516.007301048376,
+      "frame_st_id_after": 72,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.46380615234375
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 409.6448974609375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4754.895980834961
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10234.798248291016
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kv_cache_ms": 504.37528593465686,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15039.717935957015,
+      "ms": 15544.093221891671,
+      "frame_st_id_after": 76,
+      "phase": "timed",
+      "episode": 0,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.1429443359375
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 416.71844482421875
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4728.859283447266
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10278.534927368164
+        }
+      }
+    },
+    {
+      "position": 1,
+      "reset_ms": 363.33630909211934,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12152.031118050218,
+      "ms": 12515.367427142337,
+      "frame_st_id_after": 0,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "ms": 359.884765625
+        },
+        "VAE encode": {
+          "calls": 1,
+          "ms": 8.831104278564453
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3841.2002563476562
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8265.842224121094
+        }
+      }
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 415.7308040885255,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12456.722814007662,
+      "ms": 12872.453618096188,
+      "frame_st_id_after": 4,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 51.29596710205078
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 349.3553161621094
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3958.2649536132812
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8466.524459838867
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 434.05197001993656,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12648.91422900837,
+      "ms": 13082.966199028306,
+      "frame_st_id_after": 8,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.9098892211914
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 349.1686096191406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4024.9093170166016
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8591.340591430664
+        }
+      }
+    },
+    {
+      "position": 4,
+      "kv_cache_ms": 426.24570499174297,
+      "cache_tokens_before_infer": 432,
+      "infer_ms": 12753.051690990105,
+      "ms": 13179.297395981848,
+      "frame_st_id_after": 12,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.789794921875
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 339.87744140625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4038.8197174072266
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8682.579605102539
+        }
+      }
+    },
+    {
+      "position": 5,
+      "kv_cache_ms": 429.74093195516616,
+      "cache_tokens_before_infer": 576,
+      "infer_ms": 13010.168722015806,
+      "ms": 13439.909653970972,
+      "frame_st_id_after": 16,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.69161224365234
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 344.5374755859375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4131.566986083984
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8845.71354675293
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kv_cache_ms": 431.45145499147475,
+      "cache_tokens_before_infer": 720,
+      "infer_ms": 13167.755400994793,
+      "ms": 13599.206855986267,
+      "frame_st_id_after": 20,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.37062072753906
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 347.3632507324219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4167.488906860352
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8967.990493774414
+        }
+      }
+    },
+    {
+      "position": 7,
+      "kv_cache_ms": 447.72981596179307,
+      "cache_tokens_before_infer": 864,
+      "infer_ms": 13346.035820082761,
+      "ms": 13793.765636044554,
+      "frame_st_id_after": 24,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.73503875732422
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 363.10694885253906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4230.298614501953
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9081.489486694336
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kv_cache_ms": 458.50012090522796,
+      "cache_tokens_before_infer": 1008,
+      "infer_ms": 13584.846018929966,
+      "ms": 14043.346139835194,
+      "frame_st_id_after": 28,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.51372528076172
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 367.83363342285156
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4308.272277832031
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9243.851058959961
+        }
+      }
+    },
+    {
+      "position": 9,
+      "kv_cache_ms": 466.04158298578113,
+      "cache_tokens_before_infer": 1152,
+      "infer_ms": 13741.8957100017,
+      "ms": 14207.93729298748,
+      "frame_st_id_after": 32,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.48774719238281
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 380.3699188232422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4341.6248779296875
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9367.083679199219
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kv_cache_ms": 469.99789809342474,
+      "cache_tokens_before_infer": 1296,
+      "infer_ms": 13971.222850028425,
+      "ms": 14441.22074812185,
+      "frame_st_id_after": 36,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.71366119384766
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 381.5118408203125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4424.607147216797
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9512.664840698242
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kv_cache_ms": 475.4509140038863,
+      "cache_tokens_before_infer": 1440,
+      "infer_ms": 14169.866846990772,
+      "ms": 14645.317760994658,
+      "frame_st_id_after": 40,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.58927917480469
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 387.92189025878906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4480.935928344727
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9655.822937011719
+        }
+      }
+    },
+    {
+      "position": 12,
+      "kv_cache_ms": 467.25968504324555,
+      "cache_tokens_before_infer": 1584,
+      "infer_ms": 14244.302273960784,
+      "ms": 14711.56195900403,
+      "frame_st_id_after": 44,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.28572845458984
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 381.9279022216797
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4429.366668701172
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9783.127670288086
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kv_cache_ms": 476.8221330596134,
+      "cache_tokens_before_infer": 1728,
+      "infer_ms": 14575.302327983081,
+      "ms": 15052.124461042695,
+      "frame_st_id_after": 48,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.76866912841797
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 391.6985321044922
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4590.222885131836
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9948.43862915039
+        }
+      }
+    },
+    {
+      "position": 14,
+      "kv_cache_ms": 486.46051494870335,
+      "cache_tokens_before_infer": 1872,
+      "infer_ms": 14808.024420053698,
+      "ms": 15294.484935002401,
+      "frame_st_id_after": 52,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.74553680419922
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 399.7427520751953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4660.147979736328
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10113.027404785156
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kv_cache_ms": 486.3308509811759,
+      "cache_tokens_before_infer": 2016,
+      "infer_ms": 14625.484946998768,
+      "ms": 15111.815797979943,
+      "frame_st_id_after": 56,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.96265411376953
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.4773406982422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4614.28791809082
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9980.703826904297
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kv_cache_ms": 499.70263394061476,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14972.403669031337,
+      "ms": 15472.106302971952,
+      "frame_st_id_after": 60,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.31132507324219
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 415.1643981933594
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4712.988220214844
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10228.502914428711
+        }
+      }
+    },
+    {
+      "position": 17,
+      "kv_cache_ms": 491.9221519958228,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14957.829492981546,
+      "ms": 15449.751644977368,
+      "frame_st_id_after": 64,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.04828643798828
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 406.8024597167969
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4694.677688598633
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10230.843170166016
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kv_cache_ms": 496.89419800415635,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15048.336796928197,
+      "ms": 15545.230994932353,
+      "frame_st_id_after": 68,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.69452667236328
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 409.759521484375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4740.917724609375
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10275.747253417969
+        }
+      }
+    },
+    {
+      "position": 19,
+      "kv_cache_ms": 488.3072189986706,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14909.450815990567,
+      "ms": 15397.758034989238,
+      "frame_st_id_after": 72,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.93341064453125
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.8858947753906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4725.595550537109
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10154.528701782227
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kv_cache_ms": 482.50459192786366,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14970.503321033902,
+      "ms": 15453.007912961766,
+      "frame_st_id_after": 76,
+      "phase": "timed",
+      "episode": 1,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.71875
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 397.8808898925781
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4725.329986572266
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10215.312850952148
+        }
+      }
+    },
+    {
+      "position": 1,
+      "reset_ms": 357.0644949795678,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12122.694234014489,
+      "ms": 12479.758728994057,
+      "frame_st_id_after": 0,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "ms": 354.05853271484375
+        },
+        "VAE encode": {
+          "calls": 1,
+          "ms": 9.604640007019043
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3837.436294555664
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8240.373397827148
+        }
+      }
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 404.4501929311082,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12453.812450985424,
+      "ms": 12858.262643916532,
+      "frame_st_id_after": 4,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 50.70947265625
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 338.33050537109375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3954.1305389404297
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8468.851333618164
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 443.1818110169843,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12590.516486088745,
+      "ms": 13033.69829710573,
+      "frame_st_id_after": 8,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 69.01033782958984
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 353.1025085449219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3986.5139923095703
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8572.16714477539
+        }
+      }
+    },
+    {
+      "position": 4,
+      "kv_cache_ms": 439.568719943054,
+      "cache_tokens_before_infer": 432,
+      "infer_ms": 12743.027133052237,
+      "ms": 13182.595852995291,
+      "frame_st_id_after": 12,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.01385498046875
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 349.390625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4065.195602416992
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8647.412139892578
+        }
+      }
+    },
+    {
+      "position": 5,
+      "kv_cache_ms": 429.4451460009441,
+      "cache_tokens_before_infer": 576,
+      "infer_ms": 13036.711493972689,
+      "ms": 13466.156639973633,
+      "frame_st_id_after": 16,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.34854125976562
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 345.4413757324219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4153.963928222656
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8850.862487792969
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kv_cache_ms": 441.9946069829166,
+      "cache_tokens_before_infer": 720,
+      "infer_ms": 13155.581708066165,
+      "ms": 13597.576315049082,
+      "frame_st_id_after": 20,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.48422241210938
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 357.0792541503906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4186.516021728516
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8938.309478759766
+        }
+      }
+    },
+    {
+      "position": 7,
+      "kv_cache_ms": 450.35810000263155,
+      "cache_tokens_before_infer": 864,
+      "infer_ms": 13363.500182051212,
+      "ms": 13813.858282053843,
+      "frame_st_id_after": 24,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.38614654541016
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 365.42364501953125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4227.845397949219
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9104.148452758789
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kv_cache_ms": 445.45158895198256,
+      "cache_tokens_before_infer": 1008,
+      "infer_ms": 13544.346304028295,
+      "ms": 13989.797892980278,
+      "frame_st_id_after": 28,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.30931091308594
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 360.5249786376953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4290.719970703125
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9219.98030090332
+        }
+      }
+    },
+    {
+      "position": 9,
+      "kv_cache_ms": 456.696963054128,
+      "cache_tokens_before_infer": 1152,
+      "infer_ms": 13648.89020496048,
+      "ms": 14105.587168014608,
+      "frame_st_id_after": 32,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 72.0948486328125
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 366.1326446533203
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4276.816619873047
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9340.834655761719
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kv_cache_ms": 465.25844908319414,
+      "cache_tokens_before_infer": 1296,
+      "infer_ms": 13902.16431801673,
+      "ms": 14367.422767099924,
+      "frame_st_id_after": 36,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.42684936523438
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 381.0957489013672
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4402.969467163086
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9467.33627319336
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kv_cache_ms": 471.80122998543084,
+      "cache_tokens_before_infer": 1440,
+      "infer_ms": 14139.110179035924,
+      "ms": 14610.911409021355,
+      "frame_st_id_after": 40,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.68720245361328
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 387.3426971435547
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4478.897552490234
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9624.214294433594
+        }
+      }
+    },
+    {
+      "position": 12,
+      "kv_cache_ms": 470.5056530656293,
+      "cache_tokens_before_infer": 1584,
+      "infer_ms": 14257.274747011252,
+      "ms": 14727.780400076881,
+      "frame_st_id_after": 44,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.2107162475586
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 385.54429626464844
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4468.416687011719
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9756.86393737793
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kv_cache_ms": 467.2019639983773,
+      "cache_tokens_before_infer": 1728,
+      "infer_ms": 14630.992548074573,
+      "ms": 15098.19451207295,
+      "frame_st_id_after": 48,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.07011413574219
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 383.30841064453125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4634.423278808594
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9959.702423095703
+        }
+      }
+    },
+    {
+      "position": 14,
+      "kv_cache_ms": 481.4657380338758,
+      "cache_tokens_before_infer": 1872,
+      "infer_ms": 14818.260594969615,
+      "ms": 15299.726333003491,
+      "frame_st_id_after": 52,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.3815689086914
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 391.64483642578125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4652.849563598633
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10131.507690429688
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kv_cache_ms": 498.79304110072553,
+      "cache_tokens_before_infer": 2016,
+      "infer_ms": 14976.487024920061,
+      "ms": 15475.280066020787,
+      "frame_st_id_after": 56,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 70.18390655517578
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 406.71385192871094
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4726.30615234375
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10218.53939819336
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kv_cache_ms": 486.42755893524736,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15051.985310041346,
+      "ms": 15538.412868976593,
+      "frame_st_id_after": 60,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.417724609375
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.3308410644531
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4727.379257202148
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10291.781951904297
+        }
+      }
+    },
+    {
+      "position": 17,
+      "kv_cache_ms": 486.9710839120671,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15063.646299997345,
+      "ms": 15550.617383909412,
+      "frame_st_id_after": 64,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.43289947509766
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 402.5298156738281
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4753.849990844727
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10278.008102416992
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kv_cache_ms": 486.304005025886,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14994.281169958413,
+      "ms": 15480.585174984299,
+      "frame_st_id_after": 68,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.01808166503906
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 401.16481018066406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4715.121734619141
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10249.226760864258
+        }
+      }
+    },
+    {
+      "position": 19,
+      "kv_cache_ms": 495.25942001491785,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14982.694462989457,
+      "ms": 15477.953883004375,
+      "frame_st_id_after": 72,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 65.96249389648438
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 406.05279541015625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4697.940719604492
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10253.467315673828
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kv_cache_ms": 494.7042600251734,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14987.754768924788,
+      "ms": 15482.459028949961,
+      "frame_st_id_after": 76,
+      "phase": "timed",
+      "episode": 2,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.42422485351562
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 409.8202819824219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4684.39404296875
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10271.811309814453
+        }
+      }
+    },
+    {
+      "position": 1,
+      "reset_ms": 363.49384603090584,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12131.657441030256,
+      "ms": 12495.151287061162,
+      "frame_st_id_after": 0,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "ms": 359.13330078125
+        },
+        "VAE encode": {
+          "calls": 1,
+          "ms": 10.824671745300293
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3833.601760864258
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8252.134674072266
+        }
+      }
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 421.3646179996431,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12486.901851021685,
+      "ms": 12908.266469021328,
+      "frame_st_id_after": 4,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 51.43324661254883
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 354.8863067626953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3959.5670318603516
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8495.52766418457
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 425.2257429761812,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12647.242925013416,
+      "ms": 13072.468667989597,
+      "frame_st_id_after": 8,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.07091522216797
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 340.3155517578125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4021.1128692626953
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8593.421661376953
+        }
+      }
+    },
+    {
+      "position": 4,
+      "kv_cache_ms": 428.09122998733073,
+      "cache_tokens_before_infer": 432,
+      "infer_ms": 12816.282148007303,
+      "ms": 13244.373377994634,
+      "frame_st_id_after": 12,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.33641815185547
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 342.10914611816406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4085.150634765625
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8696.720657348633
+        }
+      }
+    },
+    {
+      "position": 5,
+      "kv_cache_ms": 429.92116103414446,
+      "cache_tokens_before_infer": 576,
+      "infer_ms": 12999.907171004452,
+      "ms": 13429.828332038596,
+      "frame_st_id_after": 16,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.75977325439453
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 344.3190460205078
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4135.561996459961
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8833.095993041992
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kv_cache_ms": 432.58200702257454,
+      "cache_tokens_before_infer": 720,
+      "infer_ms": 13181.59084697254,
+      "ms": 13614.172853995115,
+      "frame_st_id_after": 20,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.81462097167969
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 348.1641387939453
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4190.706695556641
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8959.323822021484
+        }
+      }
+    },
+    {
+      "position": 7,
+      "kv_cache_ms": 441.484144073911,
+      "cache_tokens_before_infer": 864,
+      "infer_ms": 13339.910032926127,
+      "ms": 13781.394177000038,
+      "frame_st_id_after": 24,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.07516479492188
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 354.73760986328125
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4241.354873657227
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9062.249557495117
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kv_cache_ms": 463.5073560057208,
+      "cache_tokens_before_infer": 1008,
+      "infer_ms": 13504.604170913808,
+      "ms": 13968.111526919529,
+      "frame_st_id_after": 28,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 70.42377471923828
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 373.7032928466797
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4287.245651245117
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9186.37124633789
+        }
+      }
+    },
+    {
+      "position": 9,
+      "kv_cache_ms": 453.52814299985766,
+      "cache_tokens_before_infer": 1152,
+      "infer_ms": 13719.10136693623,
+      "ms": 14172.629509936087,
+      "frame_st_id_after": 32,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.82003021240234
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 368.1539611816406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4351.451187133789
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9336.41569519043
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kv_cache_ms": 460.15325700864196,
+      "cache_tokens_before_infer": 1296,
+      "infer_ms": 13935.836230986752,
+      "ms": 14395.989487995394,
+      "frame_st_id_after": 36,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.18000030517578
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 375.3196105957031
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4423.8717041015625
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9479.774154663086
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kv_cache_ms": 457.62710901908576,
+      "cache_tokens_before_infer": 1440,
+      "infer_ms": 14110.634636017494,
+      "ms": 14568.26174503658,
+      "frame_st_id_after": 40,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.40188598632812
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 373.61805725097656
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4474.927169799805
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9603.398635864258
+        }
+      }
+    },
+    {
+      "position": 12,
+      "kv_cache_ms": 480.4466429632157,
+      "cache_tokens_before_infer": 1584,
+      "infer_ms": 14369.790234952234,
+      "ms": 14850.23687791545,
+      "frame_st_id_after": 44,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.37737274169922
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 391.0702819824219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4525.118499755859
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9804.008270263672
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kv_cache_ms": 471.606291946955,
+      "cache_tokens_before_infer": 1728,
+      "infer_ms": 14558.052545995452,
+      "ms": 15029.658837942407,
+      "frame_st_id_after": 48,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.7408676147461
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 386.2099304199219
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4579.559860229492
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9946.671676635742
+        }
+      }
+    },
+    {
+      "position": 14,
+      "kv_cache_ms": 487.8231870243326,
+      "cache_tokens_before_infer": 1872,
+      "infer_ms": 14771.517785964534,
+      "ms": 15259.340972988866,
+      "frame_st_id_after": 52,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.59849548339844
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 403.09234619140625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4645.335342407227
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10095.306442260742
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kv_cache_ms": 496.8535020016134,
+      "cache_tokens_before_infer": 2016,
+      "infer_ms": 14957.733371062204,
+      "ms": 15454.586873063818,
+      "frame_st_id_after": 56,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.54605102539062
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 408.0045471191406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4682.186172485352
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10245.10629272461
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kv_cache_ms": 500.9944159537554,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14984.362209099345,
+      "ms": 15485.3566250531,
+      "frame_st_id_after": 60,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.47779083251953
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 415.6206817626953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4739.460037231445
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10212.535659790039
+        }
+      }
+    },
+    {
+      "position": 17,
+      "kv_cache_ms": 505.3793619154021,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15027.41652703844,
+      "ms": 15532.795888953842,
+      "frame_st_id_after": 64,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.5321273803711
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 420.2665557861328
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4739.700729370117
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10256.518142700195
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kv_cache_ms": 503.4796360414475,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15006.988405948505,
+      "ms": 15510.468041989952,
+      "frame_st_id_after": 68,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 70.48857879638672
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 413.8788146972656
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4728.954360961914
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10246.859725952148
+        }
+      }
+    },
+    {
+      "position": 19,
+      "kv_cache_ms": 484.71333901397884,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14994.02113200631,
+      "ms": 15478.734471020289,
+      "frame_st_id_after": 72,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.32780456542969
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 401.0173797607422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4698.654083251953
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10263.790649414062
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kv_cache_ms": 486.1697469605133,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14996.485046925955,
+      "ms": 15482.654793886468,
+      "frame_st_id_after": 76,
+      "phase": "timed",
+      "episode": 3,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.42034912109375
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 402.0585021972656
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4708.999053955078
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10255.519119262695
+        }
+      }
+    },
+    {
+      "position": 1,
+      "reset_ms": 361.2554499413818,
+      "cache_tokens_before_infer": 0,
+      "infer_ms": 12076.603485038504,
+      "ms": 12437.858934979886,
+      "frame_st_id_after": 0,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "umt5-xxl": {
+          "calls": 1,
+          "ms": 358.20123291015625
+        },
+        "VAE encode": {
+          "calls": 1,
+          "ms": 8.714176177978516
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3860.1954956054688
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8174.2423095703125
+        }
+      }
+    },
+    {
+      "position": 2,
+      "kv_cache_ms": 397.88955298718065,
+      "cache_tokens_before_infer": 144,
+      "infer_ms": 12429.978208965622,
+      "ms": 12827.867761952803,
+      "frame_st_id_after": 4,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 50.025184631347656
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 332.5642547607422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3945.0604400634766
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8453.664505004883
+        }
+      }
+    },
+    {
+      "position": 3,
+      "kv_cache_ms": 429.3782440945506,
+      "cache_tokens_before_infer": 288,
+      "infer_ms": 12469.064455945045,
+      "ms": 12898.442700039595,
+      "frame_st_id_after": 8,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.18895721435547
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 338.9667510986328
+        },
+        "video": {
+          "calls": 21,
+          "ms": 3966.8321990966797
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8471.842834472656
+        }
+      }
+    },
+    {
+      "position": 4,
+      "kv_cache_ms": 422.9080859804526,
+      "cache_tokens_before_infer": 432,
+      "infer_ms": 12817.287679994479,
+      "ms": 13240.195765974931,
+      "frame_st_id_after": 12,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.78121948242188
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 338.357177734375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4070.398422241211
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8715.281127929688
+        }
+      }
+    },
+    {
+      "position": 5,
+      "kv_cache_ms": 425.6084429798648,
+      "cache_tokens_before_infer": 576,
+      "infer_ms": 12885.812635999173,
+      "ms": 13311.421078979038,
+      "frame_st_id_after": 16,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.52278137207031
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 340.6090545654297
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4103.786163330078
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8751.969787597656
+        }
+      }
+    },
+    {
+      "position": 6,
+      "kv_cache_ms": 430.60818302910775,
+      "cache_tokens_before_infer": 720,
+      "infer_ms": 13176.024083048105,
+      "ms": 13606.632266077213,
+      "frame_st_id_after": 20,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.6810531616211
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 345.7947235107422
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4168.671371459961
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 8976.748840332031
+        }
+      }
+    },
+    {
+      "position": 7,
+      "kv_cache_ms": 452.1662029437721,
+      "cache_tokens_before_infer": 864,
+      "infer_ms": 13352.570208953694,
+      "ms": 13804.736411897466,
+      "frame_st_id_after": 24,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.49199676513672
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 367.7844543457031
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4257.287826538086
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9063.872955322266
+        }
+      }
+    },
+    {
+      "position": 8,
+      "kv_cache_ms": 439.8771009873599,
+      "cache_tokens_before_infer": 1008,
+      "infer_ms": 13440.286256955005,
+      "ms": 13880.163357942365,
+      "frame_st_id_after": 28,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 65.87462615966797
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 356.32720947265625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4206.857345581055
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9202.129928588867
+        }
+      }
+    },
+    {
+      "position": 9,
+      "kv_cache_ms": 462.1698319679126,
+      "cache_tokens_before_infer": 1152,
+      "infer_ms": 13733.806164935231,
+      "ms": 14195.975996903144,
+      "frame_st_id_after": 32,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.6075210571289
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 376.6358947753906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4330.878952026367
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9371.225311279297
+        }
+      }
+    },
+    {
+      "position": 10,
+      "kv_cache_ms": 457.93224102817476,
+      "cache_tokens_before_infer": 1296,
+      "infer_ms": 13940.774533897638,
+      "ms": 14398.706774925813,
+      "frame_st_id_after": 36,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.17161560058594
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 372.38877868652344
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4394.293838500977
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9514.620040893555
+        }
+      }
+    },
+    {
+      "position": 11,
+      "kv_cache_ms": 471.5663510141894,
+      "cache_tokens_before_infer": 1440,
+      "infer_ms": 14139.638399006799,
+      "ms": 14611.204750020988,
+      "frame_st_id_after": 40,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.9949722290039
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 384.36134338378906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4478.287048339844
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9629.244827270508
+        }
+      }
+    },
+    {
+      "position": 12,
+      "kv_cache_ms": 479.51383295003325,
+      "cache_tokens_before_infer": 1584,
+      "infer_ms": 14254.88323601894,
+      "ms": 14734.397068968974,
+      "frame_st_id_after": 44,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.55558776855469
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 394.1513214111328
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4509.616256713867
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9714.577072143555
+        }
+      }
+    },
+    {
+      "position": 13,
+      "kv_cache_ms": 471.9595080241561,
+      "cache_tokens_before_infer": 1728,
+      "infer_ms": 14490.2347169118,
+      "ms": 14962.194224935956,
+      "frame_st_id_after": 48,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.54656219482422
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 384.2932891845703
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4548.448257446289
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 9911.716003417969
+        }
+      }
+    },
+    {
+      "position": 14,
+      "kv_cache_ms": 479.60887593217194,
+      "cache_tokens_before_infer": 1872,
+      "infer_ms": 14621.278934995644,
+      "ms": 15100.887810927816,
+      "frame_st_id_after": 52,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.45568084716797
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 395.85302734375
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4553.068496704102
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10037.339767456055
+        }
+      }
+    },
+    {
+      "position": 15,
+      "kv_cache_ms": 489.8425820283592,
+      "cache_tokens_before_infer": 2016,
+      "infer_ms": 15012.667543953285,
+      "ms": 15502.510125981644,
+      "frame_st_id_after": 56,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.86630249023438
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.7876739501953
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4734.231964111328
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10246.848083496094
+        }
+      }
+    },
+    {
+      "position": 16,
+      "kv_cache_ms": 499.93917800020427,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14976.765013998374,
+      "ms": 15476.704191998579,
+      "frame_st_id_after": 60,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.3163833618164
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 414.36705017089844
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4714.9571533203125
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10230.518966674805
+        }
+      }
+    },
+    {
+      "position": 17,
+      "kv_cache_ms": 503.4855609992519,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14967.385247000493,
+      "ms": 15470.870807999745,
+      "frame_st_id_after": 64,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.8880615234375
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 418.11724853515625
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4713.613128662109
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10222.394729614258
+        }
+      }
+    },
+    {
+      "position": 18,
+      "kv_cache_ms": 506.32997404318303,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15032.60076395236,
+      "ms": 15538.930737995543,
+      "frame_st_id_after": 68,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 67.2471694946289
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 420.23463439941406
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4730.091384887695
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10268.988677978516
+        }
+      }
+    },
+    {
+      "position": 19,
+      "kv_cache_ms": 489.53214392531663,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 15001.798316952772,
+      "ms": 15491.330460878089,
+      "frame_st_id_after": 72,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 68.7762222290039
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 399.3303985595703
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4703.427093505859
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10267.929153442383
+        }
+      }
+    },
+    {
+      "position": 20,
+      "kv_cache_ms": 485.6226040283218,
+      "cache_tokens_before_infer": 2160,
+      "infer_ms": 14961.99202502612,
+      "ms": 15447.614629054442,
+      "frame_st_id_after": 76,
+      "phase": "timed",
+      "episode": 4,
+      "stages": {
+        "VAE encode": {
+          "calls": 1,
+          "ms": 66.8482894897461
+        },
+        "cache update": {
+          "calls": 2,
+          "ms": 400.77833557128906
+        },
+        "video": {
+          "calls": 21,
+          "ms": 4706.610458374023
+        },
+        "actions": {
+          "calls": 51,
+          "ms": 10223.971435546875
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "24.11",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "58"
+  }
+}

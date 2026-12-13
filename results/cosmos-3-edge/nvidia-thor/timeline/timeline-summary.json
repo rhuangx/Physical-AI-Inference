@@ -1,0 +1,150 @@
+{
+  "gpu": "NVIDIA Thor",
+  "gpu_memory_bytes": 131791581184,
+  "peaks": {
+    "key": "Thor",
+    "flops": 258000000000000.0,
+    "bandwidth": 273000000000.0,
+    "kind": "dense BF16"
+  },
+  "env": {
+    "torch": "2.12.0a0+5aff3928d8.nv26.05",
+    "cuda": "13.2",
+    "transformer_engine": "2.15.0+42b84005",
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T23:57:04.175441+00:00",
+    "quick": false,
+    "dtype": "bfloat16",
+    "warmup": 5,
+    "iters": 50,
+    "host_cpu": {
+      "CPU(s)": "14",
+      "Model name": "-",
+      "Socket(s)": "-",
+      "CPU max MHz": "2601.0000"
+    },
+    "git": {
+      "commit": "eb36c36cfcea81cafb916713f83b862af8d9cfc1",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "4.35",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "47"
+  },
+  "settings": {
+    "checkpoint_arg": "nvidia/Cosmos3-Edge-Policy-DROID",
+    "checkpoint_path": "/home/richard/.cache/huggingface/hub-cosmos3-edge/models--nvidia--Cosmos3-Edge-Policy-DROID/snapshots/acdc72b2dec7057255a43b9a9c35f8e1d5bd69ab",
+    "hf_revision": "main",
+    "domain_name": "droid_lerobot",
+    "decode_video": false,
+    "seed": 0,
+    "deterministic_seed": false,
+    "guidance": 3.0,
+    "guidance_interval": null,
+    "num_steps": 4,
+    "shift": 5.0,
+    "conditioning_fps": 15.0,
+    "resolution": "480",
+    "action_chunk_size": 32,
+    "action_dim": 8,
+    "image_size": [
+      540,
+      640
+    ],
+    "action_space": "joint_pos",
+    "use_state": true,
+    "history_length": 1,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "sampler": "unipc",
+    "guardrails": false,
+    "cfg_parallel": false,
+    "compile": {
+      "enabled": true,
+      "use_cuda_graphs": false,
+      "compiled_region": "all",
+      "compile_dynamic": true
+    },
+    "precision": "torch.bfloat16",
+    "joint_attn_implementation": "two_way",
+    "arch_tag": 110,
+    "attention_backends": [
+      "cudnn",
+      "flash2",
+      "natten"
+    ],
+    "cudnn_attention_supported": true,
+    "flash2_supported": true,
+    "transform": "ActionTransformPipeline",
+    "generate_adapter": false,
+    "chunk_ms": 2133.3333333333335,
+    "prompt": "pick up the cup and put it in the bowl",
+    "wrist": [
+      360,
+      640
+    ],
+    "exterior": [
+      180,
+      320
+    ],
+    "caption": "pick up the cup and put it in the bowl. This video contains concatenated views from multiple camera perspectives. The top row is from the wrist-mounted camera. The bottom row contains two horizontally concatenated third-person perspective views of the scene from opposite sides, with the robot visible. The video is 2.0 seconds long and is of 15 FPS. This video is of 544x736 resolution.",
+    "video_shape": [
+      3,
+      33,
+      544,
+      736
+    ]
+  },
+  "model": {
+    "params": {
+      "net": 3369657024,
+      "pipeline": 3369657024
+    },
+    "weight_bytes": 6739314048,
+    "allocated_after_load_bytes": 8148731392,
+    "load_s": 7.056666220072657
+  },
+  "first_call_s": 33.89718209707644,
+  "warmup_ms": [
+    33897.18209707644,
+    1064.5653130486608,
+    1065.390867064707,
+    1076.2204199563712,
+    1063.3458680240437
+  ],
+  "timeline": {
+    "kernels": 5653,
+    "kernels_with_flops": 3205,
+    "time_with_flops_pct": 80.97289135081522,
+    "kernel_sum_ms": 976.745902,
+    "span_ms": 1104.6209013671876,
+    "timed_call_ms": 1073.713371064514,
+    "kernel_sum_vs_timed_pct": 90.96896139345111,
+    "kernels_with_block": 5483,
+    "block_kernel_ms": {
+      "other": 4.727275000000007,
+      "VAE encode": 49.320834000000005,
+      "generator pass, text cache empty": 258.5258940000003,
+      "generator pass": 664.1718990000011
+    }
+  },
+  "nvidia_smi_after": {
+    "name": "NVIDIA Thor",
+    "driver_version": "595.113",
+    "clocks.sm": "[N/A]",
+    "clocks.mem": "[N/A]",
+    "clocks.max.sm": "[N/A]",
+    "clocks.max.mem": "[N/A]",
+    "power.draw": "43.87",
+    "power.limit": "[N/A]",
+    "temperature.gpu": "52"
+  }
+}

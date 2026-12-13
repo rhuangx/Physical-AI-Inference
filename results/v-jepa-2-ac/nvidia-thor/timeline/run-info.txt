@@ -1,0 +1,9 @@
+date_utc: 2026-12-12T22:46:22Z
+git_commit: 876eb91ae3bb66a9bf1f10eb67092740aa928e7d
+git_dirty_profiling: 0
+host: 75ab42a33ab1
+gpu: NVIDIA Thor
+code: facebookresearch/vjepa2@204698b45b3712590f06245fbfba32d3be539812, torch.hub.load(source="local") vjepa2_ac_vit_giant, notebooks/utils/world_model_wrapper.WorldModel defaults
+checkpoint: https://dl.fbaipublicfiles.com/vjepa2/vjepa2-ac-vitg.pt, 11760743310 bytes, S3 ETag 12c945a28cc4f447e728fd2ba810607c-1402, sha256 0b5e3c4bf77a473cd8c61d32fbd87b28cdbba043fb3b8267f3b8bcfb1d5b9e6b
+precision: FP32, TF32 off for matrix multiplies (TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0)
+container: nvcr.io/nvidia/pytorch:26.05-py3

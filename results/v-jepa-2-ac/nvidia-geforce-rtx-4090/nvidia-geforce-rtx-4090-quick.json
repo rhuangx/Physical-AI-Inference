@@ -1,0 +1,216 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "gpu_memory_bytes": 25252724736,
+  "peaks": {
+    "key": "RTX 4090",
+    "flops": 82600000000000.0,
+    "bandwidth": 1008000000000.0,
+    "kind": "dense FP32, CUDA cores"
+  },
+  "env": {
+    "torch": "2.12.0+cu132",
+    "cuda": "13.2",
+    "cudnn": 92000,
+    "python": "3.12.3",
+    "timestamp": "2026-12-12T21:39:27.318069+00:00",
+    "quick": true,
+    "dtype": "float32",
+    "warmup_calls": 1,
+    "calls": 1,
+    "host_cpu": {
+      "CPU(s)": "64",
+      "Model name": "AMD EPYC 7282 16-Core Processor",
+      "Socket(s)": "2",
+      "CPU max MHz": "2800.0000"
+    },
+    "git": {
+      "commit": "876eb91ae3bb66a9bf1f10eb67092740aa928e7d",
+      "profiling_dirty": false
+    }
+  },
+  "nvidia_smi_before": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "210",
+    "clocks.mem": "405",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "19.05",
+    "power.limit": "450.00",
+    "temperature.gpu": "29"
+  },
+  "settings": {
+    "mpc_args": {
+      "rollout": 2,
+      "samples": 400,
+      "topk": 10,
+      "cem_steps": 10,
+      "momentum_mean": 0.15,
+      "momentum_std": 0.15,
+      "maxnorm": 0.05,
+      "verbose": true
+    },
+    "normalize_reps": true,
+    "tokens_per_frame": 256,
+    "device": "cuda:0",
+    "crop_size": 256,
+    "dtypes": [
+      "torch.float32"
+    ],
+    "encoder": {
+      "embed_dim": 1408,
+      "depth": 40,
+      "num_heads": 22,
+      "patch_size": 16,
+      "tubelet_size": 2,
+      "use_rope": true,
+      "training": true,
+      "params": 1012173952
+    },
+    "predictor": {
+      "embed_dim": 1024,
+      "depth": 24,
+      "num_heads": 16,
+      "is_frame_causal": true,
+      "use_extrinsics": false,
+      "training": true,
+      "params": 305220992
+    },
+    "tf32": {
+      "matmul_allow_tf32": false,
+      "float32_matmul_precision": "highest",
+      "cudnn_allow_tf32": true,
+      "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0",
+      "NVIDIA_TF32_OVERRIDE": null
+    },
+    "grad_enabled_in_call": false
+  },
+  "model": {
+    "params": {
+      "encoder": 1012173952,
+      "predictor": 305220992
+    },
+    "weight_bytes": 5269579776,
+    "allocated_after_load_bytes": 5269579776,
+    "load_s": 32.179391636978835
+  },
+  "first_call_s": 72.84268319606781,
+  "warmup_calls": [
+    {
+      "ms": 72842.68319606781,
+      "action": [
+        0.0476,
+        -0.04998,
+        -0.04998,
+        0.0,
+        0.0,
+        0.0,
+        0.74989
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "case": "planning-call",
+      "actions_per_call": 1,
+      "iters": 1,
+      "median_ms": 72715.62743978575,
+      "p95_ms": 72715.62743978575,
+      "min_ms": 72715.62743978575,
+      "mean_ms": 72715.62743978575,
+      "times_ms": [
+        72715.627
+      ],
+      "stages": {
+        "ViT-g encoder": {
+          "calls": 1,
+          "median_ms": 117.57283020019531,
+          "per_call_ms": 117.57283020019531
+        },
+        "predictor step 1": {
+          "calls": 10,
+          "median_ms": 23234.0859375,
+          "per_call_ms": 2323.40859375
+        },
+        "predictor step 2": {
+          "calls": 10,
+          "median_ms": 48322.5947265625,
+          "per_call_ms": 4832.25947265625
+        },
+        "pose update": {
+          "calls": 20,
+          "median_ms": 878.570556640625,
+          "per_call_ms": 43.92852783203125
+        }
+      },
+      "other_ms": 162.8033888824284,
+      "samples": {
+        "source": "nvml",
+        "note": null,
+        "n": 726,
+        "interval_ms": 100.0,
+        "sm_clock_mhz": {
+          "mean": 2283.3677685950415,
+          "min": 1845,
+          "max": 2640
+        },
+        "mem_clock_mhz": {
+          "mean": 10251,
+          "min": 10251,
+          "max": 10251
+        },
+        "power_w": {
+          "mean": 395.71020661157024,
+          "min": 326.823,
+          "max": 420.197
+        }
+      },
+      "energy_per_call_mj": 28774315.958087586,
+      "peak_allocated_bytes": 19928660992,
+      "peak_reserved_bytes": 22955425792
+    }
+  ],
+  "calls": [
+    {
+      "ms": 72715.62743978575,
+      "action": [
+        -0.0,
+        -0.04998,
+        -0.04996,
+        0.0,
+        0.0,
+        0.0,
+        0.74954
+      ],
+      "stages": {
+        "ViT-g encoder": {
+          "calls": 1,
+          "ms": 117.57283020019531
+        },
+        "predictor step 1": {
+          "calls": 10,
+          "ms": 23234.0859375
+        },
+        "pose update": {
+          "calls": 20,
+          "ms": 878.570556640625
+        },
+        "predictor step 2": {
+          "calls": 10,
+          "ms": 48322.5947265625
+        }
+      }
+    }
+  ],
+  "nvidia_smi_after": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "driver_version": "595.112.07",
+    "clocks.sm": "2625",
+    "clocks.mem": "10251",
+    "clocks.max.sm": "3105",
+    "clocks.max.mem": "10501",
+    "power.draw": "369.80",
+    "power.limit": "450.00",
+    "temperature.gpu": "58"
+  }
+}

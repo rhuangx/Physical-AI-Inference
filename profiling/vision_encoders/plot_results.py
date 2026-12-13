@@ -177,12 +177,16 @@ def close_start_gap(tl):
 
 
 def load_timelines(results, case):
-    """[(GPU label, timeline dict)] for every GPU with results/<note>/<gpu>/timeline/timeline-<case>.json."""
+    """[(GPU label, timeline dict)] for every GPU with results/<note>/<gpu>/timeline/timeline-<case>.json, or .json.gz
+    for the timelines too large to keep uncompressed."""
+    import gzip
     rows = []
     for slug, label, _ in GPUS:
         path = results / slug / "timeline" / f"timeline-{case}.json"
         if path.exists():
             rows.append((label, close_start_gap(json.loads(path.read_text()))))
+        elif path.with_suffix(".json.gz").exists():
+            rows.append((label, close_start_gap(json.loads(gzip.decompress(path.with_suffix(".json.gz").read_bytes())))))
     return rows
 
 

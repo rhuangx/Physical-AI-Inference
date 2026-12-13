@@ -1,0 +1,18 @@
+# R39 (release), REVISION: 2.2, GCID: 48648412, BOARD: generic, EABI: aarch64, DATE: Fri Nov 13 07:17:33 AM UTC 2026
+# KERNEL_VARIANT: oot
+TARGET_USERSPACE_LIB_DIR=nvidia
+TARGET_USERSPACE_LIB_DIR_PATH=usr/lib/aarch64-linux-gnu/nvidia
+NV Power Mode: MAXN
+0
+sudo: a password is required
+SOC family:tegra264  Machine:NVIDIA Jetson AGX Thor Developer Kit
+Error: Run this script(/usr/bin/jetson_clocks) as a root user
+12-12-2026 17:53:24 RAM 62354/125686MB (lfb 407x4MB) CPU [1%@2601,1%@2601,0%@2601,0%@2601,4%@2601,1%@2601,2%@2601,0%@2601,1%@2601,1%@2601,1%@2601,2%@2601,0%@2601,1%@2601] cpu@45.875C/45.875C tj@47.25C/47.25C soc012@45.406C/45.406C gpu@47.25C/47.25C soc345@43.781C/43.781C VDD_GPU 4350mW/4350mW/4350mW VDD_CPU_SOC_MSS 8305mW/8305mW/8305mW VIN_SYS_5V0 5846mW/5846mW/5846mW VIN 27582mW/13791mW/27582mW oc1_event_cnt 0 oc2_event_cnt 2373 oc3_event_cnt 89559
+12-12-2026 17:53:25 RAM 62348/125686MB (lfb 407x4MB) CPU [1%@2601,1%@2601,1%@2601,0%@2601,2%@2601,1%@2601,1%@2601,1%@2601,0%@2601,1%@2601,1%@2601,1%@2601,1%@2601,1%@2601] cpu@45.812C/45.875C tj@47.031C/47.25C soc012@45.375C/45.406C gpu@47.031C/47.25C soc345@43.75C/43.781C VDD_GPU 4350mW/4350mW/4350mW VDD_CPU_SOC_MSS 8305mW/8305mW/8305mW VIN_SYS_5V0 5846mW/5846mW/5846mW VIN 26278mW/16913mW/27582mW oc1_event_cnt 0 oc2_event_cnt 2373 oc3_event_cnt 89559
+               total        used        free      shared  buff/cache   available
+Mem:             122           3          15           0          46         119
+Swap:              0           0           0
+compute_apps_before_run: none
+gpu_memory_used_mib_before_run: n/a
+gpu_busy_before_run: 0%
+memory_available_gib_before_run: 119

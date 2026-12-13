@@ -1,0 +1,14 @@
+date_utc: 2026-12-12T20:41:04Z
+git_commit: 72a76232090a56e4cfe23430601dabf2faaed059
+git_dirty_profiling: 0
+host: 397f7b7ac7bd
+gpu: NVIDIA Thor
+code: dreamzero0/dreamzero@ab790c198fbce33503358efbbd4187ce9a89adf3, socket_test_optimized_AR.py
+checkpoint: GEAR-Dreams/DreamZero-DROID@96ad344138c66e82536422432ad742f015784942
+wan2.1 files the loader fetches: Wan-AI/Wan2.1-I2V-14B-480P@6b73f84e66371cdfe870c72acd6826e1d61cf279
+tokenizer: google/umt5-xxl@66cb9e7e85526fe440a945569e42c72fb6cbc0ad
+launch: torchrun --standalone --nproc_per_node=1, --enable-dit-cache
+container: nvcr.io/nvidia/pytorch:26.05-py3
+note: bench.py adapts the released fused_attn_fwd call to the container's newer Transformer Engine argument list (same kernel)
+allocator: PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, TORCHINDUCTOR_COMPILE_THREADS=1
+note: bench.py builds the model with BF16 as the default dtype, so the released FP32 build and BF16 cast do not run Thor out of memory (same timed weights)

@@ -25,6 +25,7 @@ CLI: classify every kernel in saved timelines and print the time per class (exit
     python profiling/common/op_class.py results/*/*/timeline/timeline-*.json
 """
 
+import gzip
 import json
 import re
 import sys
@@ -122,7 +123,7 @@ def split_step(rows, step_ms):
 def main(paths):
     status = 0
     for path in paths:
-        d = json.loads(open(path).read())
+        d = json.loads(gzip.open(path).read() if path.endswith(".gz") else open(path).read())
         rows = d["kernels"]
         try:
             classes = classify_all([r[5] for r in rows])
