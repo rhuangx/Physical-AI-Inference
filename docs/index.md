@@ -28,6 +28,13 @@ This series documents my learning journey into Physical AI inference. After read
 |  | [GR00T N1.7](vla-profiling/groot.md) | A 16-layer vision-language model and a diffusion transformer for many robots |
 |  | [Putting It Together](vla-profiling/putting-it-together.md) | Accuracy, speed and GPU use across seven VLAs, and how to design a fast one |
 | WAM Profiling | [A History of WAMs](wam-profiling/history-of-wams.md) | How World Action Models went from generating whole videos to skipping them |
+|  | [Cosmos Policy](wam-profiling/cosmos-policy.md) | A video model that denoises future images and actions together, then decodes the video |
+|  | [DreamZero](wam-profiling/dreamzero.md) | A large video model that generates a video chunk and its actions on every call |
+|  | [LingBot-VA](wam-profiling/lingbot-va.md) | A video model and an action model that take turns, chunk by chunk |
+|  | [Fast-WAM](wam-profiling/fast-wam.md) | A WAM that can act from the current frame or imagine the future first |
+|  | [V-JEPA 2-AC](wam-profiling/v-jepa-2-ac.md) | A predictor that plans each action by searching over hundreds of candidates |
+|  | [Cosmos 3 Edge](wam-profiling/cosmos-3-edge.md) | A video model with a built-in reasoner that denoises 32 actions in 8 passes |
+|  | [Putting It Together](wam-profiling/putting-it-together.md) | Where the time goes across six WAMs on Thor, which keep up, and how accurate they are |
 
 </div>
 
