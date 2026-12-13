@@ -1545,7 +1545,7 @@
   <img alt="TokenLearner. A frame's 81 feature tokens, a 9 × 9 × 512 grid, go through an MLP of 512 to 64 to 8 that produces 8 attention maps, each with one weight per position and focused on a different part of the image. Each map takes a weighted average of the 81 features, giving 8 tokens per frame, and six frames give 48 tokens for the transformer" src="../assets/rt-1/tokenlearner.svg" width="100%" />
 </figure>
 <h3 id="14-transformer">1.4 Transformer</h3>
-<p>The transformer is a stack of decoder layers with a causal mask. Its feed-forward block is unusually small, a single linear layer with no activation, yet the transformer holds 19M parameters, more than the image side.</p>
+<p>The transformer is a stack of decoder layers with a causal mask. Its feed-forward block is unusually small, a single linear layer with no activation, yet the transformer holds 20M parameters, more than the image side.</p>
 <figure>
   <img alt="RT-1's transformer. 48 tokens, six frames of 8 with a position embedding, go through 8 identical layers. Each layer normalizes, applies causal attention with 8 heads of 128 and adds the result back, then normalizes, applies a single 512 to 512 linear layer with no activation and adds that back. A final 512 to 256 linear layer gives the action tokens" src="../assets/rt-1/transformer.svg" width="100%" />
 </figure>
