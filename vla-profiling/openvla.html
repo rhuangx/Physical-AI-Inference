@@ -1272,6 +1272,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wam-profiling/putting-it-together.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Putting It Together
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1643,8 +1671,6 @@
 <li>Totals: OpenVLA encoders and prefill <span class="arithmatex">\(14.79 + 1.08 + 0.03 + 3.64 + 0.07 \approx 19.6\)</span> GB, whole step <span class="arithmatex">\(19.6 + 80.2 = 99.8\)</span> GB. OpenVLA-OFT <span class="arithmatex">\(16.56 + 2.15 + 0.06 + 7.80 + 0.15 \approx 26.7\)</span> GB</li>
 <li>Intensity: <span class="arithmatex">\(4{,}094 \div 19.6 \approx 209\)</span>, <span class="arithmatex">\(80.2 \div 80.2 \approx 1\)</span>, <span class="arithmatex">\(4{,}174 \div 99.8 \approx 42\)</span> and <span class="arithmatex">\(8{,}808 \div 26.7 \approx 330\)</span> FLOP/byte. Per action, <span class="arithmatex">\(99.8 \div (26.7 \div 8) \approx 30\times\)</span></li>
 <li>BF16 peaks: RTX 4090 165.2 TFLOPS and 1,008 GB/s, Thor 258 and 273. Ridge points 164 and 945</li>
-<li>Roofline time per OpenVLA step, <span class="arithmatex">\(\max(\text{FLOPs} \div \text{peak FLOP/s}, \text{bytes} \div \text{peak bandwidth})\)</span> for the encoders and prefill, plus the same for the decode steps: RTX 4090 <span class="arithmatex">\(24.8 + 79.6 \approx 104\)</span> ms, Thor <span class="arithmatex">\(71.8 + 293.8 \approx 366\)</span> ms. The encoders and prefill are set by compute on the 4090, everything else by bandwidth</li>
-<li>Roofline time per OpenVLA-OFT step: RTX 4090 <span class="arithmatex">\(8.81\text{ T} \div 165.2 \approx 53.3\)</span> ms, Thor <span class="arithmatex">\(26.7\text{ GB} \div 273 \approx 97.9\)</span> ms. Per action 6.7 and 12.2 ms, against 104 and 366</li>
 </ul>
 </details>
 <h2 id="3-profiling">3. Profiling</h2>
