@@ -20,7 +20,7 @@ svg, text, line, _arrow, _box, TINT = cp.svg, cp.text, cp.line, cp._arrow, cp._b
 INK, MUTED, LM, ENC, VID, PINK, STATE, ACT, EDGE = cp.INK, cp.MUTED, cp.LM, cp.VAE, cp.VID, cp.PINK, cp.STATE, cp.ACT, cp.EDGE
 from plot_style import HEADING, LABEL, LAYER_H, SMALL, STEP_H  # noqa: E402 (common/ is on the path once the script above is loaded)
 
-TEXT_TOKENS, EMPTY_TOKENS = 156, 17                 # the JSON prompt for one instruction, and the empty prompt
+TEXT_TOKENS, EMPTY_TOKENS = 105, 17                 # the instruction and the empty prompt, as the released tokenizer counts them (results text-tokens.json)
 FRAME_TOKENS, LATENT_FRAMES, ACTIONS = 17 * 23, 9, 32
 GEN_TOKENS = FRAME_TOKENS * LATENT_FRAMES + 1 + ACTIONS
 TIMESTEPS = (999, 937, 833, 624)                    # 4 UniPC steps, shift 5
@@ -83,7 +83,7 @@ def fig_frame():
             b.append(text(x + w / 2 - 1, y0 + 24, lab, SMALL, INK, 700, "middle"))
         return x + w
 
-    x = block(x0, TEXT_TOKENS, LM, TINT[LM], lab="156")
+    x = block(x0, TEXT_TOKENS, LM, TINT[LM], lab=str(TEXT_TOKENS))
     gx = x + 6
     x = block(gx, FRAME_TOKENS, VID, TINT[VID], lab="391")
     for _ in range(LATENT_FRAMES - 1):
@@ -149,7 +149,7 @@ def fig_layer():
     b.append(f'<rect x="346" y="{yr - LAYER_H / 2}" width="128" height="{yg - yr + LAYER_H}" rx="10" fill="#ffffff" stroke="{INK}" stroke-width="1.6"/>')
     b += [text(410, (yr + yg) / 2 - 22, "Joint", LABEL, INK, 700, "middle"), text(410, (yr + yg) / 2 - 4, "attention", LABEL, INK, 700, "middle"),
           text(410, (yr + yg) / 2 + 16, "heads of 128", SMALL, MUTED, anchor="middle")]
-    b += [text(60, yr - 4, "156 tokens", LABEL, INK, 700, "middle"), text(60, yr + 13, "text", SMALL, MUTED, anchor="middle"),
+    b += [text(60, yr - 4, f"{TEXT_TOKENS} tokens", LABEL, INK, 700, "middle"), text(60, yr + 13, "text", SMALL, MUTED, anchor="middle"),
           text(60, yg - 4, "3,552 tokens", LABEL, INK, 700, "middle"), text(60, yg + 13, "video, actions", SMALL, MUTED, anchor="middle")]
     b += [text(940, yr - 4, "keys, values", LABEL, INK, 700, "middle"), text(940, yr + 13, "cached", SMALL, MUTED, anchor="middle"),
           text(940, yg - 4, "3,552 tokens", LABEL, INK, 700, "middle"), text(940, yg + 13, "velocity", SMALL, MUTED, anchor="middle")]
